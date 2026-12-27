@@ -348,6 +348,52 @@ describe('Musik und Lautsprecher', () => {
     expect(sources[0]).toMatchObject({ stopAt: Infinity, volume: { value: 0.6, to: null } });
   });
 
+  it('holt das nächste schon vorher und spielt es dann ohne neuen Abruf', async () => {
+    const { music, sources } = await playing();
+    music.announce([OTHER]);
+    music.announce([OTHER]);
+    await settled();
+    expect(b.fetches).toEqual(['stueck.mp3', 'anderes.mp3']);
+    expect(sources).toHaveLength(1); // noch läuft das alte
+    music.choose([OTHER]);
+    await settled();
+    expect(b.fetches).toHaveLength(2);
+    expect(sources.map((s) => s.loopStart)).toEqual([10, 50]);
+  });
+
+  it('kommt der Wechsel, während es noch lädt, wartet es auf denselben Abruf', async () => {
+    const { music, sources } = await playing();
+    music.announce([OTHER]);
+    music.choose([OTHER]);
+    await settled();
+    expect(b.fetches).toEqual(['stueck.mp3', 'anderes.mp3']);
+    expect(sources.at(-1)!.loopStart).toBe(50);
+  });
+
+  it('lädt im Voraus nichts, solange keine Musik läuft oder wenn es das laufende ist', async () => {
+    const speaker = new Speaker();
+    const music = make(speaker);
+    music.announce([OTHER]);
+    speaker.free();
+    await settled();
+    expect(b.fetches).toEqual([]);
+    music.announce([SONG]);
+    music.start();
+    await settled();
+    expect(b.fetches).toEqual(['stueck.mp3']);
+  });
+
+  it('versucht es zum Wechsel noch einmal, wenn es im Voraus nicht zu laden war', async () => {
+    const { music, sources } = await playing();
+    b.online.value = false;
+    music.announce([OTHER]);
+    await settled();
+    b.online.value = true;
+    music.choose([OTHER]);
+    await settled();
+    expect(sources.map((s) => s.loopStart)).toEqual([10, 50]);
+  });
+
   it('lässt das alte Stück laufen, wenn das neue nicht zu laden ist', async () => {
     const { music, sources } = await playing();
     b.online.value = false;

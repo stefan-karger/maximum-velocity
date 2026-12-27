@@ -1,6 +1,7 @@
 import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import type { Game } from '../../app/game';
 import type { Screen } from '../../app/screen';
+import { MENU_SONGS } from '../../audio/songs';
 import { PARKED, type Drive } from '../../audio/soundscape';
 import { EnergyAlarm } from '../../game/alarm';
 import { Cards } from '../../game/cards';
@@ -99,7 +100,8 @@ export class TitleScreen implements Screen {
 
   enter(): void {
     const sign = this.sign ??= new GateSign();
-    const { venue: { field, sim, track, world }, race: { craft }, display: { chase, fx, scene }, hud, pads } = this.game;
+    const { audio, venue: { field, sim, track, world }, race: { craft }, display: { chase, fx, scene }, hud, pads } = this.game;
+    audio.tune(MENU_SONGS);
     hud.title('wait');
     pads.stand = 'title';
     pads.update();

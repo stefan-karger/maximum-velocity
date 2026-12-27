@@ -35,7 +35,7 @@ On desktop or phone, with keyboard, gamepad or touch, in English or German. Noth
 
 ![Four gliders side by side: white, blue and red; two red hulls under a white arch; a violet flying wing; a yellow needle](docs/tiles/gliders.jpg)
 
-From left to right: **Limelight** has no weak spot, **Parallax** is the toughest, **Undertow** turns best, and **Longshot** is the fastest but the most fragile.
+From left to right: **Limelight**, **Parallax**, **Undertow** and **Longshot**. [Their values](docs/GUIDE.md#the-gliders)
 
 ## Controls
 
@@ -67,6 +67,6 @@ npm run dev
 
 ## License
 
-Maximum Velocity is an independent game and not affiliated with any other game or manufacturer. Name, gliders, tracks, worlds and graphics are original work. The song "Neon Velocity" was made with Suno Pro, the recorded sounds and the announcer were made for this game.
+Maximum Velocity is an independent game and not affiliated with any other game or manufacturer. Name, gliders, tracks, worlds and graphics are original work. The five songs were made with Suno Pro, the recorded sounds and the announcer were made for this game.
 
 Code, models and graphics are free to use under the [MIT License](LICENSE). The only exception is the audio: music and recordings [stay with the game](src/audio/LICENSE.md). Three.js is under the MIT License too, see [licenses.txt](public/licenses.txt).

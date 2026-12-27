@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { Game } from '../app/game';
 import type { Screen } from '../app/screen';
 import { saveTrack } from '../app/storage';
+import { MENU_SONGS } from '../audio/songs';
 import type { Presses } from '../game/input';
 import { PLAIN } from '../render/pipeline';
 import { FIXED_DT } from '../sim/ship-sim';
@@ -28,7 +29,8 @@ export class ChooseScreen implements Screen {
   }
 
   enter(): void {
-    const { hud, pads, venue } = this.game;
+    const { audio, hud, pads, venue } = this.game;
+    audio.tune(MENU_SONGS);
     this.named = venue.world;
     hud.choose(this.named);
     pads.stand = 'pick';

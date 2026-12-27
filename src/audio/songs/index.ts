@@ -1,8 +1,12 @@
+import glassDunes from './glass-dunes.mp3';
+import holdingPattern from './holding-pattern.mp3';
+import moltenLine from './molten-line.mp3';
 import neonVelocity from './neon-velocity.mp3';
+import polarVoltage from './polar-voltage.mp3';
 
 /**
  * Ein Stück mit einem Vorspiel, das einmal läuft, und einer Schleife dahinter. Die Signale des Spiels klingen auf E, H und Fis,
- * sie passen also am besten zu Stücken in e-Moll oder verwandten Tonarten.
+ * sie passen also am besten zu Stücken in h-Moll, e-Moll oder verwandten Tonarten.
  */
 export interface Song {
   title: string;
@@ -15,9 +19,22 @@ export interface Song {
 }
 
 /**
- * Die Naht ist in die Datei eingerechnet: Bei 143,34 s blendet sie in den Takt von 72,96 s über und läuft danach noch eine
- * Sekunde weiter wie dort. Gesprungen wird mitten in dieser Sekunde, wo beide Stellen gleich klingen. So stört es nicht, dass
- * manche Browser am Anfang einer MP3 ein paar Hundertstel Stille stehen lassen. Gerechnet in Abtastwerten, gerundete Sekunden
- * träfen daneben.
+ * Die Naht ist in jede Datei eingerechnet: Ein Stück blendet an ihr in die frühere Stelle über und läuft danach noch ein, zwei
+ * Sekunden weiter wie dort. Gesprungen wird erst mitten darin, wo beides gleich klingt. So stört es nicht, dass manche Browser am
+ * Anfang einer MP3 ein paar Hundertstel Stille stehen lassen. Gerechnet in Abtastwerten, gerundete Sekunden träfen daneben.
  */
-export const NEON_VELOCITY: Song = { title: 'Neon Velocity', url: neonVelocity, from: 3_502_160 / 48_000 + 0.5, to: 6_880_292 / 48_000 + 0.5, volume: 0.72 };
+const at = (sample: number): number => sample / 48_000;
+/** Alle Dateien sind gleich laut. Im Menü stört kein Triebwerk, da reicht weniger. */
+const RACE = 0.72;
+const MENU = 0.5;
+
+export const NEON_VELOCITY: Song = { title: 'Neon Velocity', url: neonVelocity, from: at(3_526_160), to: at(6_904_292), volume: RACE };
+export const POLAR_VOLTAGE: Song = { title: 'Polar Voltage', url: polarVoltage, from: at(2_707_482), to: at(6_426_501), volume: RACE };
+export const GLASS_DUNES: Song = { title: 'Glass Dunes', url: glassDunes, from: at(1_559_860), to: at(6_445_050), volume: RACE };
+/** Wiederholt sich nirgends lang genug. Es läuft bis zu seinem Schluss, dann setzt im Takt der Anfang wieder ein. */
+export const MOLTEN_LINE: Song = { title: 'Molten Line', url: moltenLine, from: at(72_000), to: at(7_308_200), volume: RACE };
+/** Ebenso, der Anfang setzt zwei Takte nach dem Schlussakkord ein, während der verklingt. */
+export const HOLDING_PATTERN: Song = { title: 'Holding Pattern', url: holdingPattern, from: at(216_000), to: at(4_951_387), volume: MENU };
+
+/** Läuft vom Startbildschirm bis zum Hangar durch. */
+export const MENU_SONGS: readonly [Song, ...Song[]] = [HOLDING_PATTERN];

@@ -27,6 +27,7 @@ export class StandingsScreen implements Screen {
     this.going = false;
     audio.hush();
     audio.idle();
+    audio.tuneNext(session.next.songs);
     panel.show('table', standingsPage(session), [{ id: 'next', text: texts.cup.nextRace, short: texts.result.next }, { id: 'leave', text: texts.cup.save }], 0.4);
     void title.ready(); // Esc führt dorthin
   }

@@ -30,6 +30,9 @@ export class Music {
   private readonly last = new Map<readonly Song[], Song>();
   private playing: Playing | null = null;
   private loading = false;
+  /** Was als Nächstes an der Reihe sein wird, und seine Datei, noch gepackt. */
+  private coming: Song | null = null;
+  private ahead: { song: Song; data: Promise<ArrayBuffer> } | null = null;
   private retryAt = 0;
   /** Lautstärke, die der Spieler eingestellt hat, und ihr Regler, sobald es einen Ausgang gibt. */
   private level = 1;
@@ -44,12 +47,22 @@ export class Music {
 
   /** Die Stücke einer Strecke. Bei jedem Besuch ist das nächste an der Reihe. Gibt es nur eines und läuft es schon, läuft es weiter. */
   choose(songs: readonly Song[]): void {
-    const last = this.last.get(songs);
-    const song = songs[last ? (songs.indexOf(last) + 1) % songs.length : 0]!;
+    const song = this.turn(songs);
     if (song !== this.song) this.retryAt = 0; // an diesem ist noch nichts gescheitert
     this.songs = songs;
     this.song = song;
     if (this.wanted) this.start();
+  }
+
+  /** Zu diesen Stücken geht es bald. Das nächste davon lädt schon, damit es ohne Pause einsetzt. */
+  announce(songs: readonly Song[]): void {
+    this.coming = this.turn(songs);
+    if (this.wanted) this.speaker.settle();
+  }
+
+  private turn(songs: readonly Song[]): Song {
+    const last = this.last.get(songs);
+    return songs[last ? (songs.indexOf(last) + 1) % songs.length : 0]!;
   }
 
   /** Ab jetzt soll sie laufen. Ist der Ton noch nicht offen, beginnt sie, sobald er es ist. */
@@ -68,17 +81,24 @@ export class Music {
 
   /** Läuft, was laufen soll? Wenn nicht, wird es geholt. */
   private follow(context: AudioContext): void {
-    const { song } = this;
-    if (!this.wanted || !this.level || !song || this.loading || this.playing?.song === song || performance.now() < this.retryAt) return;
-    void this.change(context, song);
+    const { song, coming } = this;
+    if (!this.wanted || !this.level || !song || this.loading) return;
+    if (this.playing?.song !== song) {
+      if (performance.now() >= this.retryAt) void this.change(context, song);
+    } else if (coming && coming !== song && this.ahead?.song !== coming) {
+      const ahead = this.ahead = { song: coming, data: load(coming) };
+      // Dann eben erst, wenn es an der Reihe ist
+      ahead.data.catch(() => { if (this.ahead === ahead) this.ahead = null; });
+    }
   }
 
   private async change(context: AudioContext, song: Song): Promise<void> {
     this.loading = true;
     try {
-      const reply = await fetch(song.url);
-      if (!reply.ok) throw new Error(`Musik: ${reply.status}`);
-      const data = await reply.arrayBuffer();
+      const { ahead } = this;
+      const data = await (ahead?.song === song ? ahead.data : load(song));
+      if (this.ahead?.song === song) this.ahead = null; // Entpacken verbraucht die Daten
+      if (this.coming === song) this.coming = null;
       if (this.lean && song === this.song) await this.end(context);
       // Vor dem Entpacken noch einmal, denn erst das kostet Speicher
       const buffer = song === this.song && await context.decodeAudioData(data);
@@ -136,6 +156,12 @@ export class Music {
       };
     });
   }
+}
+
+async function load(song: Song): Promise<ArrayBuffer> {
+  const reply = await fetch(song.url);
+  if (!reply.ok) throw new Error(`Musik: ${reply.status}`);
+  return reply.arrayBuffer();
 }
 
 function fade(gain: AudioParam, from: number, to: number, now: number): void {
