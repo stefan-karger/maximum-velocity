@@ -73,12 +73,16 @@ const VELOCITY = letters('VELOCITY', 17);
 /** MAXIMUM ist gesperrt, bis beide Zeilen einen Block bilden. */
 const MAXIMUM = letters('MAXIMUM', 13 + (VELOCITY.width - 9 - letters('MAXIMUM', 13).width) / 6);
 const TEARS = [[[26, 0], [12, 8], [62, 0]], [[66, 0], [12, -8], [22, 0]]];
+/** Klein bleibt von so feinen Rissen nur ein ausgefranster Rand. Dort verrutscht weniger, und die Farben stehen weiter vor. */
+const TEARS_SMALL = [[[24, 0], [16, 4], [60, 0]], [[62, 0], [16, -4], [22, 0]]];
 const LINE = 120;
 const AIR = 12;
 /** Mit Breite und Höhe, sonst zeichnet Firefox vor 120 ihn nicht auf eine Leinwand. */
 const WORD_BOX = { width: round(VELOCITY.width + (LINE + 100) * SLANT + 2 * AIR), height: LINE + 100 + 2 * AIR };
-function wordmark({ torn = true, ink = WHITE, defs = '' } = {}) {
-  const line = (word, i) => `<g transform="translate(${round((1 - i) * LINE * SLANT)} ${i * LINE})">${glitch([[ink, word.rings]], torn ? TEARS[i] : WHOLE, 5)}</g>`;
+function wordmark({ torn = true, ink = WHITE, defs = '', both = false } = {}) {
+  const line = (word, i, [tears, ghost] = [TEARS, 5]) => `<g transform="translate(${round((1 - i) * LINE * SLANT)} ${i * LINE})">${glitch([[ink, word.rings]], torn ? tears[i] : WHOLE, ghost)}</g>`;
+  // Beide Fassungen in einer Datei: Welche zu sehen ist, entscheidet die Breite, in der das Bild auf der Seite steht
+  if (both) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-AIR} ${-AIR} ${WORD_BOX.width} ${WORD_BOX.height}"><style>.small{display:none}@media(max-width:260px){.large{display:none}.small{display:inline}}</style><g class="large">${line(MAXIMUM, 0)}${line(VELOCITY, 1)}</g><g class="small">${line(MAXIMUM, 0, [TEARS_SMALL, 9])}${line(VELOCITY, 1, [TEARS_SMALL, 9])}</g></svg>\n`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WORD_BOX.width}" height="${WORD_BOX.height}" viewBox="${-AIR} ${-AIR} ${WORD_BOX.width} ${WORD_BOX.height}">${defs}${line(MAXIMUM, 0)}${line(VELOCITY, 1)}</svg>\n`;
 }
 /** Die Laufschrift am Starttor: jedes Wort in seiner Hälfte, hinten schließt sie vorn an. src/screens/title/sign.ts hält sie auf den Wortmitten an. */
@@ -138,7 +142,7 @@ const BANNER = { scene: 'banner', width: 1600, height: 640, left: 918, top: 388,
 const SHARE = { scene: 'share', width: 1200, height: 630, left: 668, top: 384, wide: 484, tilt: 1.8 };
 
 for (const dir of ['design/logo', 'public', '.shots/bilder']) mkdirSync(dir, { recursive: true });
-const files = { 'design/logo/icon-small.svg': small, 'design/logo/wordmark.svg': wordmark(), 'design/logo/wordmark-plain.svg': wordmark({ torn: false }), 'design/logo/wordmark-dark.svg': wordmark({ ink: NIGHT }), 'public/icon.svg': small, 'public/wordmark.svg': wordmark(), 'public/marquee.svg': marquee() };
+const files = { 'design/logo/icon-small.svg': small, 'design/logo/wordmark.svg': wordmark(), 'design/logo/wordmark-plain.svg': wordmark({ torn: false }), 'design/logo/wordmark-dark.svg': wordmark({ ink: NIGHT }), 'public/icon.svg': small, 'public/wordmark.svg': wordmark({ both: true }), 'public/marquee.svg': marquee() };
 for (const [name, text] of Object.entries(files)) writeFileSync(name, text);
 
 const browser = await chromium.launch({ channel: 'chrome' });

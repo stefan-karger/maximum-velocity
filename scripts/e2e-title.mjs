@@ -29,7 +29,7 @@ async function tasten() {
   await page.goto(`${base}/?level=4`, { waitUntil: 'commit' });
   await page.waitForFunction(() => document.querySelector('.brand')?.getBoundingClientRect().width > 0 && getComputedStyle(document.querySelector('.curtain')).position === 'fixed');
   const l = await read(page); const middle = l.brandAt.x + l.brandAt.width / 2;
-  check('beim Laden steht nur der Schriftzug da, mitten im Bild', l.flags.loading === 'true' && l.shown.includes('.brand') && l.dark === 1 && l.above === 'brand' && Math.abs(middle - 800) < 2 && l.brandAt.width > 700, `${l.above}, Blende ${l.dark}, ${l.brandAt.width.toFixed(0)} breit`);
+  check('beim Laden steht nur der Schriftzug da, mitten im Bild', l.flags.loading === 'true' && l.shown.includes('.brand') && l.dark === 1 && l.above === 'brand' && Math.abs(middle - 800) < 2 && Math.abs(l.brandAt.width - 0.76 * 900) < 2, `${l.above}, Blende ${l.dark}, ${l.brandAt.width.toFixed(0)} breit`);
   await waits(page); await page.waitForTimeout(1200);
   const a = await read(page);
   check('dann nur die Aufforderung, der Name hängt am Tor', a.shown.join() === '.prompt span' && a.prompt === 'Press any key' && a.sign, a.shown.join(' '));
