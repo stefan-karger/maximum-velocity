@@ -19,7 +19,7 @@ export interface Weather {
   readonly neon: number;
   /**
    * Schwerer als Luft: eine Schicht, so hoch in Metern (`BOX` muss ein Vielfaches davon sein), die so weit über die Kamera reicht.
-   * Sonst reicht es bis in den Himmel.
+   * Gilt bis zur vollen Fahrt. Ohne sie reicht es bis in den Himmel.
    */
   readonly layer?: { readonly tall: number; readonly top: number };
   /** Fällt es vom Himmel, bleibt es unter Dächern trocken. */
@@ -144,14 +144,16 @@ export class Air {
     this.open += ((rain ? (shared.uOpen.value - SHUT) / (1 - SHUT) : 1) - this.open) * (1 - Math.exp(-6 * dt));
     u.uFast!.value = fast;
     u.uRush!.value = rush;
-    (u.uAlpha!.value as Vector2).set(this.open, Math.min(0.6, Math.max(0, speed - 0.14) * 0.55));
+    (u.uAlpha!.value as Vector2).set(this.open, Math.min(0.5, Math.max(0, speed - 0.10) * 0.85));
     shared.uRain.value = rain ? this.open * (1 - fast) : 0;
     u.uSway!.value = sway;
     u.uWide!.value = size;
     const shown = count * (1 + (share - 1) * fast);
     (u.uFew!.value as Vector2).set(shown, amount);
     u.uTwinkle!.value = twinkle;
-    (u.uLayer!.value as Vector2).set(layer?.tall ?? BOX, layer ? cam.position.y + layer.top - layer.tall / 2 : (u.uMid!.value as Vector3).y);
+    // In voller Fahrt sind es Striche, die überall vorbeiziehen: Im Looping stünde die Schicht sonst quer und bliebe leer
+    const flat = fast < 1 && layer;
+    (u.uLayer!.value as Vector2).set(flat ? flat.tall : BOX, flat ? cam.position.y + flat.top - flat.tall / 2 : (u.uMid!.value as Vector3).y);
     u.uNeon!.value = neon;
     geometry.setDrawRange(0, Math.ceil(shown) * 6);
   }
