@@ -118,7 +118,7 @@ export function buildSignWall(city: City): void {
           if (kind === 3) { sign(L.WallA, 0, 22, 14, 21, 0.5, 0.25, 0.5, 0.75, 2.4); sign(L.WallB, 4, 11, 6, 6, left, 0, 0.5, 0.5, left ? calm : 0.9); }
         });
         if (!ok) continue; const box = boxSince('schild', owner, dir.x, dir.z, b, mark.v); if (city.solids.tight(box)) { b.rollback(mark); continue; }
-        city.solids.add(box); city.count(true, s); city.scaffolds.push({ x: mid.x, z: mid.z }); city.plan.take(p.x, p.z, t.x, t.z, 11, 14); break;
+        city.solids.add(box); city.count(true, s); city.hush.push({ x: mid.x, z: mid.z }); city.plan.take(p.x, p.z, t.x, t.z, 11, 14); break;
       }
     }
   }

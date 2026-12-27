@@ -1,6 +1,6 @@
 <h1><img src="docs/banner.jpg" alt="Maximum Velocity" /></h1>
 
-**Anti-grav racing at 1000 km/h, right in your browser.** Four gliders, four tracks, 19 computer rivals. Your boost burns the same energy that keeps you alive: run dry and your race ends with a bang.
+**Anti-grav racing at 1000 km/h, right in your browser.** Four gliders, four tracks, 29 computer rivals. Your boost burns the same energy that keeps you alive: run dry and your race ends with a bang.
 
 ### ▶ [Play now](https://stefan-karger.github.io/maximum-velocity/)
 
@@ -14,7 +14,7 @@ On desktop or phone, with keyboard, gamepad or touch, in English or German. Noth
 
 - **Cup:** four races in one glider, points for every place.
 - **Race:** three laps from the back of the grid, in three difficulty classes.
-- **Time Trial:** one lap against the ghost of your best run.
+- **Time Trial:** lap after lap without a break, against the ghost of your best one.
 
 ## Four tracks
 
@@ -56,7 +56,7 @@ On a phone, play upright or sideways and rotate whenever you like, even mid-race
 
 ## Under the hood
 
-Built with [Three.js](https://threejs.org) and TypeScript. Tracks and worlds are generated in code, and the game runs at around 120 frames per second even on integrated Intel graphics (UHD 630). To run it yourself, you need Node 24 or newer:
+Built with [Three.js](https://threejs.org) and TypeScript. Tracks and worlds are generated in code, and the game runs at more than 100 frames per second even on integrated Intel graphics (UHD 630). To run it yourself, you need Node 24 or newer:
 
 ```sh
 npm install

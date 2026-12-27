@@ -20,7 +20,7 @@ export class Stage {
   rem = 10;
   layout: Layout = 'wide';
   device: Device;
-  /** Hochkant ohne Bedienfeld: Der Startbildschirm füllt alles. */
+  /** Hochkant ohne Bedienfeld: Bis zum Rennen füllt das Bild alles, siehe Screen.whole. */
   bare = false;
   /** Größe des Bildes im Rennen als Anteil der jetzigen. Unter 1 nur, solange `bare` das Bedienfeld weglässt. */
   share = 1;

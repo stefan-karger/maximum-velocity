@@ -1,4 +1,4 @@
-// Prüft das Zeitfahren: Ampel, eine Runde, Bestzeit, und dass ihr Geist beim nächsten Mal dieselbe Runde fährt.
+// Prüft das Zeitfahren: ohne Ampel los, Runde um Runde ohne Halt, Bestzeit, und dass ihr Geist in der nächsten dieselbe Runde fährt.
 // Gefahren wird im Zeitraffer, am Steuer sitzt der Fahrer der Gegner.
 // node scripts/e2e-ghost.mjs   (BASE_URL überschreibt die Adresse, TRACK=mirage die Strecke)
 import { chromium } from 'playwright-core';
@@ -34,83 +34,99 @@ try {
     }, share);
   };
   const read = () => page.evaluate((key) => {
-    const { race, me, ghost, sim, field, ship } = window.velocity;
+    const { race, me, ghost, stint, sim, field, ship } = window.velocity;
     const text = (n) => document.querySelector(`[data-hud='${n}']`).textContent;
     const shown = (q) => getComputedStyle(document.querySelector(q)).visibility === 'visible';
     let saved = null;
     try { saved = localStorage.getItem(key); } catch { /* gesperrt */ }
     return {
-      phase: race.phase, clock: race.clock, laps: race.laps, racers: race.order.length, finish: me.finish, best: ghost.best?.time ?? 0, glider: ghost.best?.glider, target: ghost.target,
+      phase: race.phase, clock: race.clock, laps: race.laps, racers: race.order.length, finish: me.finish, no: stint.lap, last: stint.last, now: stint.time(race.clock), best: ghost.best?.time ?? 0, glider: ghost.best?.glider, target: ghost.target,
       seen: ghost.objects.map((o) => o.visible), form: ghost.hologram.form.name, apart: ghost.at ? ghost.at.distanceTo(ship.position) : -1, on: ghost.at !== null, way: sim.distance, v: sim.speed * 3.6, crowd: field.fleet.object.visible,
-      saved, mode: text('mode'), lap: text('lap'), gap: text('gap'), hint: text('eventHint'), result: text('result'), detail: `${text('resultGap')}, ${text('resultDetail')}`, time: text('time'), bestText: text('best'),
-      versus: document.querySelector('#game').dataset.versus, done: shown('.results .call'), rows: [...document.querySelectorAll('.results g > g')].filter((r) => r.style.display !== 'none').length, place: shown('.rank'), gapShown: shown('.versus .rank'),
+      saved, label: document.querySelector('[data-text="hud.lap"]').textContent, lap: text('lap'), gap: text('gap'), hint: text('eventHint'), message: text('message'), detail: text('detail'), time: text('time'), bestText: text('best'), lastText: text('last'),
+      versus: document.querySelector('#game').dataset.versus, lamps: document.querySelector('#game').dataset.lamps, panel: document.querySelector('#game').dataset.panel, place: shown('.rank'), gapShown: shown('.versus .rank'),
     };
   }, KEY);
   const run = (seconds) => page.evaluate((s) => { window.velocity.run(s); window.velocity.step(0.1); }, seconds);
-  /** Von der Aufstellung bis eine Sekunde hinter das Ziel. */
+  /** Fährt weiter bis kurz hinter die nächste Linie, aus der Aufstellung bis ans Ende der ersten Runde. */
   const lap = async () => {
-    await page.evaluate(() => { window.idle = false; for (let i = 0; i < 1000 && !window.velocity.me.finish; i++) window.velocity.run(0.1); window.velocity.step(1); });
+    await page.evaluate(() => { const { stint, run, step } = window.velocity; window.idle = false; const goal = Math.max(1, stint.lap) + 1; for (let i = 0; i < 1000 && stint.lap < goal; i++) run(0.1); step(0.1); });
     return read();
   };
+  /** Aus den gezeigten Zeiten gerechnet, sonst ginge die Rechnung auf dem Bildschirm nicht auf. */
+  const shown = (time, before) => { const gap = Math.round(time * 1000) - Math.round(before * 1000); return `${gap < 0 ? '\u2212' : '+'}${(Math.abs(gap) / 1000).toFixed(3)}`; };
   const restart = () => page.evaluate(() => { window.idle = true; window.velocity.restart(); window.velocity.step(0.1); });
 
   await open('limelight', 0.93);
   const a = await read();
-  check('allein in der Aufstellung, noch keine Bestzeit', a.phase === 'grid' && a.racers === 1 && a.laps === 1 && !a.crowd && a.best === 0 && a.saved === null && a.mode === 'Time trial' && a.lap === '');
+  check('allein in der Aufstellung, noch keine Bestzeit', a.phase === 'grid' && a.racers === 1 && a.laps === Infinity && !a.crowd && a.best === 0 && a.saved === null && a.label === 'Lap' && a.lap === '1');
   check('der Hinweis lädt zur ersten Zeit ein', a.hint === 'Hit the throttle to set a time', a.hint);
-  await page.evaluate(() => { window.idle = false; }); await run(1.2);
-  const lights = await read();
-  check('Gas schaltet die Ampel ein, bis Grün steht alles still', lights.phase === 'lights' && lights.v < 1);
-  await run(4);
+  await page.evaluate(() => { window.idle = false; }); await run(0.3);
+  const off = await read();
+  const arch = await page.evaluate(() => window.velocity.scene.getObjectByName('ampel').material.uniforms.uGo.value);
+  check('Gas, und es geht ohne Ampel los, auch am Tor', off.phase === 'green' && off.v > 5 && off.lamps === '0' && off.message === '' && arch === 0, `${off.v.toFixed(0)} km/h`);
+  check('die Uhr wartet auf die Linie', off.no === 0 && off.way < 0 && off.time === '0:00.000', `${off.way.toFixed(0)} m, ${off.time}`);
+  await run(5);
   const first = await read();
-  check('ohne Bestzeit fährt kein Geist mit', first.phase === 'green' && first.v > 300 && !first.on && !first.seen.some(Boolean) && first.versus === 'none' && !first.gapShown && !first.place);
+  check('ohne Bestzeit fährt kein Geist mit', first.no === 1 && first.now > 3 && first.v > 300 && !first.on && !first.seen.some(Boolean) && first.versus === 'none' && !first.gapShown && !first.place);
   const one = await lap();
-  check('nach einer Runde ist Schluss', one.finish > 25 && one.done && one.rows === 1, one.finish.toFixed(3));
-  check('die erste Zeit ist die Bestzeit und liegt samt Fahrt im Speicher', one.result === 'New record' && one.best === one.finish && one.detail.includes('Now beat your ghost') && one.saved?.length > 20000 && one.saved.length < 200000, `${one.detail}, ${(one.saved?.length / 1024).toFixed(0)} KB`);
-  await run(3);
-  check('im Ziel bleibt die Uhr stehen', (await read()).time === one.time);
+  check('hinter der Linie geht es ohne Halt in die nächste Runde', one.last > 25 && one.no === 2 && one.lap === '2' && one.phase === 'green' && one.finish === 0 && one.panel === 'none' && one.v > 300 && one.now < 0.3, `${one.last.toFixed(3)} s, ${one.v.toFixed(0)} km/h`);
+  check('die erste Zeit ist die Bestzeit', one.message === 'Best lap' && one.best === one.last && one.lastText === one.bestText && one.detail === one.bestText, one.detail);
+  await run(6);
+  const chased = await read();
+  check('ihr Geist fährt schon in dieser Runde mit', chased.target === one.last && chased.on && chased.gapShown && chased.no === 2, chased.gap);
+  check('die Fahrt liegt kurz hinter der Linie im Speicher, nicht genau auf ihr', one.saved === null && chased.saved?.length > 20000 && chased.saved.length < 100 * 1024, `${(chased.saved?.length / 1024).toFixed(0)} KB`);
+  const two = await lap();
+  check('fliegend ist die Runde schneller: neue Bestzeit mit Abstand', two.last < one.last && two.message === 'Best lap' && two.best === two.last && two.detail.includes(shown(two.last, one.last)), two.detail);
+  await run(1.5);
+  const after = await read();
+  check('von der Linie an gilt der neue Geist', two.target === two.last && after.target === two.last && after.saved !== chased.saved);
+  await page.evaluate(() => window.pace(0.85));
+  const three = await lap();
+  check('langsamer: die Bestzeit bleibt', three.last > two.last && three.message === 'Lap 3' && three.best === two.last && three.target === two.last && three.detail.includes(shown(three.last, two.last)), three.detail);
+  await run(1.5);
+  check('und bleibt auch im Speicher', (await read()).saved === after.saved);
+  await page.evaluate(() => { window.idle = true; }); await page.keyboard.press('KeyR'); await page.evaluate(() => window.velocity.step(0.1));
+  const anew = await read();
+  check('R mitten in der Runde: sofort wieder am Start, gegen denselben Geist', anew.phase === 'grid' && anew.no === 0 && anew.lap === '1' && anew.time === '0:00.000' && anew.target === two.last && anew.last === 0);
+  const four = await lap();
+  check('und von dort geht es wieder ohne Ampel in fließende Runden', four.no === 2 && four.phase === 'green' && four.panel === 'none');
+  await page.keyboard.press('Escape'); await page.evaluate(() => window.velocity.step(0.05));
+  const halt = await page.evaluate(() => [...document.querySelectorAll('h2, h2 + p, .choices button')].filter((x) => x.offsetParent).map((x) => x.textContent));
+  check('die Pause nennt alle Runden dieses Besuchs und die beste Zeit, dort hört man auf', halt[0] === 'Paused' && halt[1] === `4 laps, best ${two.bestText}` && halt.includes('Leave time trial'), halt.join(' | '));
 
   await open('undertow', 0.99);
   const b = await read();
-  check('nach dem Neuladen wartet der Geist', b.target === one.finish && b.bestText === one.time && b.hint === 'Hit the throttle to race your ghost' && !b.seen.some(Boolean), b.hint);
-  await page.evaluate(() => { window.idle = false; }); await run(9);
+  check('nach dem Neuladen wartet der Geist', b.target === two.last && b.bestText === two.bestText && b.hint === 'Hit the throttle to race your ghost' && !b.seen.some(Boolean), b.hint);
+  await lap(); await run(5);
   const c = await read();
-  check('er fährt im Gleiter der Bestzeit mit', c.on && c.form === 'Limelight' && c.glider === 'limelight' && c.gapShown && !c.place, `${c.apart.toFixed(0)} m entfernt`);
+  check('er fährt im Gleiter der Bestzeit mit', c.on && c.glider && c.form.toLowerCase() === c.glider && c.gapShown && !c.place, `${c.form}, ${c.apart.toFixed(0)} m entfernt`);
   const sum = c.gap.replace('\u2212', '-');
   check('Vorzeichen und Farbe des Abstands passen zusammen', /^[+\u2212]\d+\.\d\d$/.test(c.gap) && (Number(sum) > 0 ? c.versus === 'behind' : c.versus === 'ahead'), c.gap);
   // Von Hand nachgerechnet: Wann war der Geist dort, wo der Spieler jetzt ist?
   const real = await page.evaluate(async () => {
-    const { ghost, race, sim } = window.velocity; const { data } = ghost.best; const WAY = 11; const SIZE = 12;
-    let i = 0; while (data[(i + 1) * SIZE + WAY] <= sim.distance) i++;
+    const { ghost, race, sim, stint } = window.velocity; const way = stint.way(sim); const clock = stint.time(race.clock); const { data } = ghost.best; const WAY = 11; const SIZE = 12;
+    let i = 0; while (data[(i + 1) * SIZE + WAY] <= way) i++;
     const [p, q] = [data[i * SIZE + WAY], data[(i + 1) * SIZE + WAY]];
-    return { hand: race.clock - (i + (sim.distance - p) / (q - p)) * 0.05, said: ghost.gap(sim, race.clock) };
+    return { hand: clock - (i + (way - p) / (q - p)) * 0.05, said: ghost.gap(way, clock) };
   });
   check('der Abstand stimmt', Math.abs(real.hand - real.said) < 0.002, `${real.hand.toFixed(3)} und ${real.said.toFixed(3)} s`);
-  const two = await lap();
-  // Aus den gezeigten Zeiten gerechnet, sonst ginge die Rechnung auf dem Bildschirm nicht auf
-  const shown = ([one.finish, two.finish].map((t) => Math.round(t * 1000)).reduce((x, y) => x - y) / 1000).toFixed(3);
-  check('schneller: neuer Rekord mit Vorsprung', two.finish < one.finish && two.result === 'New record' && two.best === two.finish && two.versus === 'ahead' && two.detail.includes(`${shown} s faster than your ghost`), two.detail);
-  await restart();
-  const d = await read();
-  check('danach steht der neue Geist bereit', d.phase === 'grid' && d.target === two.finish && d.versus === 'none' && !d.done);
-  await page.evaluate(() => window.pace(0.9));
-  const three = await lap();
-  check('langsamer: die Bestzeit bleibt', three.finish > two.finish && three.result === 'Finished' && three.best === two.finish && three.saved === two.saved && three.versus === 'behind' && three.detail.includes('slower than your ghost'), three.detail);
-  check('der Geist ist im Ziel verschwunden', !three.on && !three.seen.some(Boolean));
+  await lap();
 
   // Sturz: Die Uhr läuft weiter, es geht hinter der Stelle weiter
-  await restart(); await page.evaluate(() => { window.idle = false; }); await run(8);
+  await run(8); const before = await read();
   await page.evaluate(() => window.velocity.sim.lose('fall')); await run(2.2);
   const e = await read();
-  check('nach einem Sturz geht es weiter, die Uhr läuft mit', e.phase === 'green' && e.v > 300 && e.clock > 6, `${e.v.toFixed(0)} km/h`);
+  check('nach einem Sturz geht es weiter, die Uhr läuft mit', e.phase === 'green' && e.no === before.no && e.v > 300 && Math.abs(e.now - before.now - 2.3) < 0.02, `${e.v.toFixed(0)} km/h`);
   await page.evaluate(() => window.velocity.sim.damage(1000)); await run(3);
-  check('ohne Energie steht er wieder in der Aufstellung', ['grid', 'lights'].includes((await read()).phase));
+  const dry = await read();
+  check('ohne Energie beginnt er wieder in der Aufstellung, von der ersten Runde an', dry.no <= 1 && dry.last === 0 && dry.clock < 3, `Runde ${dry.no}`);
+  const best = await page.evaluate(() => window.velocity.ghost.best.time);
 
   await open('undertow', 0.99, world, 'medium');
   const race = await read();
-  check('im Rennen ist der Geist weg und das Feld da', race.racers === 20 && race.laps === 3 && race.crowd && race.target === 0 && race.mode === 'Lap' && race.lap === '1/3' && race.place && !race.gapShown);
+  check('im Rennen ist der Geist weg und das Feld da', race.racers === 30 && race.laps === 3 && race.crowd && race.target === 0 && race.label === 'Lap' && race.lap === '1/3' && race.place && !race.gapShown);
   await open('undertow', 0.99);
-  check('zurück im Zeitfahren ist er wieder da', (await read()).target === two.finish);
+  check('zurück im Zeitfahren ist er wieder da', (await read()).target === best);
 
   await open('limelight', 1, other);
   check('jede Strecke hat ihre eigene Bestzeit', (await read()).best === 0);
@@ -120,9 +136,9 @@ try {
   check('Unlesbares im Speicher zählt nicht', (await read()).best === 0);
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } }));
   await open('limelight', 1);
-  const four = await lap(); await restart();
+  const barred = await lap(); await restart();
   const kept = await read();
-  check('ohne Speicher gilt die Bestzeit für diesen Besuch', four.result === 'New record' && kept.target === four.finish);
+  check('ohne Speicher gilt die Bestzeit für diesen Besuch', barred.message === 'Best lap' && kept.target === barred.last);
   check('keine Fehler in der Konsole', errors.length === 0, errors.join(' | '));
 } finally {
   await browser.close();

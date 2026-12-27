@@ -10,7 +10,9 @@ const CHOICE = 'maximum-velocity.choice.v1';
 const MODE = 'maximum-velocity.mode.v1';
 const CUP = 'maximum-velocity.cup.v1';
 const TROPHIES = 'maximum-velocity.trophies.v1';
-const POINTS = 'maximum-velocity.cup-points.v1';
+const POINTS = 'maximum-velocity.cup-points.v2';
+/** Bis 0.25.0, damals gab es für einen Sieg 30 statt 40 Punkte. */
+const POINTS_OF_30 = 'maximum-velocity.cup-points.v1';
 const ROCKET = 'maximum-velocity.rocket';
 const MUTED = 'maximum-velocity.muted';
 const SETTINGS = 'maximum-velocity.settings.v1';
@@ -65,9 +67,9 @@ function numbers(key: string): Record<string, number> {
     return {};
   }
 }
-/** Bester Platz und meiste Punkte im Cup je Klasse. */
+/** Bester Platz und meiste Punkte im Cup je Klasse. Alte Punkte zählen umgerechnet weiter, sonst schlüge ein schwächerer Cup den Rekord. */
 export const loadTrophies = (): Record<string, number> => numbers(TROPHIES);
-export const loadPoints = (): Record<string, number> => numbers(POINTS);
+export const loadPoints = (): Record<string, number> => read(POINTS) !== null ? numbers(POINTS) : Object.fromEntries(Object.entries(numbers(POINTS_OF_30)).map(([level, points]) => [level, Math.round((points * 4) / 3)]));
 export function saveTrophy(level: string, place: number, points: number): void {
   const [places, most] = [loadTrophies(), loadPoints()];
   if (place < (places[level] ?? Infinity)) write(TROPHIES, JSON.stringify({ ...places, [level]: place }));
@@ -96,15 +98,21 @@ const RUN = (world: string): string => `maximum-velocity.trial.${world}.v1`;
 export function saveRun(world: string, { data, ...run }: Run): void {
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   let text = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  // Das geschieht mitten in der Fahrt. Mit `...` dauerte es am Handy zehnmal so lange
+  for (let i = 0; i < bytes.length; i += 0x2000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x2000) as unknown as number[]);
   write(RUN(world), JSON.stringify({ ...run, data: btoa(text) }));
 }
+/** Nur ihre Zeit, 0 = keine. Sie steht ganz vorn, so bleibt die lange Fahrt dahinter ungelesen. */
+export const runTime = (world: string): number => Number(/"time":([\d.]+)/.exec(read(RUN(world))?.slice(0, 80) ?? '')?.[1]) || 0;
 /** Null, wenn es keine gibt oder sie nicht zu lesen ist. */
 export function loadRun(world: string): Run | null {
   try {
     const { time, glider, length, data } = JSON.parse(read(RUN(world)) ?? '') as { time: unknown; glider: unknown; length: unknown; data: string };
     if (typeof time !== 'number' || typeof glider !== 'string' || typeof length !== 'number') return null;
-    return { time, glider, length, data: new Float32Array(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer) };
+    const text = atob(data);
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return { time, glider, length, data: new Float32Array(bytes.buffer) };
   } catch {
     return null;
   }

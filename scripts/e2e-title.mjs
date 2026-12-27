@@ -93,8 +93,9 @@ async function finger() {
     await page.touchscreen.tap(W / 2, H * 0.4); await inCards(page); await page.waitForTimeout(300); const k = await read(page); await page.evaluate(() => document.querySelector('.go').getBoundingClientRect());
     check(`${name}: tippen zeigt die Karten und eine Taste zum Weitergehen`, k.on === 'Race' && k.pads.includes('go') && k.flags.deck === 'false', k.pads.join(' '));
     await next(page); await chosen(page); await page.waitForTimeout(300); const c = await read(page);
-    check(`${name}: danach ist das Bedienfeld da`, c.choosing && c.flags.deck === String(name === 'hochkant') && c.pads.some((p) => p === 'go'), c.pads.join(' '));
-    await next(page); await inHangar(page); await next(page); await inGrid(page); await page.waitForTimeout(400);
+    check(`${name}: auch die Auswahl füllt das ganze Handy, mit der Taste darauf`, c.choosing && c.flags.deck === 'false' && c.pads.some((p) => p === 'go'), c.pads.join(' '));
+    await next(page); await inHangar(page); const h = (await read(page)).flags.deck; await next(page); await inGrid(page); await page.waitForTimeout(400);
+    check(`${name}: erst im Rennen kommt das Bedienfeld`, h === 'false' && (await read(page)).flags.deck === String(name === 'hochkant'));
     const places = () => page.evaluate(() => ['.lap', '.time', '.speed', '.map .road', '.go', '.sound'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' '));
     const after = await places(); const race = await canvas(); check(`${name}: er zeichnet nicht mehr Bildpunkte als das Rennen`, tw * th <= race[0] * race[1] * 1.01, `${tw} × ${th}, im Rennen ${race.join(' × ')}`); await page.goto(`${base}/?level=4&track=saltglass`, { waitUntil: 'load' }); await page.waitForFunction(() => window.velocity); await page.waitForTimeout(500);
     check(`${name}: im Rennen sitzt jede Anzeige wie ohne Startbildschirm`, after === await places() && race.join() === (await canvas()).join(), after);

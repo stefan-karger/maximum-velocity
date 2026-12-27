@@ -13,10 +13,10 @@ const LIGHTS_TIME = LAMP_EVERY * 3;
 /** Raketenstart: So nah an Grün muss der Boost gedrückt sein, vorher und nachher. Wer früher drückt, dem säuft der Motor ab, für `choke` Sekunden nach Grün. */
 export const LAUNCH = { before: 0.2, after: 0.3, choke: 0.75 } as const;
 
-/** Aufstellung: versetzte Zweierreihen, Platz 1 steht so weit vor der Linie. */
+/** Aufstellung: schräge Dreierreihen, vorn der rechte, hinten der linke. So weit steht Platz 1 vor der Linie und jeder weitere hinter dem davor. */
 const POLE = 20;
-const ROW = 11;
-const LANE = 0.3;
+const STEP = 3.6;
+const LANES = [0.5, 0, -0.5] as const;
 
 /** Sturz im Rennen: so lange weg, dann mit gebremstem Tempo hinter der Lücke zurück und kurz unberührbar. Wer frühestens `before` Meter vor ihr abstürzt, hat den Sprung verfehlt. */
 const FALL = { away: 1.5, behindGap: 40, before: 150, speed: 0.65, cost: 20, least: 10, safe: 1.5 } as const;
@@ -27,7 +27,7 @@ const NOTICE = PART + 300;
 /** So viele Sekunden braucht die Strecke, um sich zu ändern. Erst danach gilt es für die Gleiter: Nichts brennt, bevor es zu sehen ist. Der Führende ist dann noch weit vor jeder Hitze. */
 export const WAKE = 5;
 
-/** Nach dem Ziel fahren alle gemütlich weiter, in m/s. Muss für jeden Sprung reichen: Auf Saltglass Barrage braucht der Limelight 205. */
+/** Nach dem Ziel fahren alle höchstens so schnell weiter, in m/s. */
 export const CRUISE = 225;
 
 /** grid = Aufstellung, lights = Ampel läuft, green = Rennen. */
@@ -61,8 +61,9 @@ export class Race {
   readonly racers: readonly Racer[];
   /** Nach Platz sortiert, nur wer mitfährt. */
   readonly order: Racer[];
+  /** Unendlich im Zeitfahren: Da geht es ohne Ampel los und ohne Ziel immer weiter. */
   laps: number;
-  /** Wie weit das Rennen ist: 0 in der ersten Runde des Führenden, LAPS - 1 in der letzten. Das Zeitfahren besteht nur aus der letzten. */
+  /** Wie weit das Rennen ist: 0 in der ersten Runde des Führenden, LAPS - 1 in der letzten. Das Zeitfahren besteht nur aus letzten. */
   stage = 0;
   /** Seit so vielen Sekunden gilt `stage`. Unendlich, wenn das Rennen schon so begonnen hat. */
   since = Infinity;
@@ -91,7 +92,7 @@ export class Race {
     this.laps = laps;
     this.phase = 'grid';
     this.clock = 0;
-    this.stage = Math.max(0, LAPS - laps);
+    this.stage = Number.isFinite(laps) ? Math.max(0, LAPS - laps) : LAPS - 1;
     this.since = Infinity;
     this.contacts.reset();
     this.order.length = grid.length;
@@ -100,7 +101,7 @@ export class Race {
       const r = this.racers[id]!;
       r.sim.reset();
       r.sim.stage = this.stage;
-      r.sim.placeAt(this.track.wrap(-POLE - i * (ROW / 2)), grid.length === 1 ? 0 : i % 2 ? LANE : -LANE, 0);
+      r.sim.placeAt(this.track.wrap(-POLE - i * STEP), grid.length === 1 ? 0 : LANES[i % LANES.length]!, 0);
       r.place = i + 1;
       r.finish = r.away = r.safe = 0;
       r.out = false;
@@ -109,11 +110,12 @@ export class Race {
     });
   }
 
-  /** Schaltet die Ampel ein. */
+  /** Schaltet die Ampel ein. Im Zeitfahren ist sofort Grün. */
   start(): void {
     if (this.phase !== 'grid') return;
-    this.phase = 'lights';
-    this.clock = -LIGHTS_TIME;
+    const timed = Number.isFinite(this.laps);
+    this.phase = timed ? 'lights' : 'green';
+    this.clock = timed ? -LIGHTS_TIME : 0;
   }
 
   /**

@@ -17,8 +17,6 @@ async function open(options, kept = {}) {
 const panel = (page, kind) => page.waitForFunction((k) => document.querySelector('#game').dataset.panel === k, kind, { timeout: 15000 });
 /** Was auf dem Bildschirm steht: Strecke, Zeiten und Rennen. */
 const sheet = (page) => page.evaluate(() => { const rows = (q) => [...document.querySelectorAll(q)].map((p) => [...p.children].map((e) => e.textContent).filter(Boolean).join(' ')); return { track: document.querySelector('.times h2 span').textContent, trial: rows('.times .trial p'), race: rows('.times section:not(.trial) p') }; });
-/** Die Liste im Ziel, die eigene Zeile mit Stern. */
-const result = (page) => page.evaluate(() => [...document.querySelectorAll('.results g g')].filter((g) => g.style.display !== 'none').map((g) => (g.classList.contains('me') ? '*' : '') + [...g.querySelectorAll('text')].map((t) => t.textContent).filter(Boolean).join(' ')));
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 /** Stellt den Spieler kurz vor die Linie der letzten Runde, die Uhr steht dabei auf `clock`. */
 async function finish(page, clock) {
@@ -26,6 +24,13 @@ async function finish(page, clock) {
   await page.evaluate((clock) => { const { race, me } = window.velocity; const goal = race.laps * me.sim.track.length; race.clock = clock; me.sim.odometer = goal - 60; me.sim.lap = race.laps; me.sim.nextLine = goal; race.racers.filter((r) => r !== me).forEach((r, i) => { r.sim.odometer = goal - 1500 - 30 * i; }); }, clock);
   await page.waitForFunction(() => window.velocity.me.finish > 0 && document.querySelector('#game').dataset.panel === 'result', null, { timeout: 20000 }); await page.waitForTimeout(1100);
   return page.evaluate(() => window.velocity.me.finish);
+}
+/** Zeitfahren: stellt den Spieler kurz vor die Linie, die laufende Runde dauert dabei schon `clock` Sekunden. Liefert ihre Zeit und was das Display dazu sagt. */
+async function lap(page, clock) {
+  await page.waitForFunction(() => window.velocity.stint.lap > 0, null, { timeout: 20000 });
+  const now = await page.evaluate((clock) => { const { race, stint, me: { sim } } = window.velocity; const goal = stint.lap * sim.track.length; stint.from = race.clock - clock; sim.odometer = goal - 60; sim.nextLine = goal; return stint.lap; }, clock);
+  await page.waitForFunction((now) => window.velocity.stint.lap > now, now, { timeout: 20000 }); await page.waitForTimeout(400);
+  return page.evaluate(() => { const word = (n) => document.querySelector(`[data-hud=${n}]`).textContent; return { time: window.velocity.stint.last, message: word('message'), detail: word('detail') }; });
 }
 const text = (t) => `${Math.floor(Math.round(t * 1000) / 60000)}:${String(Math.floor(Math.round(t * 1000) / 1000) % 60).padStart(2, '0')}.${String(Math.round(t * 1000) % 1000).padStart(3, '0')}`;
 
@@ -43,26 +48,24 @@ async function tasten() {
   check('mit der Maus geht es auch', clicked === tour[0], clicked);
   // Zeitfahren
   await next(page); await inTracks(page); await next(page); await inHangar(page); await next(page); await inGrid(page); await page.keyboard.down('KeyW');
-  const times = []; const lists = [];
-  for (const clock of [52, 50, 51]) {
-    times.push(await finish(page, clock)); lists.push(await result(page)); await shot(page, `zeitfahren-${times.length}`);
-    await page.keyboard.up('KeyW'); await page.waitForTimeout(100); await press('Enter'); await page.waitForFunction(() => window.velocity.me.finish === 0); await page.waitForTimeout(200); await page.keyboard.down('KeyW');
-  }
-  const [a, b, c] = times.map(text);
-  check('im Ziel steht die Liste, die eigene Zeit leuchtet darin', JSON.stringify(lists) === JSON.stringify([[`*1 Limelight ${a}`], [`*1 Limelight ${b}`, `2 Limelight ${a}`], [`1 Limelight ${b}`, `*2 Limelight ${c}`, `3 Limelight ${a}`]]), JSON.stringify(lists));
-  await finish(page, 53); await page.keyboard.up('KeyW'); await press('Enter'); await page.waitForFunction(() => window.velocity.me.finish === 0); await page.waitForTimeout(200); await page.keyboard.down('KeyW'); await finish(page, 54); await page.keyboard.up('KeyW'); await press('Enter'); await page.waitForFunction(() => window.velocity.me.finish === 0); await page.waitForTimeout(200); await page.keyboard.down('KeyW');
-  const slow = await finish(page, 58); const last = await result(page); await page.keyboard.up('KeyW'); await shot(page, 'zeitfahren-zu-langsam');
-  check('wer es nicht unter die fünf schafft, steht mit Abstand darunter', last.length === 6 && last[5] === `*– Limelight ${text(slow)}` && !last.slice(0, 5).some((r) => r[0] === '*'), JSON.stringify(last));
+  const runs = []; for (const clock of [52, 50, 51]) { runs.push(await lap(page, clock)); await shot(page, `zeitfahren-${runs.length}`); }
+  const times = runs.map((r) => r.time); const [a, b, c] = times.map(text);
+  const gap = (x, y) => { const d = Math.round(x * 1000) - Math.round(y * 1000); return `${d < 0 ? '\u2212' : '+'}${(Math.abs(d) / 1000).toFixed(3)}`; };
+  check('jede Runde meldet ihre Zeit und den Abstand zur besten', JSON.stringify(runs.map((r) => [r.message, r.detail])) === JSON.stringify([['Best lap', a], ['Best lap', `${b}\u2003${gap(times[1], times[0])}`], ['Lap 3', `${c}\u2003${gap(times[2], times[1])}`]]), JSON.stringify(runs.map((r) => `${r.message} ${r.detail}`)));
+  const listed = () => page.evaluate(() => JSON.parse(localStorage.getItem('maximum-velocity.times.saltglass-barrage.v1')).trial.map((e) => e.time));
+  check('jede steht gleich in der Liste', JSON.stringify(await listed()) === JSON.stringify([times[1], times[2], times[0]]));
+  await lap(page, 53); await lap(page, 54); const slow = await lap(page, 58); const five = await listed();
+  check('die Liste behält die besten fünf', five.length === 5 && !five.includes(slow.time) && slow.message === 'Lap 6', five.map(text).join(' '));
   // Die Liste kennt eine schnellere Fahrt als der Geist: So ist es, wenn nur für ihn kein Platz mehr im Speicher war
-  await press('Enter'); await page.waitForFunction(() => window.velocity.me.finish === 0); await page.waitForTimeout(200); const kept = await page.evaluate(() => { const all = { ...localStorage }; const key = 'maximum-velocity.times.saltglass-barrage.v1'; const board = JSON.parse(all[key]); board.trial = [{ ...board.trial[0], time: 40 }, ...board.trial.slice(0, 4)]; localStorage.setItem(key, JSON.stringify(board)); return all; });
-  await page.keyboard.down('KeyW'); const between = await finish(page, 48); await page.keyboard.up('KeyW'); const words = await page.evaluate(() => ['result', 'resultGap'].map((n) => document.querySelector(`[data-hud=${n}]`).textContent)); const second = (await result(page))[1];
-  check('schneller als der Geist, aber nicht als die Liste: kein Rekord, und der Abstand stimmt', words[0] === 'Finished' && words[1] === `${((Math.round(times[1] * 1000) - Math.round(between * 1000)) / 1000).toFixed(3)} s faster than your ghost` && second === `*2 Limelight ${text(between)}`, JSON.stringify([words, second]));
+  const kept = await page.evaluate(() => { const all = { ...localStorage }; const key = 'maximum-velocity.times.saltglass-barrage.v1'; const board = JSON.parse(all[key]); board.trial = [{ ...board.trial[0], time: 40 }, ...board.trial.slice(0, 4)]; localStorage.setItem(key, JSON.stringify(board)); return all; });
+  const between = await lap(page, 48);
+  check('schneller als der Geist, aber nicht als die Liste: keine Bestzeit, und der Abstand stimmt', between.message === 'Lap 7' && between.detail.endsWith(gap(between.time, times[1])) && (await listed())[1] === between.time, JSON.stringify(between));
   await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v); }, kept);
   // Der Treffer leert die Energie in demselben Tick, in dem er über die Linie rutscht
-  await press('Enter'); await page.waitForFunction(() => window.velocity.me.finish === 0); await page.waitForTimeout(200); await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.velocity.race.clock > 0.4);
-  const wreck = await page.evaluate(async () => { const { race, me: { sim }, me } = window.velocity; const key = 'maximum-velocity.times.saltglass-barrage.v1'; const before = localStorage.getItem(key); const goal = race.laps * sim.track.length; sim.odometer = goal - 60; sim.lap = race.laps; sim.nextLine = goal; let crossed = 0; const { step } = sim; sim.step = function (input) { step.call(this, input); if (this.lap > race.laps && !crossed) { crossed = this.lap; this.energy = 0; this.lose('energy'); } }; for (let i = 0; i < 300 && !crossed; i++) await new Promise(requestAnimationFrame); await new Promise((r) => setTimeout(r, 250)); delete sim.step; return { crossed, finish: me.finish, panel: document.querySelector('#game').dataset.panel, same: before === localStorage.getItem(key) }; });
+  await page.waitForTimeout(600);
+  const wreck = await page.evaluate(async () => { const { stint, me: { sim } } = window.velocity; const key = 'maximum-velocity.times.saltglass-barrage.v1'; const before = localStorage.getItem(key); const { lap } = stint; const goal = lap * sim.track.length; sim.odometer = goal - 60; sim.nextLine = goal; let crossed = 0; const { step } = sim; sim.step = function (input) { step.call(this, input); if (this.odometer >= goal && !crossed) { crossed = this.odometer - goal; this.energy = 0; this.lose('energy'); } }; for (let i = 0; i < 300 && !crossed; i++) await new Promise(requestAnimationFrame); await new Promise((r) => setTimeout(r, 250)); delete sim.step; return { crossed, laps: stint.lap - lap, same: before === localStorage.getItem(key) }; });
   await page.keyboard.up('KeyW');
-  check('wer auf der Ziellinie zerschellt, ist nicht angekommen und löscht keine Zeit', wreck.crossed > 0 && wreck.finish === 0 && wreck.panel !== 'result' && wreck.same, JSON.stringify(wreck));
+  check('wer auf der Linie zerschellt, ist nicht angekommen und löscht keine Zeit', wreck.crossed > 0 && wreck.laps === 0 && wreck.same, JSON.stringify(wreck));
   await page.reload(); await inTitle(page); await press('Space'); await inCards(page); await page.waitForTimeout(300); await press('KeyB'); await panel(page, 'times'); const full = await sheet(page); await shot(page, 'liste');
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   check('nach dem Neuladen steht alles in der Liste, mit Gleiter und Tag', full.trial[0] === `1 Limelight ${today} ${b}` && full.trial[1].endsWith(c) && full.trial[2].endsWith(a) && full.trial.length === 5 && !full.trial.some((r) => r.includes('–')), JSON.stringify(full.trial));

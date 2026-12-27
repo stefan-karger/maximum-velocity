@@ -17,7 +17,6 @@ Weak spots and ideas that are deliberately left open. "Visible" means you notice
 
 | Item | Visible | What it would take | Why not now |
 | --- | --- | --- | --- |
-| No warning arrows before two blind crests | slightly | Arrow boards like in the other corners | Comes with the next round of signs |
 | The right side at the end of the alley is bare | slightly | One or two tall buildings in the middle distance, nothing close to the track | An earlier version looked cluttered there |
 | Lap time in front of very bright signs | slightly | Stronger dark outline around the digits | Only happens in one place |
 | Haze and traffic in the canyons | open | Warm haze from below, traffic on several deep levels | Costs frames per second |
@@ -37,6 +36,7 @@ Weak spots and ideas that are deliberately left open. "Visible" means you notice
 | Item | Visible | Finding | Why not now |
 | --- | --- | --- | --- |
 | Hang of about 750 ms shortly after the start, only without vsync | no | 3 of 4 starts. With vsync at most 20.6 ms per frame in 6 starts | Chrome probably queues frames, invisible in normal use |
+| Half a second at 70 to 80 frames per second right after the green light | no | Average 105 to 121 on the four tracks. The dip was there with 19 rivals, too, and only goes away if nobody moves | No single part causes it: rivals, HUD, mirror, sound and effects were switched off one by one |
 | Uneven frame cost | no | p99 around 25 ms without vsync, 13.6 to 14.1 ms with it | Without vsync you mostly measure how Chrome queues frames |
 
 ## Phone
@@ -44,6 +44,7 @@ Weak spots and ideas that are deliberately left open. "Visible" means you notice
 | Item | Visible | What it would take | Why not now |
 | --- | --- | --- | --- |
 | Not measured on a real device yet | open | Try an iPhone and a basic Android phone, above all for heat and frame rate after ten minutes | Checked on an emulated phone with a throttled processor, but with the graphics chip of a laptop. `?info` shows what a device can do |
+| Two or three missed frames a minute with the processor slowed down four times | hardly | None of them comes from the line in the time trial any more. The longest, about 70 ms, is Chrome tidying up its memory | Would need far fewer short-lived objects everywhere, and only slow devices show it |
 | Vibration only for boost and strafe, only on Android | slightly | Also for walls and collisions | iPhones do not allow it for websites, and too much of it is annoying |
 | Steering by tilting | no | Read the motion sensor | Needs a permission on iPhones, and therefore a menu |
 

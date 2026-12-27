@@ -14,16 +14,17 @@ const SIZES = {
   'quer 640x300': [640, 300], 'quer 844x340': [844, 340, 0, 47, 21, 47], 'quer 932x400': [932, 400], 'quer 852x393 App': [852, 393, 0, 59, 21, 59],
   'Tablet 768x960': [768, 960], 'Tablet 1024x700': [1024, 700],
 };
-/** Was gleichzeitig zu sehen sein kann, jeweils mit den längsten Texten. */
+/** Was gleichzeitig zu sehen sein kann, jeweils mit den längsten Texten. `cup` = Tabelle mit allen 30 nach so vielen Rennen, der Spieler ist Letzter. */
 const STATES = {
-  Aufstellung: { flags: { panel: 'none', help: 'true', stand: 'wait', race: 'true', event: 'true', tip: 'false', versus: 'none', hasBest: 'true', hasLast: 'false', fore: 'false', aft: 'false', lamps: '0', alert: 'false', done: 'false' }, text: { mode: 'Lap', lap: '1/3', place: '20', starters: '/20', event: 'Arclight Cup, race 4 of 4', eventHint: 'Tap Start to race 19 rivals', kmh: '0' } },
+  Aufstellung: { flags: { panel: 'none', help: 'true', stand: 'wait', race: 'true', event: 'true', tip: 'false', versus: 'none', hasBest: 'true', hasLast: 'false', fore: 'false', aft: 'false', lamps: '0', alert: 'false', done: 'false' }, text: { lap: '1/3', place: '30', starters: '/30', event: 'Arclight Cup, race 4 of 4', eventHint: 'Tap Start to race 29 rivals', kmh: '0' } },
   Ampel: { flags: { help: 'false', stand: 'run', event: 'false', tip: 'true', lamps: '3', starting: 'true' }, text: { eventHint: 'Boost right on green for a rocket start' } },
   Fahrt: { flags: { lamps: '0', starting: 'false', tip: 'false', fore: 'true', aft: 'true', hasLast: 'true', alert: 'true', alarm: '2' }, text: { lap: '3/3', time: '12:48.888', best: '0:48.888', last: '0:58.888', foreName: 'Marlowe', foreGap: '\u200288.8 s', aftName: 'Marlowe', aftGap: '\u2002finished', kmh: '1888', boost: 'Boost empty', energy: 'Critical', message: 'Out of energy', detail: '0:48.888\u2003−12.888' } },
   Pause: { flags: { stand: 'menu', panel: 'pause', alert: 'false' }, text: {}, panel: ['<h2>Paused</h2><p>Arclight Cup, race 4 of 4</p>', 'Resume', 'Restart', 'Settings', 'Save and leave'] },
-  Zeitfahren: { flags: { stand: 'run', panel: 'none', race: 'false', fore: 'false', aft: 'false', hasLast: 'false', alert: 'true', versus: 'behind' }, text: { mode: 'Time trial', lap: '', gap: '+88.88' } },
-  'Zeit im Ziel': { flags: { stand: 'menu', panel: 'result', lamps: '0', alert: 'false', alarm: '0', done: 'true' }, text: { result: 'New record', resultGap: '88.888 s slower than your ghost', resultDetail: 'Time 2:08.888', boost: 'Boost ready', energy: 'Energy' }, rows: false, panel: ['', 'Again', 'Change glider', 'Tracks'] },
-  Ziel: { flags: { race: 'true', versus: 'none' }, text: { mode: 'Lap', lap: '3/3', result: '19th place', resultGap: '88.888 s behind Marlowe, 88.888 s ahead of Marlowe', resultDetail: 'Medium\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Again', 'Change glider', 'Tracks'] },
-  'Ziel im Cup': { flags: {}, text: { resultDetail: '30 points\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Next', 'Race again'] },
+  Zeitfahren: { flags: { stand: 'run', panel: 'none', race: 'false', fore: 'false', aft: 'false', hasLast: 'true', alert: 'true', alarm: '0', versus: 'behind' }, text: { lap: '188', gap: '+88.88', message: 'Best lap', detail: '0:48.888\u2003−12.888', boost: 'Boost ready', energy: 'Energy' } },
+  Ziel: { flags: { stand: 'menu', panel: 'result', lamps: '0', alert: 'false', done: 'true', race: 'true', versus: 'none' }, text: { lap: '3/3', result: '30th place', resultGap: '88.888 s behind Marlowe, 88.888 s ahead of Marlowe', resultDetail: 'Medium\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Again', 'Change glider', 'Tracks'] },
+  Zwischenstand: { flags: { panel: 'table', done: 'false', hasBest: 'false', hasLast: 'false', race: 'false' }, text: {}, cup: 2 },
+  Endstand: { flags: { panel: 'table' }, text: {}, cup: 4 },
+  'Ziel im Cup': { flags: {}, text: { resultDetail: '40 points\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Next', 'Race again'] },
 };
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -31,7 +32,7 @@ const context = await browser.newContext({ viewport: { width: 390, height: 750 }
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/?track=saltglass&auto&rivals=19&skip=9&freeze&level=4`);
+await page.goto(`${BASE}/?track=saltglass&auto&rivals=29&skip=9&freeze&level=4`);
 await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 });
 const cdp = await context.newCDPSession(page);
 const bad = [];
@@ -41,17 +42,24 @@ for (const [name, [width, height, top = 0, right = 0, bottom = 0, left = 0]] of 
   await page.waitForFunction((w) => innerWidth === w && window.velocity.stage.width === w && !window.velocity.stage.stale, width);
   await page.waitForTimeout(100);
   let least = 99; let count = 0;
-  for (const [state, { flags, text, rows = true, panel }] of Object.entries(STATES)) {
-    const found = await page.evaluate(({ flags, text, table, panel, safe: [T, R, B, L] }) => {
+  for (const [state, { flags, text, rows = true, panel, cup = 0 }] of Object.entries(STATES)) {
+    const found = await page.evaluate(async ({ flags, text, table, panel, cup, safe: [T, R, B, L] }) => {
       const game = document.querySelector('#game');
-      const [html = '', ...options] = panel ?? [];
+      let [html = '', ...options] = panel ?? [];
+      if (cup) {
+        const [{ standingsPage }, { Session }] = await Promise.all([import('/src/game/table.ts'), import('/src/app/session.ts')]);
+        const session = new Session({ rivals: 29, auto: 'none', direct: false });
+        session.open('limelight');
+        for (let i = 0; i < cup; i++) session.count([...Array.from({ length: 29 }, (_, k) => k), -1]);
+        [html, options] = [standingsPage(session), cup === 4 ? ['Neuer Cup', 'Zum Start'] : ['Weiter', 'Aufhören']];
+      }
       window.velocity.game.panel.show(flags.panel ?? game.dataset.panel, html, options.map((o) => ({ id: o, text: o })));
       Object.assign(game.dataset, flags);
       for (const [k, v] of Object.entries(text)) game.querySelector(`[data-hud='${k}']`).textContent = v;
       const word = game.querySelector('.go b');
       word.textContent = { wait: 'Start', run: 'Boost', menu: options[0] }[game.dataset.stand];
       const rows = [...game.querySelectorAll('.results g > g')];
-      rows.forEach((row, i) => { row.style.display = table ? '' : 'none'; ['20', '88', 'Marlowe', '+88.888'].forEach((v, j) => { row.querySelectorAll('text')[j].textContent = i ? v : v.replace('+88.888', '2:08.888'); }); });
+      rows.forEach((row, i) => { row.style.display = table ? '' : 'none'; ['30', '88', 'Marlowe', '+88.888'].forEach((v, j) => { row.querySelectorAll('text')[j].textContent = i ? v : v.replace('+88.888', '2:08.888'); }); });
       const seen = (e) => { for (let n = e; n && n !== document; n = n.parentNode) { const s = getComputedStyle(n); if (s.visibility === 'hidden' && n === e) return false; if (s.display === 'none') return false; } return true; };
       const boxes = [];
       const add = (e, what, size) => { const r = e.getBoundingClientRect(); if (r.width > 0.5 && seen(e)) boxes.push({ what, size, hit: size === 0, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); };
@@ -62,8 +70,22 @@ for (const [name, [width, height, top = 0, right = 0, bottom = 0, left = 0]] of 
       for (const n of ['.mirror', '.road', '.bed']) add(game.querySelector(n), n, 99);
       for (const n of ['.go', '.brake', '.hold', '.tracks', '.whole', '.sound', '.grip svg', '.knob', '.grip p']) add(game.querySelector(n), n, n === '.grip p' ? 12 : 0);
       for (const e of game.querySelectorAll('.choices button')) add(e, `Taste ${e.textContent}`, 0);
-      for (const e of game.querySelectorAll('#panel :is(h2, p)')) { const r = document.createRange(); r.selectNodeContents(e); add(Object.assign(e, { getBoundingClientRect: () => r.getBoundingClientRect() }), e.textContent, parseFloat(getComputedStyle(e).fontSize)); }
+      for (const e of game.querySelectorAll('#panel :is(h2, p, li b, li span, .note)')) { const r = document.createRange(); r.selectNodeContents(e); add(Object.assign(e, { getBoundingClientRect: () => r.getBoundingClientRect() }), e.textContent, parseFloat(getComputedStyle(e).fontSize)); }
       const out = !lost && off > 3 ? [`Marke liegt ${off.toFixed(0)} px neben der Karte`] : [];
+      // Hochkant endet das Bild über dem Bedienfeld, was darunter läge, wäre abgeschnitten
+      const end = document.querySelector('#stage').getBoundingClientRect().bottom;
+      for (const e of game.querySelectorAll('.rows > *')) if (seen(e) && e.getBoundingClientRect().bottom > end + 0.5) out.push(`${e.textContent} ist unten abgeschnitten`);
+      // Die Karte ist auf jeder Strecke anders breit
+      if (!lost && !cup) {
+        const { trackOf, WORLDS } = await import('/src/worlds/index.ts');
+        const { hud, venue } = window.velocity.game;
+        for (const world of WORLDS) {
+          hud.map.chart(trackOf(world));
+          const r = game.querySelector('.casing').getBoundingClientRect();
+          for (const b of boxes) if (b.size > 0 && b.size < 99 && Math.min(b.x1, r.right) - Math.max(b.x0, r.left) > -2 && Math.min(b.y1, r.bottom) - Math.max(b.y0, r.top) > 1) out.push(`${b.what} liegt an der Karte von ${world.id}`);
+        }
+        hud.map.chart(venue.track);
+      }
       for (const b of boxes) {
         if (b.x0 < L - 0.5 || b.y0 < T - 0.5 || b.x1 > innerWidth - R + 0.5 || b.y1 > innerHeight - B + 0.5) out.push(`${b.what} ragt hinaus (${[b.x0, b.y0, b.x1, b.y1].map(Math.round)})`);
         if (b.size > 0 && b.size < 9.95) out.push(`${b.what} ist nur ${b.size.toFixed(1)} px groß`);
@@ -89,7 +111,7 @@ for (const [name, [width, height, top = 0, right = 0, bottom = 0, left = 0]] of 
       }
       const big = (n) => parseFloat(getComputedStyle(game.querySelector(n)).fontSize);
       return { out, count: boxes.length, least: Math.min(...boxes.filter((b) => b.size > 0).map((b) => b.size)), main: Math.min(big('.rank'), big('.speed')) };
-    }, { flags, text, panel, table: rows, safe: [top, right, bottom, left] });
+    }, { flags, text, panel, cup, table: rows, safe: [top, right, bottom, left] });
     for (const o of found.out) bad.push(`${name}, ${state}: ${o}`);
     if (found.main < 22) bad.push(`${name}: Hauptwerte nur ${found.main.toFixed(0)} px`);
     least = Math.min(least, found.least); count = Math.max(count, found.count);

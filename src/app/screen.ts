@@ -17,4 +17,6 @@ export interface Screen {
   readonly pace: 'run' | 'idle' | 'off';
   /** Das Bild steht still, etwa in der Pause. Dann hält auch die Uhr des Spiels an. */
   readonly still?: boolean;
+  /** Hier lenkt niemand: Hochkant am Handy füllt das Bild alles, das Bedienfeld fehlt. */
+  readonly whole?: boolean;
 }

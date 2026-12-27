@@ -8,7 +8,7 @@ const BEAT = EVERY * FIXED_DT;
 const SIZE = 12;
 const [NOSE, UP, ROLL, POWER, WAY] = [3, 6, 9, 10, 11] as const;
 
-/** Eine gefahrene Runde aus dem Stand: Zeit von Grün bis ins Ziel und die Lage in festen Abständen. */
+/** Eine gefahrene Runde: ihre Zeit und die Lage in festen Abständen, von der Linie an. Bis 0.25.0 begann sie im Stand an der Ampel, solche Runden gelten weiter. */
 export interface Run {
   time: number;
   /** Kurzname des Gleiters. */
@@ -33,15 +33,20 @@ export class Recorder {
   private data = new Float32Array(SIZE * 2048);
   private count = 0;
   private wait = 0;
+  /** Wo die Runde beginnt, in Metern seit der ersten Linie. */
+  private base = 0;
+  /** Der erste Tick liegt so viele Sekunden hinter der Linie. Festgehalten wird, wo er genau im Takt gewesen wäre. */
+  private over = 0;
 
-  /** Von vorn, mit der Lage in der Aufstellung. */
-  start(sim: ShipSim): void {
+  /** Von vorn, gleich hinter der Linie. */
+  start(sim: ShipSim, throttle = 0, base = 0, over = 0): void {
+    Object.assign(this, { base, over });
     this.count = 0;
     this.wait = EVERY;
-    this.write(sim, 0);
+    this.write(sim, throttle);
   }
 
-  /** Nach jedem Tick seit Grün. */
+  /** Nach jedem Tick. */
   step(sim: ShipSim, throttle: number): void {
     if (--this.wait > 0) return;
     this.wait = EVERY;
@@ -60,13 +65,15 @@ export class Recorder {
       more.set(this.data);
       this.data = more;
     }
-    const { data } = this;
-    sim.pos.toArray(data, o);
+    const { data, over } = this;
+    data[o] = sim.pos.x - sim.vel.x * over;
+    data[o + 1] = sim.pos.y - sim.vel.y * over;
+    data[o + 2] = sim.pos.z - sim.vel.z * over;
     sim.forward.toArray(data, o + NOSE);
     sim.normal.toArray(data, o + UP);
     data[o + ROLL] = sim.bank;
     data[o + POWER] = sim.lost ? -1 : sim.boosting ? 2 : throttle;
-    data[o + WAY] = sim.distance;
+    data[o + WAY] = sim.distance - this.base - sim.speed * over;
   }
 }
 
@@ -82,7 +89,7 @@ export class Playback {
     this.last = run.data.length / SIZE - 1;
   }
 
-  /** Lage zu einer Zeit seit Grün. Hinter dem letzten Punkt gleitet er geradeaus weiter. */
+  /** Lage zu einer Zeit seit der Linie. Hinter dem letzten Punkt gleitet er geradeaus weiter. */
   at(time: number, out: GhostPose): void {
     const { run: { data }, last } = this;
     const x = Math.max(0, time / BEAT);
@@ -110,7 +117,7 @@ export class Playback {
     blend(out.forward, NOSE).addScaledVector(out.normal, -out.forward.dot(out.normal)).normalize();
   }
 
-  /** Wann war er so weit? In Sekunden seit Grün, `way` ist der Weg seit der Linie. */
+  /** Wann war er so weit? In Sekunden, `way` ist der Weg seit der Linie. */
   timeAt(way: number): number {
     const { run: { data, time }, last } = this;
     const at = (i: number): number => data[i * SIZE + WAY]!;

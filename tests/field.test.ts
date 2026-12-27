@@ -9,6 +9,7 @@ import { Race } from '../src/sim/race';
 import { FIXED_DT, NEUTRAL_INPUT, ShipSim } from '../src/sim/ship-sim';
 import { saltglassBarrage } from '../src/worlds/saltglass/layout';
 import { Track } from '../src/track/track';
+import { VEHICLES } from '../src/vehicles';
 import { HANDLING } from '../src/vehicles/limelight/handling';
 
 const track = new Track(saltglassBarrage);
@@ -16,39 +17,39 @@ const course = createCourse(track, HANDLING);
 const fleet = { object: { visible: true }, set() {}, commit() {} } as unknown as ShipFleet;
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-/** Ein ganzes Rennen der 19 Gegner unter sich. */
+/** Ein ganzes Rennen der 29 Gegner unter sich. */
 function run(level: LevelName, seed: number) {
-  const field = new Field(track, garage(19), fleet, seeded(seed));
+  const field = new Field(track, garage(29), fleet, seeded(seed));
   const race = new Race(track, [...field.ships, new ShipSim(track, HANDLING)]);
   field.join(race);
   race.lineUp(field.grid);
   field.reset(level);
-  race.racers[19]!.out = true; // der Spieler fährt nicht mit
+  race.racers[29]!.out = true; // der Spieler fährt nicht mit
   race.start();
-  const boosts = field.ships.map(() => 0);
+  const boosts = field.ships.map(() => 0); let falls = 0;
   for (let t = 0; t < 200 && !race.racers.every((r) => r.finish || r.out); t += FIXED_DT) {
     if (race.phase === 'green') field.step(race);
     race.step(FIXED_DT);
-    field.ships.forEach((s, i) => { if (!race.racers[i]!.finish) boosts[i]! += s.events.filter((e) => e.type === 'boost').length; });
+    field.ships.forEach((s, i) => { if (!race.racers[i]!.finish) boosts[i]! += s.events.filter((e) => e.type === 'boost').length; falls += s.events.filter((e) => e.type === 'lost' && e.reason === 'fall').length; });
   }
-  return { race, boosts, times: race.order.filter((r) => r.finish).map((r) => r.finish) };
+  return { race, boosts, falls, times: race.order.filter((r) => r.finish).map((r) => r.finish) };
 }
 
 describe('Fahrer und Klassen', () => {
-  it('kennt 19 verschiedene Fahrer und jeden Fahrstil mehrfach', () => {
-    expect(new Set(DRIVERS.map((d) => d.name)).size).toBe(19);
-    expect(new Set(DRIVERS.map((d) => d.number)).size).toBe(19);
-    expect(DRIVERS.some((d) => d.number === 25)).toBe(false); // die fährt der Spieler
+  it('kennt 29 verschiedene Fahrer und jeden Fahrstil mehrfach', () => {
+    expect(new Set(DRIVERS.map((d) => d.name)).size).toBe(29);
+    expect(new Set(DRIVERS.map((d) => d.number)).size).toBe(29);
+    for (const v of VEHICLES) expect(DRIVERS.some((d) => d.number === Number(v.number)), v.name).toBe(false); // die fährt der Spieler
     for (const style of Object.keys(STYLES)) expect(DRIVERS.filter((d) => d.style === style).length).toBeGreaterThan(1);
   });
 
   it('lost jedes Mal eine andere Aufstellung aus, der Spieler steht immer hinten', () => {
-    const field = new Field(track, garage(19), fleet, seeded(3));
+    const field = new Field(track, garage(29), fleet, seeded(3));
     const race = new Race(track, [...field.ships, new ShipSim(track, HANDLING)]);
     const grids = [1, 2, 3].map(() => { field.draw(); return [...field.grid]; });
     for (const grid of grids) {
-      expect([...grid].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i));
-      expect(grid[19]).toBe(19);
+      expect([...grid].sort((a, b) => a - b)).toEqual(Array.from({ length: 30 }, (_, i) => i));
+      expect(grid[29]).toBe(29);
     }
     expect(new Set(grids.map(String)).size).toBe(3);
     race.lineUp(field.grid);
@@ -62,7 +63,8 @@ describe('Fahrer und Klassen', () => {
     expect(easy!.times[0]! - medium!.times[0]!).toBeGreaterThan(5);
     expect(medium!.times[0]! - hard!.times[0]!).toBeGreaterThan(5);
     for (const r of [easy!, medium!, hard!]) {
-      expect(r.times.length).toBeGreaterThanOrEqual(17);
+      expect(r.times.length).toBeGreaterThanOrEqual(27);
+      expect(r.falls).toBeLessThanOrEqual(5); // von 87 Sprüngen über die Lücke. Wer mit vollem Boost abhebt, landet schon mal daneben
       expect(r.times[9]! - r.times[0]!).toBeLessThan(12);
     }
     const sum = (r: { boosts: number[] }): number => r.boosts.reduce((a, b) => a + b, 0);
@@ -75,7 +77,7 @@ describe('Fahrer und Klassen', () => {
 describe('Start der Gegner', () => {
   /** Wie oft in vielen Rennen wer den Raketenstart schafft und wer zu früh drückt. */
   const starts = (level: LevelName) => {
-    const field = new Field(track, garage(19), fleet, seeded(21));
+    const field = new Field(track, garage(29), fleet, seeded(21));
     const race = new Race(track, [...field.ships, new ShipSim(track, HANDLING)]);
     field.join(race);
     const count = { rocket: DRIVERS.map(() => 0), early: DRIVERS.map(() => 0) };
@@ -83,7 +85,7 @@ describe('Start der Gegner', () => {
       race.lineUp(field.grid);
       field.reset(level);
       DRIVERS.forEach((_, d) => { const { launch } = race.racers[d]!; if (launch) count[launch][d]!++; });
-      expect(race.racers[19]!.launch).toBe('');
+      expect(race.racers[29]!.launch).toBe('');
     }
     return count;
   };
@@ -110,7 +112,7 @@ describe('Warnung am Gegner', () => {
   const watch = () => {
     let glow = 0; let sparks = 0;
     const seen = { object: { visible: true }, set: (i: number, _m: unknown, _p: number, harm: number) => { if (!i) glow = harm; }, commit() {} } as unknown as ShipFleet;
-    const field = new Field(track, garage(19), seen, seeded(7));
+    const field = new Field(track, garage(29), seen, seeded(7));
     const race = new Race(track, [...field.ships, new ShipSim(track, HANDLING)]);
     field.join(race); race.lineUp(field.grid); field.reset('medium'); race.start();
     const shower = { emit: () => { sparks++; } } as unknown as Sparks;

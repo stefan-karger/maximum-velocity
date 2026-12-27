@@ -39,14 +39,14 @@ const finish = async (page, more = 0) => { await page.evaluate((m) => { const { 
 async function player() {
   const page = await open('');
   const a = await read(page);
-  check('beginnt in der Aufstellung als Letzter von 20', a.phase === 'grid' && a.rank === '20' && a.of === '/20' && a.lap === '1/3' && a.choice === 'medium' && a.moved === 0, `${a.rank}${a.of}`);
+  check('beginnt in der Aufstellung als Letzter von 30', a.phase === 'grid' && a.rank === '30' && a.of === '/30' && a.lap === '1/3' && a.choice === 'medium' && a.moved === 0, `${a.rank}${a.of}`);
   await page.goto(`${base}/?class=solo${track}`); await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
   const b = await read(page);
-  check('im Zeitfahren steht er allein in der Aufstellung', b.hud.race === 'false' && b.choice === 'solo' && !b.fleet && b.phase === 'grid' && b.racers === 1 && b.mode === 'Time trial' && Math.abs(b.s - b.length + 20) < 1);
+  check('im Zeitfahren steht er allein in der Aufstellung', b.hud.race === 'false' && b.choice === 'solo' && !b.fleet && b.phase === 'grid' && b.racers === 1 && b.lap === '1' && Math.abs(b.s - b.length + 20) < 1);
   await shot(page, 'frei');
   await page.goto(`${base}/?class=easy${track}`); await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
   const c = await read(page);
-  check('im Rennen sind wieder alle da', c.hud.race === 'true' && c.fleet && c.rank === '20' && c.choice === 'easy');
+  check('im Rennen sind wieder alle da', c.hud.race === 'true' && c.fleet && c.rank === '30' && c.choice === 'easy');
   await page.keyboard.down('KeyW');
   const lit = await until(page, (x) => x.phase === 'lights', 500);
   const seen = new Set();
@@ -54,8 +54,8 @@ async function player() {
   const green = await until(page, (x) => { seen.add(x.lamps); if (x.phase === 'lights' && (x.v > 1 || x.moved)) still = false; return x.phase === 'green'; }, 5000);
   check('Gas schaltet die Ampel ein, bis Grün steht alles still', lit.ok && still && [1, 2, 3].every((n) => seen.has(n)), `${green.after} ms bis Grün`);
   const word = await until(page, (x) => x.message === 'Go', 800); // wer zu früh gedrückt hat, kommt erst danach los
-  const go = await until(page, (x) => x.v > 200 && x.moved === 19, 3000);
-  check('bei Grün fahren alle los', go.ok && go.moved === 19 && word.ok, `${go.v.toFixed(0)} km/h, ${go.moved} Gegner`);
+  const go = await until(page, (x) => x.v > 200 && x.moved === 29, 3000);
+  check('bei Grün fahren alle los', go.ok && go.moved === 29 && word.ok, `${go.v.toFixed(0)} km/h, ${go.moved} Gegner`);
   await page.waitForTimeout(700);
   const front = await page.evaluate(() => ({ on: document.querySelector('#game').dataset.fore, name: document.querySelector("[data-hud='foreName']").textContent, gap: document.querySelector("[data-hud='foreGap']").textContent }));
   check('die Anzeige nennt den Vordermann', front.on === 'true' && front.name.length > 2 && /\d\.\d s/.test(front.gap), `${front.name}${front.gap}`);
@@ -77,10 +77,10 @@ async function player() {
 
   await page.evaluate(() => window.velocity.sim.damage(1000)); await page.waitForTimeout(150);
   const bang = await read(page);
-  check('ohne Energie ist das Rennen vorbei', bang.out && bang.place === 20 && bang.message === 'Eliminated');
+  check('ohne Energie ist das Rennen vorbei', bang.out && bang.place === 30 && bang.message === 'Eliminated');
   await page.keyboard.up('KeyW');
   const grid = await until(page, (x) => x.phase === 'grid', 3000);
-  check('danach neue Aufstellung', grid.ok && !grid.out && grid.energy === 100 && grid.rank === '20' && grid.moved === 0);
+  check('danach neue Aufstellung', grid.ok && !grid.out && grid.energy === 100 && grid.rank === '30' && grid.moved === 0);
 
   // Neues Rennen: Ein Gegner platzt nebenan. Danach kurz vor das Ziel setzen, den Rest fährt der Gleiter selbst
   await page.keyboard.down('KeyW'); await until(page, (x) => x.v > 100, 6000);
@@ -156,7 +156,7 @@ async function player() {
 
 /** Ein ganzes Rennen im Zeitraffer, mit dem ruhigen Autopiloten: Der schnelle fährt seine Energie fast leer und scheidet auf manchen Strecken immer wieder gleich aus. */
 async function whole() {
-  const page = await open('?auto=calm&rivals=19&freeze');
+  const page = await open('?auto=calm&rivals=29&freeze');
   const r = await page.evaluate(() => {
     const k = window.velocity; const laps = []; let lap = 1;
     // Scheidet der Autopilot aus, beginnt das Rennen von vorn, dann zählt auch die Prüfung von vorn
@@ -170,7 +170,7 @@ async function whole() {
   check('Beste Runde zählt alle drei Runden', r.fastest === r.laps, `${r.fastest} ${r.laps}`);
   const finished = r.times.filter(Boolean);
   // Wer zu oft angestoßen wird, kann ausscheiden. Mehr als zwei von 20 wären zu viele
-  check('höchstens zwei scheiden aus, alle anderen kommen ins Ziel, nach Zeit sortiert', r.out <= 2 && finished.length === 20 - r.out && finished.every((t, i) => !i || t >= finished[i - 1]) && r.places.every((p, i) => p === i + 1), `${finished[0]?.toFixed(2)} bis ${finished.at(-1)?.toFixed(2)} s ${r.out ? `ausgeschieden ${r.lost.join(', ')}` : ''}`);
+  check('höchstens zwei scheiden aus, alle anderen kommen ins Ziel, nach Zeit sortiert', r.out <= 2 && finished.length === 30 - r.out && finished.every((t, i) => !i || t >= finished[i - 1]) && r.places.every((p, i) => p === i + 1), `${finished[0]?.toFixed(2)} bis ${finished.at(-1)?.toFixed(2)} s ${r.out ? `ausgeschieden ${r.lost.join(', ')}` : ''}`);
   check('Ergebnisliste zeigt die ersten fünf', r.rows.length >= 5 && r.rows.every((x) => !x.includes('racing')), r.rows.join(' | '));
   await shot(page, 'liste');
   await page.close();

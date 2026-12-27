@@ -13,6 +13,7 @@ export class ChooseScreen implements Screen {
   readonly driving = false;
   /** Der Blick von außen kostet anders viel als die Fahrt, nach ihm richtet sich die Qualität nicht. */
   readonly pace = 'off';
+  readonly whole = true;
   private readonly game: Game;
   /** Strecke, die gerade genannt wird. Bis die Blende zu ist, steht dahinter noch die alte. */
   private named: World;

@@ -22,7 +22,7 @@ export const DE: Texts = {
     timeLine: 'Du gegen deine beste Runde',
     cupLine: (cup) => `${cup}, vier Strecken`,
     cupBest: (cup, sum) => `${cup}, Rekord ${points(sum)}`,
-    raceLine: 'Eine Strecke, neunzehn Gegner',
+    raceLine: 'Eine Strecke, 29 Gegner',
     resume: 'Fortsetzen', fresh: 'Neuer Cup',
     ends: () => 'Dein laufender Cup verfällt',
     stands: (level, place, raced) => `${level}, Platz ${place} nach ${races(raced)}`,
@@ -55,7 +55,8 @@ export const DE: Texts = {
 
   pause: {
     title: 'Pause', resume: 'Weiterfahren', short: 'Weiter', restart: 'Neu starten', settings: 'Einstellungen',
-    race: 'Rennen verlassen', cup: 'Cup verlassen', save: 'Speichern und beenden',
+    race: 'Rennen verlassen', cup: 'Cup verlassen', save: 'Speichern und beenden', trial: 'Zeitfahren verlassen',
+    laps: (n, best) => `${n} Runde${n === 1 ? '' : 'n'}, beste ${best}`,
   },
 
   help: {
@@ -77,7 +78,7 @@ export const DE: Texts = {
 
   hud: {
     times: 'Rundenzeiten', map: 'Streckenplan', gauge: 'Tempo und Energie', ahead: 'Vor dir', behind: 'Hinter dir',
-    lap: 'Runde', trial: 'Zeitfahren', pos: 'Platz', ghost: 'Geist', best: 'Beste', last: 'Letzte', unit: 'km/h',
+    lap: 'Runde', pos: 'Platz', ghost: 'Geist', best: 'Beste', last: 'Letzte', unit: 'km/h',
     energy: 'Energie', energyLow: 'Energie niedrig', low: 'Niedrig', energyCritical: 'Energie kritisch', critical: 'Kritisch',
     boosting: 'Boost aktiv', slipstream: 'Windschatten', ready: 'Boost bereit', empty: 'Boost leer',
     finished: 'im Ziel',
@@ -93,10 +94,7 @@ export const DE: Texts = {
   },
 
   result: {
-    label: 'Ergebnis', record: 'Neue Bestzeit', finished: 'Im Ziel', victory: 'Sieg',
-    faster: (gap) => `${gap} s schneller als dein Geist`,
-    slower: (gap) => `${gap} s langsamer als dein Geist`,
-    haunt: 'Jetzt jag deinen Geist',
+    label: 'Ergebnis', victory: 'Sieg',
     time: (time) => `Zeit ${time}`,
     bestTime: (time) => `Neue Bestzeit ${time}`,
     fastestLap: 'Beste Runde',
@@ -104,7 +102,7 @@ export const DE: Texts = {
     behind: (gap, name) => `${gap} s hinter ${name}`,
     ahead: (gap, name) => `${gap} s vor ${name}`,
     first: 'Zuerst im Ziel', out: 'raus', racing: 'fährt noch',
-    standings: 'Zwischenstand', final: 'Endergebnis', next: 'Weiter', raceAgain: 'Noch einmal', tryAgain: 'Noch einmal', again: 'Erneut', glider: 'Gleiter wechseln', tracks: 'Strecken',
+    standings: 'Zwischenstand', final: 'Endergebnis', next: 'Weiter', raceAgain: 'Noch einmal', again: 'Erneut', glider: 'Gleiter wechseln', tracks: 'Strecken',
   },
 
   cup: {

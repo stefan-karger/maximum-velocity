@@ -25,7 +25,7 @@ try {
   for (let i = 0; i < POINTS.length; i += 2) {
     await Promise.all(POINTS.slice(i, i + 2).map((t, k) => shoot(`/?auto=calm&skip=${t}&freeze&level=2`, `welt-${String(i + k + 1).padStart(2, '0')}`)));
   }
-  await shoot('/?auto&skip=14&freeze&level=2&rivals=19', 'feld');
+  await shoot('/?auto&skip=14&freeze&level=2&rivals=29', 'feld');
 } finally { await browser.close(); }
 const names = POINTS.map((_, i) => `${out}/welt-${String(i + 1).padStart(2, '0')}.png`);
 execFileSync('magick', ['montage', ...names.slice(0, 6), '-tile', '2x3', '-geometry', '960x540+4+4', `${out}/bogen-1.png`]);

@@ -72,10 +72,13 @@ export class Contacts {
   private readonly track: Track;
   /** Nach Bogenlänge sortiert. */
   private readonly ring: Body[];
+  /** Weiter auseinander, längs von Mitte zu Mitte, berühren sich auch die beiden längsten Gleiter nicht. */
+  private readonly longest: number;
 
   constructor(track: Track, racers: readonly Racer[]) {
     this.track = track;
     this.ring = racers.map((racer) => ({ racer, vs: 0, vu: 0, fresh: false, pause: 0, lost: 0, gained: 0, calm: 0, draft: 0 }));
+    this.longest = Math.max(...racers.map(({ sim: { params } }) => reach(params, params)));
     for (let i = 0; i < 12; i++) this.touches.push({ a: racers[0]!, b: racers[0]!, impact: 0 });
   }
 
@@ -126,10 +129,11 @@ export class Contacts {
       for (let i = 0; i < n; i++) {
         const a = ring[i]!.racer;
         if (!Contacts.solid(a)) continue;
-        for (let j = 1; j < 4; j++) {
+        for (let j = 1; j < n; j++) {
           const b = ring[(i + j) % n]!.racer;
-          if (b === a || !Contacts.solid(b)) continue;
           const gap = track.delta(a.sim.local.s, b.sim.local.s);
+          if (gap > this.longest) break;
+          if (!Contacts.solid(b)) continue;
           if (Math.abs(gap) < reach(a.sim.params, b.sim.params)) Contacts.part(gap < 0 ? b : a, gap < 0 ? a : b, Math.abs(gap));
         }
       }

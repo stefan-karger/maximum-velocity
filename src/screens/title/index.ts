@@ -39,6 +39,7 @@ export class TitleScreen implements Screen {
   readonly driving = false;
   /** Ohne Gegner kostet das Bild weniger als die Fahrt, nach ihm richtet sich die Qualität nicht. */
   readonly pace = 'off';
+  readonly whole = true;
   private readonly game: Game;
   private readonly cards: Cards;
   /** Die Karten liegen aus. */
@@ -99,7 +100,6 @@ export class TitleScreen implements Screen {
   enter(): void {
     const sign = this.sign ??= new GateSign();
     const { venue: { field, sim, track, world }, race: { craft }, display: { chase, fx, scene }, hud, pads } = this.game;
-    this.fill(true);
     hud.title('wait');
     pads.stand = 'title';
     pads.update();
@@ -132,15 +132,6 @@ export class TitleScreen implements Screen {
     fx.corners = 1;
     audio.hush();
     hud.title(null);
-    this.fill(false);
-  }
-
-  /** Hochkant am Handy füllt er alles, das Bedienfeld kommt erst danach. */
-  private fill(on: boolean): void {
-    const { stage } = this.game;
-    if (stage.bare === on) return;
-    stage.bare = on;
-    this.game.arrange();
   }
 
   /** Hier ist kein Platz dafür. */

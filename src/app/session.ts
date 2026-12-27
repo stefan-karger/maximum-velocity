@@ -1,5 +1,5 @@
 import { CUP, readCup, standings, YOU, type CupRun, type Standing } from '../game/cup';
-import { LEVELS, MODES, type Choice, type LevelName, type Mode } from '../game/drivers';
+import { DRIVERS, LEVELS, MODES, type Choice, type LevelName, type Mode } from '../game/drivers';
 import { VEHICLES } from '../vehicles';
 import type { World } from '../worlds';
 import type { Config } from './config';
@@ -27,7 +27,7 @@ export class Session {
     this.mode = rivals === 0 || choice === 'solo' ? 'time' : choice ? 'race' : mode ?? (kept === 'solo' ? 'time' : 'cup');
     // Wer über die Adresse gleich an den Start geht, hat keinen Cup gewählt
     if (direct && this.mode === 'cup') this.mode = 'race';
-    const cup = readCup(loadCup());
+    const cup = readCup(loadCup(), rivals || DRIVERS.length); // ohne Gegner aus der Adresse gibt es nur das Zeitfahren, der Cup bleibt, wie er ist
     this.cup = this.kept = cup && VEHICLES.some((v) => v.id === cup.glider) ? cup : null;
   }
 

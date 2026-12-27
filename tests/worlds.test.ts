@@ -72,13 +72,13 @@ describe('Auswahl der Strecke', () => {
 
   it.each(WORLDS.map((w) => [w.layout.name, w] as const))('%s: Dahinter fahren die Gegner verteilt über die ganze Strecke', { timeout: 30000 }, (_, world) => {
     const track = trackOf(world); const fleet = { object: { visible: true }, set() {}, commit() {} } as unknown as ShipFleet;
-    const field = new Field(track, garage(19), fleet, seeded(4)); const race = new Race(track, [...field.ships, new ShipSim(track, HANDLING)]);
+    const field = new Field(track, garage(29), fleet, seeded(4)); const race = new Race(track, [...field.ships, new ShipSim(track, HANDLING)]);
     field.join(race); field.parade(race, world.view.at);
     expect([race.stage, race.since]).toEqual([LAPS - 1, Infinity]); // die Strecke zeigt sich ohne Übergang wie in der letzten Runde
     // Schon beim Öffnen fährt jemand durchs Bild
     const seen = new Vector3(...world.view.at); expect(Math.min(...field.ships.map((s) => s.pos.distanceTo(seen)))).toBeLessThan(200);
     for (let t = 0; t < 90; t += FIXED_DT) { field.step(race); race.step(FIXED_DT); race.contacts.touched = 0; }
-    expect(field.ships.filter((s) => !s.lost && s.speed > 100).length).toBeGreaterThanOrEqual(17);
+    expect(field.ships.filter((s) => !s.lost && s.speed > 100).length).toBeGreaterThanOrEqual(27);
     // Nirgends klafft eine Lücke von mehr als einem Viertel der Strecke
     const at = field.ships.filter((s) => !s.lost).map((s) => s.local.s).sort((a, b) => a - b);
     expect(Math.max(...at.map((s, i) => (i ? s - at[i - 1]! : s + track.length - at.at(-1)!)))).toBeLessThan(track.length / 4);

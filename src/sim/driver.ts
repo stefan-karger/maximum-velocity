@@ -8,6 +8,12 @@ import { HEAT, ICE, type ShipInput, type ShipSim } from './ship-sim';
 export const HEAT_COST = 8;
 export const HEAT_NEED = HEAT.low + HEAT_COST;
 
+/** So weit neben seiner Linie bleibt er auf seiner Spur, in Metern. Die äußeren Startplätze liegen auf breiten Strecken bei 15,5. */
+const WIDEST = 17;
+
+/** So weit vor einem Sprung in Metern gibt jeder wenigstens so viel Gas in m/s, auch wer sonst langsamer fährt. Der Limelight braucht auf Saltglass Barrage 205. */
+const LEAP = { ahead: 450, speed: 225 } as const;
+
 /** Was alle Fahrer über die Strecke wissen. Einmal beim Laden berechnet, die Linien für einen Gleiter mit diesen Fahrwerten. */
 export interface Course {
   track: Track;
@@ -19,6 +25,8 @@ export interface Course {
   /** Freie Fahrt in Metern ab s, bis die nächste Kurve für vollen Boost zu eng ist oder eine Schubplatte kommt. */
   clear: (s: number) => number;
   recharges: readonly Zone[];
+  /** Lücken, die man im Sprung nimmt. */
+  leaps: readonly Zone[];
 }
 
 export const TUNE = {
@@ -53,7 +61,7 @@ export function createCourse(track: Track, params: ShipParams): Course {
     left = stop ? 0 : left + h;
     free[i] = left;
   }
-  return { track, line, charge, ways, clear: (s) => free[Math.floor(track.wrap(s) / h) % n]!, recharges: track.zones.filter((z) => z.kind === 'recharge') };
+  return { track, line, charge, ways, clear: (s) => free[Math.floor(track.wrap(s) / h) % n]!, recharges: track.zones.filter((z) => z.kind === 'recharge'), leaps: track.zones.filter((z) => z.kind === 'gap') };
 }
 
 const courses = new WeakMap<Track, Map<ShipParams, Course>>();
@@ -142,7 +150,7 @@ export class Driver {
     const { sim } = this;
     this.limit = sim.local.frame.width / 2 - lineRoom(sim.params);
     const d = sim.local.u - this.path(sim.local.s) - this.home();
-    this.shift = this.goal = Math.max(-12, Math.min(12, d));
+    this.shift = this.goal = Math.max(-WIDEST, Math.min(WIDEST, d));
     this.shiftRate = 0;
     this.hold = Infinity;
     this.calm = false;
@@ -213,7 +221,8 @@ export class Driver {
     const helped = (want - sim.lean * p.leanYaw) / (can * (1 + p.leanTurn * sim.lean * Math.sign(want) * Math.min(1, Math.abs(sim.steer) * 2)));
     out.steer = Math.max(-1, Math.min(1, helped));
     out.drift = false;
-    const top = Math.min((options.speedLimit ?? Infinity) * (sim.icy ? ICE.top : 1), this.hold);
+    const leap = course.leaps.some((z) => track.wrap(z.s0 - s) < LEAP.ahead);
+    const top = Math.min(Math.max(options.speedLimit ?? Infinity, leap ? LEAP.speed : 0) * (sim.icy ? ICE.top : 1), this.hold);
     out.throttle = sim.speed > top ? 0 : 1;
     out.brake = sim.speed > this.hold + 5 ? Math.min(1, (sim.speed - this.hold - 5) / 30) : 0;
 

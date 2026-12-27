@@ -1,6 +1,6 @@
 import { Matrix4, Vector3, type Object3D } from 'three';
 import { ghostRun } from '../../app/records';
-import { saveRun } from '../../app/storage';
+import { runTime, saveRun } from '../../app/storage';
 import { Playback, Recorder, type GhostPose, type Run } from '../../sim/ghost';
 import type { ShipSim } from '../../sim/ship-sim';
 import type { Track } from '../../track/track';
@@ -15,18 +15,20 @@ const LEAVE = 0.5;
 /** Abstand zwischen zwei Punkten seiner Lichtspur, in Sekunden. */
 const STEP = 0.024;
 
-/** Zeitfahren: hält die beste Runde aus dem Stand fest und lässt sie beim nächsten Mal mitfahren. */
+/** Zeitfahren: hält die beste Runde fest und lässt sie in der nächsten mitfahren. */
 export class Ghost {
   private readonly hologram = new Hologram();
   /** Gehört in die Szene. */
   readonly objects: readonly Object3D[] = [this.hologram.object, this.hologram.trail];
   /** Die beste Fahrt auf dieser Strecke. */
   best: Run | null = null;
-  /** Ihr Geist. Wer sie eben schlug, fährt erst beim nächsten Start gegen die neue. */
+  /** Ihr Geist. Wer sie schlägt, fährt von der Linie an gegen die neue. */
   private rival: Playback | null = null;
   private world = '';
   /** Ohne Speicher im Browser gelten sie wenigstens für diesen Besuch. */
   private readonly runs = new Map<string, Run>();
+  /** Neue Bestzeit, die noch nicht im Speicher des Browsers steht. */
+  private fresh: { world: string; track: Track; run: Run } | null = null;
   private readonly recorder = new Recorder();
   private readonly pose = blank();
   private readonly past = blank();
@@ -41,18 +43,28 @@ export class Ghost {
 
   /** Holt die Bestzeit dieser Strecke. */
   visit(world: string, track: Track): void {
+    this.keep();
     this.world = world;
     const [here, stored] = [this.runs.get(world) ?? null, ghostRun(world, track)];
     this.best = here && stored ? (stored.time < here.time ? stored : here) : here ?? stored;
   }
 
-  /** In der Aufstellung. `alone` = es geht um die Zeit, sonst bleibt er weg. */
-  lineUp(sim: ShipSim, alone: boolean): void {
+  /** In der Aufstellung. `alone` = es geht um die Zeit, sonst bleibt er weg. Er kommt erst an der Linie dazu. */
+  lineUp(alone: boolean): void {
+    this.keep();
     this.hologram.hide();
-    const rival = alone && this.best ? new Playback(this.best) : null;
+    this.chase(alone ? this.best : null);
+  }
+
+  /** Der Spieler hat vor `over` Sekunden eine Runde begonnen, `base` Meter hinter der allerersten Linie. */
+  begin(sim: ShipSim, throttle: number, base: number, over: number): void {
+    this.recorder.start(sim, throttle, base, over);
+    if (this.rival?.run !== this.best) this.chase(this.best);
+  }
+
+  private chase(best: Run | null): void {
+    const rival = best && new Playback(best);
     this.rival = rival;
-    if (!alone) return;
-    this.recorder.start(sim);
     if (!rival) return;
     const { form } = VEHICLES.find((v) => v.id === rival.run.glider) ?? VEHICLES[0];
     if (form.loaded !== false) this.hologram.wear(form);
@@ -60,19 +72,29 @@ export class Ghost {
     else form.load?.().then(() => { if (this.rival === rival) this.hologram.wear(form); }, () => {});
   }
 
-  /** Nach jedem Tick seit Grün bis ins Ziel. */
+  /** Nach jedem Tick einer Runde. */
   step(sim: ShipSim, throttle: number): void {
     this.recorder.step(sim, throttle);
   }
 
-  /** Im Ziel. Ergebnis: ob das die neue Bestzeit ist. */
+  /** Runde zu Ende. Ergebnis: ob das die neue Bestzeit ist. Sie gilt sofort, in den Speicher kommt sie erst mit keep(). */
   finish(sim: ShipSim, time: number, glider: string): boolean {
     if (this.best && time >= this.best.time) return false;
     this.best = this.recorder.finish(sim, time, glider);
     this.runs.set(this.world, this.best);
-    // In einem zweiten Tab fuhr jemand vielleicht schon schneller
-    if ((ghostRun(this.world, sim.track)?.time ?? Infinity) > time) saveRun(this.world, this.best);
+    this.fresh = { world: this.world, track: sim.track, run: this.best };
     return true;
+  }
+
+  /** Speichert die neue Bestzeit samt Fahrt. Am Handy kostet das ein paar Millisekunden, darum nicht genau auf der Linie. */
+  keep(): void {
+    if (!this.fresh) return;
+    const { world, track, run } = this.fresh;
+    this.fresh = null;
+    // In einem zweiten Tab fuhr jemand vielleicht schon schneller. Nur dann lohnt es, die ganze Fahrt zu lesen
+    const stored = runTime(world);
+    if (stored > 0 && stored <= run.time && ghostRun(world, track)) return;
+    saveRun(world, run);
   }
 
   /** Zu schlagende Zeit, 0 = keine. */
@@ -80,9 +102,9 @@ export class Ghost {
     return this.rival?.run.time ?? 0;
   }
 
-  /** Sekunden hinter dem Geist, negativ = vor ihm. */
-  gap(sim: ShipSim, clock: number): number {
-    return this.rival ? clock - this.rival.timeAt(sim.distance) : 0;
+  /** Sekunden hinter dem Geist, negativ = vor ihm. `way` und `clock` zählen ab der Linie. */
+  gap(way: number, clock: number): number {
+    return this.rival ? clock - this.rival.timeAt(way) : 0;
   }
 
   /** Wo er gerade ist, für die Karte. */
@@ -90,7 +112,7 @@ export class Ghost {
     return this.rival && !this.pose.gone ? this.pose.pos : null;
   }
 
-  /** Je Bild. `clock` = Sekunden seit Grün, davor negativ. `me` = Ort des Spielers. */
+  /** Je Bild. `clock` = Sekunden seit der Linie, 0 = noch davor. `me` = Ort des Spielers. */
   draw(clock: number, me: Vector3, time: number): void {
     const { rival, pose, past, path, hologram, right, up } = this;
     if (!rival) return;

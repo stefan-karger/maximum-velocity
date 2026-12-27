@@ -18,7 +18,7 @@
 2. **Choose a card:** Time Trial, Cup or Race. For Cup and Race, press S or ↓ to reach the classes below. Medium is the default.
 3. **Choose a track, then a glider.** The four bars show what a glider is good at. The cup sets the tracks for you.
 4. **Hit the throttle**, or tap Start on a phone. The lights come on, and green means go.
-5. **Overtake:** you start last of 20 and have three laps.
+5. **Overtake:** you start last of 30 and have three laps.
 
 ![Four moments from a race: the lights at the gate, the field just after the start, the barrel roll, victory with the results](race.jpg)
 
@@ -103,11 +103,11 @@ A practised driver gets around each track in almost the same time with any of th
 
 ![The three cards for time trial, cup and race; the standings after two of four races; the ceremony under the golden light arch](cup.jpg)
 
-Four races in one glider against the same 19 rivals: Saltglass Barrage, Moondog Ridge, Mirage Meridian, Nightpour Foundry. [Get to know the tracks](TRACKS.md).
+Four races in one glider against the same 29 rivals: Saltglass Barrage, Moondog Ridge, Mirage Meridian, Nightpour Foundry. [Get to know the tracks](TRACKS.md).
 
-| Place | 1 | 2 | 3 | 4 | 5 | 6 | 7 | … | 20 |
+| Place | 1 | 2 | 3 | 4 | 5 | 6 | 7 | … | 30 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Points | 30 | 26 | 22 | 18 | 16 | 15 | 14 | one less each | 1 |
+| Points | 40 | 36 | 32 | 28 | 26 | 25 | 24 | one less each | 1 |
 
 - **Level on points?** Your best single finish decides, then the last race.
 - **Race again as often as you like.** A result only counts once you move on to the standings.
@@ -116,9 +116,11 @@ Four races in one glider against the same 19 rivals: Saltglass Barrage, Moondog 
 
 ## Time trial and best times
 
-![Chasing your own ghost: a violet, see-through glider with a trail of light, the gap to it at the top left, and a new record at the finish](ghost.jpg)
+![Chasing your own ghost: a violet, see-through glider with a trail of light, the gap to it at the top left, and a new best lap at the line](ghost.jpg)
 
-One lap, alone, from a standing start. Your best run comes back as a ghost that drives exactly as you did, and you can fly right through it. The number at the top left tells you how far ahead (green) or behind (amber) you are, and the violet dot on the map shows where the ghost is. Fall off the track and the clock keeps running. Run out of energy and you start over.
+Alone on the track, for as many laps as you like. There is no countdown: hit the throttle and go, the clock starts at the line. From then on every lap runs straight into the next, so all but the first begin at full speed. Pause when you have had enough, it tells you how many laps you drove and which was the best.
+
+Your best lap comes back as a ghost that drives exactly as you did, and you can fly right through it. Beat it, and you race the new one from the line on. The number at the top left tells you how far ahead (green) or behind (amber) you are, and the violet dot on the map shows where the ghost is. Fall off the track and the clock keeps running. Run out of energy and you start over.
 
 ![The best times on Saltglass Barrage with the outline of the track, and the settings](menus.jpg)
 
@@ -126,23 +128,23 @@ Each track keeps your five best time trials, your best race in each class and yo
 
 ## Classes and rivals
 
-All 19 rivals are driven by the computer. There are no races against other people yet. They use the same physics and the same rules as you. They never wait for you and never get a hidden boost to catch up.
+All 29 rivals are driven by the computer. There are no races against other people yet. They use the same physics and the same rules as you. They never wait for you and never get a hidden boost to catch up.
 
 | Class | Good for | Saltglass | Moondog | Mirage | Nightpour |
 | --- | --- | --- | --- | --- | --- |
-| Easy | first races, you can afford to touch the wall | 2:14 | 2:23 | 2:48 | 2:22 |
-| Medium | a clean line and a few boosts per lap | 2:02 | 2:10 | 2:33 | 2:09 |
-| Hard | drivers who keep their boost under control | 1:53 | 2:03 | 2:26 | 2:04 |
+| Easy | first races, you can afford to touch the wall | 2:40 | 3:02 | 3:28 | 2:59 |
+| Medium | a clean line and a few boosts per lap | 2:12 | 2:24 | 2:48 | 2:22 |
+| Hard | drivers who hardly ever touch the wall and make the most of boost and slipstream | 2:00 | 2:08 | 2:32 | 2:08 |
 
 The times are roughly what the best rival needs for three laps.
 
 | Style | Who | How to spot them | Favourite glider |
 | --- | --- | --- | --- |
-| Clean | Vesper, Kestrel, Wren, Bodo | stay on the line and rarely make mistakes | mixed, mostly Limelight |
-| Pushy | Onyx, Marlow, Rook, Bracken | drive up close and bump | Parallax |
-| Stalkers | Quill, Ilex, Pike, Nimbus | sit in your slipstream and pull out late | mostly Longshot |
-| Careful | Tamsin, Halma, Oriel, Tern | keep their distance and save energy | mixed, mostly Limelight |
-| Wild | Sable, Juno, Umber | fast, but prone to mistakes | Undertow |
+| Clean | Vesper, Kestrel, Wren, Bodo, Yarrow, Moth, Hobb | stay on the line and rarely make mistakes | mixed, mostly Limelight |
+| Pushy | Onyx, Marlow, Rook, Bracken, Calyx, Nettle | drive up close and bump | Parallax |
+| Stalkers | Quill, Ilex, Pike, Nimbus, Flint, Garnet | sit in your slipstream and pull out late | mostly Longshot |
+| Careful | Tamsin, Halma, Oriel, Tern, Perrin, Lumen | keep their distance and save energy | mixed |
+| Wild | Sable, Juno, Umber, Sorrel | fast, but prone to mistakes | Undertow |
 
 Form and grid positions are shuffled for every race. Below your position you see who is ahead, who is behind and by how many seconds.
 
@@ -165,4 +167,4 @@ The game picks the sharpest resolution your graphics chip can handle smoothly, u
 - **Phones:** battery saver halves the frame rate on many devices.
 - **What is going on?** Add [`?info`](https://stefan-karger.github.io/maximum-velocity/?info) to the address to see screen, rendered resolution, frame rate and graphics chip. A photo of that line is the most useful feedback you can send.
 
-So far the game has only been measured on integrated Intel graphics (UHD 630): around 120 frames per second with all 19 rivals, and a steady 60 on an emulated phone. Real phones have not been measured yet.
+So far the game has only been measured on integrated Intel graphics (UHD 630): 105 to 121 frames per second on average, depending on the track, with all 29 rivals around you at 1632 × 918 pixels, and about 60 at a slightly lower resolution on an emulated phone. Real phones have not been measured yet.

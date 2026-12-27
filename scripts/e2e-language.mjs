@@ -60,13 +60,17 @@ async function run(name) {
   // Zeitfahren
   const again = async (mode, races = 0) => {
     await page.evaluate(([mode, races]) => {
-      const race = (k) => [...Array(20)].map((_, i) => i - 1).sort((a, b) => ((a * 7 + k + 20) % 20) - ((b * 7 + k + 20) % 20));
+      const race = (k) => [...Array(30)].map((_, i) => i - 1).sort((a, b) => ((a * 7 + k + 30) % 30) - ((b * 7 + k + 30) % 30));
       localStorage.setItem('maximum-velocity.mode.v1', mode); if (races) localStorage.setItem('maximum-velocity.cup.v1', JSON.stringify({ level: 'medium', glider: 'limelight', races: [7, 8, 9].slice(0, races).map(race) }));
     }, [mode, races]);
     await page.reload(); await inTitle(page); if (touch) await page.touchscreen.tap(190, 200); else await press('Space'); await inCards(page); await page.waitForTimeout(400);
   };
   const drive = async (place) => { if (touch) await next(page); else await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.velocity.race.clock > 0.6, null, { timeout: 20000 }); if (!touch) await page.keyboard.up('KeyW'); await finish(page, place); };
-  await again('time'); await next(page); await inTracks(page); await next(page); await inHangar(page); await next(page); await inGrid(page); await page.waitForTimeout(300); await look('aufstellung-zeit'); await drive(1); await look('ziel-zeit');
+  await again('time'); await next(page); await inTracks(page); await next(page); await inHangar(page); await next(page); await inGrid(page); await page.waitForTimeout(300); await look('aufstellung-zeit');
+  // Keine Ziellinie mit Ergebnis: Die Runde wird im Vorbeifahren gemeldet, und die Pause sagt, wie es lief
+  if (touch) await next(page); else await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.velocity.stint.lap > 0, null, { timeout: 20000 });
+  await page.evaluate(() => { const { stint, me: { sim } } = window.velocity; const goal = sim.track.length; stint.from -= 71; sim.odometer = goal - 100; sim.nextLine = goal; }); await page.waitForFunction(() => window.velocity.stint.lap > 1, null, { timeout: 20000 }); await page.waitForTimeout(400); await look('runde-zeit'); if (!touch) await page.keyboard.up('KeyW');
+  if (touch) await tap('.hold'); else await press('Escape'); await panel('pause'); await page.waitForTimeout(500); await look('pause-zeit');
   // Im Cup: Zwischenstand und Siegerehrung aus einem gespeicherten Lauf
   await again('cup', 1); await next(page); await inGrid(page); await drive(2); await next(page); await panel('table'); await page.waitForTimeout(400); await look('zwischenstand');
   await again('cup', 3); await look('karten-cup'); await next(page); await inGrid(page); await page.waitForTimeout(300); await look('aufstellung-cup');
