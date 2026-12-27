@@ -16,7 +16,7 @@ const until = (page, what, arg, timeout = 30000) => page.waitForFunction(what, a
 const parked = async (page, name) => { await until(page, (id) => window.velocity.glider === id, name.toLowerCase()); await page.waitForTimeout(900); };
 const read = (page) => page.evaluate(() => {
   const z = window.velocity; const seen = (q) => { const e = document.querySelector(q); return Boolean(e) && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0; };
-  return { hangar: z.hangar, glider: z.glider, model: z.ship.children.map((c) => c.name).filter((n) => n !== 'schatten').join(), shown: z.ship.visible, name: document.querySelector('.title .name').textContent, trait: document.querySelector('.title .where').textContent,
+  return { hangar: z.hangar, glider: z.glider, model: z.ship.children.map((c) => c.name).filter((n) => n !== 'schatten').join(), shown: z.ship.visible, name: document.querySelector('.title .name').textContent, under: document.querySelector('.title .where').textContent,
     bars: document.querySelector('.rates .full').getAttribute('d') ?? '', rates: [...document.querySelectorAll('.rates text')].map((t) => t.textContent), keys: [...document.querySelectorAll('.pickkeys text')].map((t) => t.textContent).join(' '),
     pick: ['.title .name', '.rates .full', '.turn', '.plan .road'].filter(seen), race: ['.lap', '.time', '.speed', '.marker', '.dots', '.mirror', '.map .road', '.help .key'].filter(seen),
     top: z.sim.params.maxSpeed, me: document.querySelector('#game').style.getPropertyValue('--me'), kept: localStorage.getItem('maximum-velocity.glider.v1'), phase: z.race.phase, v: z.sim.speed, memory: [z.renderer.info.memory.geometries, z.renderer.info.memory.textures] };
@@ -31,16 +31,16 @@ async function tasten() {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } }); watch(page); await last(page, 'race');
   await page.goto(`${base}/?level=3`, { waitUntil: 'load' }); await toTracks(page); await page.keyboard.press('Enter'); await inHangar(page); await page.waitForTimeout(600);
   const a = await read(page);
-  check('nach der Strecke kommt der Gleiter', a.name === 'Limelight' && a.trait.length > 3 && a.glider === 'limelight' && a.shown, `${a.name}: ${a.trait}`);
+  check('nach der Strecke kommt der Gleiter', a.name === 'Limelight' && a.under === '' && a.glider === 'limelight' && a.shown, a.name);
   check('zeigt Name, Pfeile und Balken statt der Karte', a.pick.join() === '.title .name,.rates .full,.turn' && a.rates.length === 4 && a.bars.length > 200, a.pick.join(' '));
   check('zeigt keine Anzeige aus dem Rennen', a.race.length === 0, a.race.join(' ')); check('nennt die Tasten', a.keys === 'A D Glider Enter Race', a.keys);
 
   const seen = new Map([[a.name, a]]);
   for (const name of [...NAMES.slice(1), NAMES[0]]) {
     const gap = await worst(page, async () => { await page.keyboard.press('KeyD'); await page.waitForTimeout(60); const now = await read(page); check(`D nennt sofort ${name}`, now.name === name && now.kept !== name.toLowerCase()); await parked(page, name); });
-    const b = await read(page); seen.set(name, b); check(`und zeigt ihn mit seinen Werten`, b.glider === name.toLowerCase() && b.kept === b.glider && b.model === name && b.shown && b.pick.length === 3, `${b.trait}, ${(b.top * 3.6).toFixed(0)} km/h, längstes Bild ${gap.toFixed(0)} ms`);
+    const b = await read(page); seen.set(name, b); check(`und zeigt ihn mit seinen Werten`, b.glider === name.toLowerCase() && b.kept === b.glider && b.model === name && b.shown && b.pick.length === 3, `${(b.top * 3.6).toFixed(0)} km/h, längstes Bild ${gap.toFixed(0)} ms`);
   }
-  check('jeder sieht anders aus und fährt anders', ['trait', 'bars', 'top', 'me'].every((k) => new Set([...seen.values()].map((s) => s[k])).size === NAMES.length));
+  check('jeder sieht anders aus und fährt anders', ['bars', 'top', 'me'].every((k) => new Set([...seen.values()].map((s) => s[k])).size === NAMES.length));
   const full = (await read(page)).memory; for (let i = 0; i < 4; i++) { await page.keyboard.press('KeyA'); await page.waitForTimeout(700); }
   const again = (await read(page)).memory; check('Speicher wächst beim Blättern nicht', again.join() === full.join(), `${full.join('/')} → ${again.join('/')}`);
   for (let i = 0; i < 3; i++) { await page.keyboard.press('KeyD'); await page.waitForTimeout(70); }
@@ -75,9 +75,9 @@ async function finger() {
     const tap = async (q) => { const r = await box(q); await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2); };
     await toTracks(page); await page.waitForTimeout(200); await tap('.go'); await inHangar(page); await page.waitForTimeout(500);
     const a = await read(page); check(`${name}: Auswahl mit Taste „Race“`, a.pick.length === 3 && a.race.length === 0 && (await page.textContent('.go b')) === 'Race', a.pick.join(' '));
-    const [go, rates, title, where, back] = [await box('.go'), await box('.rates g'), await box('.title .name'), await box('.title .where'), await box('.tracks')];
+    const [go, rates, title, back] = [await box('.go'), await box('.rates g'), await box('.title .name'), await box('.tracks')];
     const apart = (p, q) => p.r < q.x || q.r < p.x || p.b < q.y || q.b < p.y;
-    check(`${name}: Taste, Balken und Name liegen frei`, apart(go, rates) && apart(rates, where) && apart(go, where) && rates.x >= 0 && rates.r <= W && title.x > 0 && title.r < W, `Balken ab ${rates.x.toFixed(0)}`);
+    check(`${name}: Taste, Balken und Name liegen frei`, apart(go, rates) && apart(rates, title) && apart(go, title) && rates.x >= 0 && rates.r <= W && title.x > 0 && title.r < W, `Balken ab ${rates.x.toFixed(0)}`);
     check(`${name}: Lenkung und Bremse sind weg, die Taste zurück ist da`, (await box('.brake')).w === 0 && (await box('.steer')).w === 0 && back.w >= 48);
     await page.touchscreen.tap(W * 0.93, title.y + 10); await parked(page, 'Parallax'); const one = await read(page); check(`${name}: rechts tippen blättert`, one.name === 'Parallax' && one.model === 'Parallax');
     for (const next of ['Undertow', 'Longshot', 'Limelight', 'Parallax']) { await page.touchscreen.tap(W * 0.93, title.y + 10); await parked(page, next); }

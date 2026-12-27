@@ -35,7 +35,6 @@ export const DE: Texts = {
     track: 'Strecke', glider: 'Gleiter', next: 'Weiter', race: 'Los', plan: 'Streckenplan', rates: 'Fahrverhalten', keys: 'Steuerung',
     speed: 'Tempo', thrust: 'Schub', agility: 'Wendigkeit', shield: 'Schild',
   },
-  traits: { limelight: 'Keine Schwachstelle', parallax: 'Liegt satt, steckt viel weg', undertow: 'Flink in jeder Kurve', longshot: 'Viel Tempo, dünne Haut' },
 
   settings: {
     title: 'Einstellungen', done: 'Fertig', less: 'weniger', more: 'mehr', silent: 'Der Ton ist aus. Dieser Regler schaltet ihn ein',

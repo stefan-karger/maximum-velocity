@@ -4,7 +4,6 @@ import { gapLine } from '../src/game/table';
 import { DE } from '../src/texts/de';
 import { EN, ordinal } from '../src/texts/en';
 import { lookUp, native, speak, texts } from '../src/texts';
-import { VEHICLES } from '../src/vehicles';
 import page from '../index.html?raw';
 
 /** Alle Texte mit ihrem Platz. Die mit Lücken bekommen etwas eingesetzt. */
@@ -35,10 +34,6 @@ describe('Texte', () => {
     const labels = [...page.matchAll(/aria-label="([^"]+)"( data-label="([^"]+)")?/g)].map((m) => [m[3], m[1]!]);
     expect(marked.length).toBeGreaterThan(8);
     for (const [path, text] of [...marked, ...labels]) expect(lookUp(path!, EN), path).toBe(text);
-  });
-
-  it('jeder Gleiter hat einen eigenen Satz', () => {
-    for (const { traits } of [EN, DE]) expect(new Set(VEHICLES.map(({ id }) => traits[id])).size).toBe(VEHICLES.length);
   });
 
   it('die Sprache kommt vom Browser, die erste, die es gibt', () => {

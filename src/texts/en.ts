@@ -44,8 +44,6 @@ export const EN = {
     track: 'Track', glider: 'Glider', next: 'Next', race: 'Race', plan: 'Track map', rates: 'Handling', keys: 'Controls',
     speed: 'Top speed', thrust: 'Thrust', agility: 'Agility', shield: 'Shield',
   },
-  /** Was einen Gleiter ausmacht, je Kurzname. */
-  traits: { limelight: 'No weak spot', parallax: 'Planted and tough', undertow: 'Quick to turn', longshot: 'Top speed, thin skin' } as Record<string, string>,
 
   settings: {
     title: 'Settings', done: 'Done', less: 'less', more: 'more', silent: 'Sound is off. Move this to turn it on',

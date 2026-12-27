@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Removed
+
+- **The line under each glider's name in the selection.** The four bars already say it.
+
 ## [0.26.0] - 2026-12-27
 
 Thirty gliders on the grid, and a time trial without a stop.
