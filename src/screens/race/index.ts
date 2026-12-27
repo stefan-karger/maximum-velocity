@@ -547,7 +547,7 @@ export class RaceScreen implements Screen {
     }
     const { game, craft, look, racing, alone } = this;
     const { venue, time, config, display: { renderer, scene, chase, fx, rear, air, sparks, ribbons } } = game;
-    const { sim, race, field, wreck } = venue;
+    const { sim, race, field } = venue;
     const { target } = craft;
     const alpha = this.rest / FIXED_DT;
     craft.update(venue, this.input, this.alarm, config.brake, alpha, dt, time);
@@ -558,9 +558,7 @@ export class RaceScreen implements Screen {
 
     chase.update(target, dt, time);
     if (this.flight.on) this.flight.move(chase, target, venue.track, sim.local.s, race.order[0]!.sim.local.s);
-    // Im Windschatten zieht die Luft sichtbar dichter vorbei
-    const draft = wreck.blast.active ? 0 : sim.draft;
-    air.update(chase.camera, target.vel, target.speed + draft * 0.35, Math.max(craft.glow, draft * 0.7), venue.environment.weather, dt);
+    air.update(chase.camera, target.vel, target.speed, venue.environment.weather, dt);
     venue.draw(chase.camera, dt, time, racing ? race.lamps : 0, !racing ? 99 : race.phase === 'green' ? race.clock : -1);
     if (!alone) field.place(race, alpha, dt, race.phase === 'lights' ? 0.55 + 0.45 * Math.sin(time * 9) ** 2 : 0.2);
     if (!alone) {

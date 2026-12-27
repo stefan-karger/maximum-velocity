@@ -20,10 +20,11 @@ describe('Luft', () => {
     for (let i = 0; i < 60; i += 3) { const [a, b, c] = [at(i), at(i + 1), at(i + 2)]; expect((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).toBeGreaterThan(0); }
   });
 
-  it.each(Object.entries(ALL))('%s zeigt im Stand alles, in Fahrt nur einen Teil, und passt ins Netz', (_, w) => {
+  it.each(Object.entries(ALL))('%s passt ins Netz, und in Fahrt bleibt nur Regen: keine Striche an einem klaren Himmel', (_, w) => {
     const air = new Air(); expect(w.count).toBeLessThanOrEqual(air.object.geometry.getAttribute('position').count / 4);
-    air.update(cam, new Vector3(), 0, 0, w, 1 / 60); expect(drawn(air.object.geometry)).toBe(w.count);
-    air.update(cam, new Vector3(0, 0, -300), 1, 0, w, 1 / 60); expect(Math.abs(drawn(air.object.geometry) - w.count * w.share)).toBeLessThanOrEqual(1); expect(w.share).toBeLessThan(0.35);
+    air.update(cam, new Vector3(), 0, w, 1 / 60); expect(drawn(air.object.geometry)).toBe(Math.ceil(w.count * w.amount)); expect(air.object.visible).toBe(true);
+    for (const speed of [0.35, 1, 1.4]) { air.update(cam, new Vector3(0, 0, -277 * speed), speed, w, 1 / 60); expect(air.object.visible).toBe(w.rain); }
+    expect(drawn(air.object.geometry)).toBeLessThan(w.count * 0.2);
   });
 
   it('legt den Sand in eine Schicht dicht unter und über der Kamera', () => {
@@ -32,7 +33,7 @@ describe('Luft', () => {
   });
 
   it('zeigt Tropfen auf der Fahrbahn nur im Stand, im Freien und bei Regen', () => {
-    const air = new Air(); const run = (w: Weather, speed: number): number => { for (let i = 0; i < 180; i++) air.update(cam, new Vector3(), speed, 0, w, 1 / 60); return shared.uRain.value; };
+    const air = new Air(); const run = (w: Weather, speed: number): number => { for (let i = 0; i < 180; i++) air.update(cam, new Vector3(), speed, w, 1 / 60); return shared.uRain.value; };
     shared.uOpen.value = 1; expect(run(DRIZZLE, 0)).toBeCloseTo(1, 2); expect(run(DRIZZLE, 1)).toBe(0); expect(run(SAND, 0)).toBe(0);
     shared.uOpen.value = SHUT; expect(run(DRIZZLE, 0)).toBeCloseTo(0, 2); shared.uOpen.value = 1;
   });

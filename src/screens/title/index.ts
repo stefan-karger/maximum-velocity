@@ -263,7 +263,7 @@ export class TitleScreen implements Screen {
 
     this.sign?.update(this.age, time, this.calm.matches);
     if (waiting) air.rest(chase.camera, venue.environment.weather, dt);
-    else air.update(chase.camera, craft.target.vel, craft.target.speed, craft.glow, venue.environment.weather, dt);
+    else air.update(chase.camera, craft.target.vel, craft.target.speed, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, waiting ? -1 : since);
     look.blur = 0.16 * pulled;

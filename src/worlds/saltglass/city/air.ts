@@ -23,4 +23,4 @@ export const DUSK = {
 } as const satisfies Air;
 
 /** Feiner Regen, in dem hier und da ein Tropfen die Farbe eines Schilds trägt. */
-export const DRIZZLE: Weather = { count: 2400, share: 0.15, wind: [1.6, -13, 0.8], sway: 0, size: 0.010, still: [0.95, 1.15, 1.45], dash: [0.80, 0.95, 1.20], twinkle: 0, neon: 0.22, rain: true, amount: 1 };
+export const DRIZZLE: Weather = { count: 2400, wind: [1.6, -13, 0.8], sway: 0, size: 0.010, still: [0.95, 1.15, 1.45], dash: { share: 0.15, color: [0.80, 0.95, 1.20], strength: 0.3 }, twinkle: 0, neon: 0.22, rain: true, amount: 1 };
