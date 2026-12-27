@@ -14,7 +14,7 @@ interface View { angle: number; away: number; up: number; side: number; high: nu
 const VIEW: Record<'wide' | 'flat' | 'tall', View> = {
   wide: { angle: -43, away: 12.2, up: 2.8, side: 0.7, high: 0.95, fov: 42 },
   flat: { angle: -43, away: 13.4, up: 3.1, side: 0.8, high: 0.7, fov: 42 },
-  tall: { angle: -38, away: 12.6, up: 3.9, side: 0, high: 0.6, fov: 39 },
+  tall: { angle: -38, away: 15.2, up: 4.4, side: 0, high: 0.5, fov: 39 },
 };
 /** So weit hinter dem Tor steht er, in Metern. Es rahmt ihn von hinten. */
 const STAND = 30;
@@ -30,6 +30,7 @@ export class HangarScreen implements Screen {
   readonly driving = false;
   /** Ohne Gegner kostet das Bild weniger als die Fahrt, nach ihm richtet sich die Qualität nicht. */
   readonly pace = 'off';
+  readonly whole = true;
   private readonly game: Game;
   private readonly input: ShipInput = { ...NEUTRAL_INPUT };
   /** Schlägt nie an, aber der Gleiter fragt danach. */

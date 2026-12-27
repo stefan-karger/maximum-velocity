@@ -263,12 +263,19 @@ export function buildRoadside(city: City): void {
   // Kuppe an der Arkologie: ein Tor, das über den Scheitel ragt, dahinter Pfeile an der Außenseite der Linkskurve
   for (const t of [50.8, 50.9, 50.7, 51.0, 50.6]) { const s = S(t); const w = city.frame(s).width / 2; const owner = city.solids.owner(); if (!ring(city, s, city.district(s), N.amber, { owner, r: w + 24, h: 0, wide: 5, thick: 5, segs: 28, from: -0.1, to: Math.PI + 0.1, near: true, lit: 2.4 })) continue; if (!chevrons(city, s, 0, w + 8, -1, 1.5, 9, owner)) console.warn('Pfeiltafel am Kuppentor passt nicht'); break; }
   for (const t of [51.25, 51.6, 51.95, 52.3]) chevrons(city, S(t), 1, 13, -1, 1);
+  // Gleich danach kippt die Abfahrt weg und dreht nach rechts: wieder ein Tor mit Pfeilen, dahinter Tafeln an der Außenseite
+  for (const t of [53.3, 53.4, 53.2, 53.5, 53.1]) { const s = S(t); const owner = city.solids.owner(); if (!portal(city, s, city.district(s), N.amber, { grow: 4, slim: true, owner })) continue; if (!chevrons(city, s, 0, 23.5, 1, 1.5, 2.5, owner)) console.warn('Pfeiltafel über der Abfahrt passt nicht'); break; }
+  for (const t of [54.0, 54.35, 54.7, 55.05]) chevrons(city, S(t), -1, 13, 1, 1);
 
   // Schleusenrad: Blickfang hinter der Gasse, die Strecke fährt mitten hindurch
   ring(city, S(20.4), city.district(S(20.4)), N.violet, { r: 128, h: 0, wide: 22, thick: 20, segs: 40, near: true, lit: 1.8, focal: true });
   ring(city, S(20.6), city.district(S(20.4)), N.cyan, { r: 100, h: 0, wide: 5, thick: 4, segs: 36, near: true, lit: 2, focal: true });
   // Rolle über der Schleuse: Ringe wie Spanten eines Rumpfs
-  for (let s = S(19.2), k = 0; s < S(23.6); s += 52, k++) ring(city, s, city.district(s), k % 2 ? N.magenta : N.glass, { r: 27, h: 4, wide: 4, thick: 3.6, segs: 20, near: true, lit: 2 });
+  // Am Ende der Rolle verschwindet die Fahrbahn hinter ihrer eigenen Kante: Im Ring darüber hängen Pfeile nach links
+  for (let s = S(19.2), k = 0; s < S(23.6); s += 52, k++) {
+    const owner = city.solids.owner(); const ok = ring(city, s, city.district(s), k % 2 ? N.magenta : N.glass, { owner, r: 27, h: 4, wide: 4, thick: 3.6, segs: 20, near: true, lit: 2 });
+    if (ok && Math.abs(s - S(21.9)) <= 26 && !chevrons(city, s, 0, 21, -1, 1.2, 4, owner)) console.warn('Pfeiltafel an der Rolle passt nicht');
+  }
   // Überlaufrinne: Leuchtbögen von Lippe zu Lippe
   for (let s = S(ARCHES.from), k = 0; s < S(ARCHES.to); s += ARCHES.every, k++) {
     const f = city.frame(s); const q = Math.min(1, f.curl / 2.6);

@@ -5,9 +5,9 @@ import { chooseHdr, Pipeline } from '../render/pipeline';
 import { Ribbons } from '../render/ribbons';
 import { RearView, type MirrorShape } from '../render/rear-view';
 import { Air } from '../render/weather';
-import { DRIVERS } from '../game/drivers';
 import { PAINTS } from '../game/minimap';
 import type { Stage } from '../game/stage';
+import { MOST_RIVALS } from './config';
 import { apologize } from './recovery';
 
 /** Alles, womit ein Bild entsteht, egal auf welcher Strecke: Leinwand, Szene, Kamera, Spiegel und was um die Kamera herum schwebt. */
@@ -19,7 +19,7 @@ export class Display {
   readonly air = new Air();
   readonly sparks = new Sparks();
   /** In den Farben der Punkte auf der Karte. */
-  readonly ribbons = new Ribbons(DRIVERS.map((_, i) => PAINTS[i % PAINTS.length]!));
+  readonly ribbons = new Ribbons(Array.from({ length: MOST_RIVALS }, (_, i) => PAINTS[i % PAINTS.length]!));
   readonly fx: Pipeline;
   readonly rear: RearView;
 

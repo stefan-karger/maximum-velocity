@@ -38,7 +38,7 @@ export interface Config {
   blast: number | null;
 }
 
-const MOST_RIVALS = 40;
+export const MOST_RIVALS = 40;
 const LONGEST_SKIP = 300;
 
 export function readConfig(search: string, dev: boolean): Config {

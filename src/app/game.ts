@@ -199,6 +199,11 @@ export class Game {
     this.poll(); // was eben noch gedrückt wurde, galt dem alten
     this.screen.leave();
     this.screen = next;
+    const { whole = false } = next;
+    if (whole !== this.stage.bare) {
+      this.stage.bare = whole;
+      this.arrange();
+    }
     this.venue.environment.enter();
     next.enter();
   }

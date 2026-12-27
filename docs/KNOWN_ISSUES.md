@@ -17,7 +17,6 @@ Weak spots and ideas that are deliberately left open. "Visible" means you notice
 
 | Item | Visible | What it would take | Why not now |
 | --- | --- | --- | --- |
-| No warning arrows before two blind crests | slightly | Arrow boards like in the other corners | Comes with the next round of signs |
 | The right side at the end of the alley is bare | slightly | One or two tall buildings in the middle distance, nothing close to the track | An earlier version looked cluttered there |
 | Lap time in front of very bright signs | slightly | Stronger dark outline around the digits | Only happens in one place |
 | Haze and traffic in the canyons | open | Warm haze from below, traffic on several deep levels | Costs frames per second |

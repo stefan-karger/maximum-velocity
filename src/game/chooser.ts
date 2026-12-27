@@ -6,18 +6,24 @@ import { trace, type Visor } from './visor';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** Lage in rem von der Bildmitte aus: Grundlinien von Name und Ort, Abstand der Pfeile, Größe der Karte und ihr Abstand vom rechten und unteren Rand. */
+/**
+ * Lage in rem: Grundlinien von Name und Ort von der Bildmitte aus, Abstand der Pfeile, Größe der Karte und ihr Abstand vom rechten und unteren Rand.
+ * Hochkant zählen Name und Ort von oben, und die Karte liegt links neben der großen Taste. So bleibt das Bild in der Mitte frei.
+ */
 const PLACE = {
   wide: { name: -13.5, where: -9.2, arrows: 43, map: { size: 19, room: 24, right: 5.6, bottom: 5.6 } },
   flat: { name: -9.8, where: -6.1, arrows: 38, map: { size: 14, room: 18, right: 4.6, bottom: 4.6 } },
-  tall: { name: -13, where: -9.6, arrows: 21.8, map: { size: 17, room: 20, right: 4.6, bottom: 4.6 } },
+  tall: { name: 18.4, where: 22, arrows: 21.8, map: { size: 17, room: 24, right: 0, bottom: 5 } },
 } as const;
 
 /** Tasten für die Auswahl. Am Touchscreen tippt man auf die Pfeile und auf die große Taste. */
 const KEYS = { keys: ['A D', 'Enter'], pad: ['Stick', 'A'] } as const;
 
+/** Links unten, hochkant: Abstand der Karte und der Balken vom linken Rand, und so viel höher liegen beide, wo unten in der Mitte die Tasten stehen. */
+const LEFT = { map: 4.6, bars: 14.6, keys: 9 } as const;
+
 /** Balken eines Gleiters: Schritte je Balken, ihre Breite und Höhe, Abstand der Zeilen, alles in rem. */
-const RATES = { steps: 10, step: 1.45, gap: 0.3, height: 0.95, slant: 0.45, row: { wide: 2.7, flat: 2.7, tall: 2.9 } } as const;
+const RATES = { steps: 10, gap: 0.3, slant: 0.45, step: { wide: 1.45, flat: 1.45, tall: 1.8 }, height: { wide: 0.95, flat: 0.95, tall: 1.15 }, row: { wide: 2.7, flat: 2.7, tall: 3.2 } } as const;
 
 /** Eine Taste mit Beschriftung darunter, Mitte bei x, Grundlinie der Kappe bei y. */
 export function cap(into: Element, visor: Visor, key: string, what: string, x: number, y: number): void {
@@ -73,7 +79,7 @@ export class Chooser {
     const { visor, title, keys } = this;
     const { rem, stage } = visor;
     const at = PLACE[stage.layout];
-    const mid = (stage.inset.top - stage.inset.bottom) / 2;
+    const mid = stage.layout === 'tall' ? stage.inset.top - visor.height / 2 : (stage.inset.top - stage.inset.bottom) / 2;
     const set = (e: Element, values: Record<string, number>): void => { for (const [k, v] of Object.entries(values)) e.setAttribute(k, v.toFixed(1)); };
     set(title.querySelector('ellipse')!, { cx: 0, cy: mid + (at.name + 0.6) * rem, rx: (at.arrows + 6) * rem, ry: 11 * rem });
     set(title.querySelector('.name')!, { x: 0, y: mid + at.name * rem });
@@ -111,9 +117,16 @@ export class Chooser {
       return;
     }
     if (!outline) return;
-    const { map } = PLACE[visor.stage.layout];
+    const { layout } = visor.stage;
+    const { map } = PLACE[layout];
     const k = Math.min(map.size / outline.span, map.room / outline.wide) * visor.rem;
-    outline.put(this.plan, visor, visor.x(true, map.right) - outline.wide * k, visor.y(true, map.bottom), k);
+    outline.put(this.plan, visor, layout === 'tall' ? visor.x(false, LEFT.map) : visor.x(true, map.right) - outline.wide * k, visor.y(true, map.bottom + this.lift), k);
+  }
+
+  /** So viel höher liegt die untere Ecke, in rem. */
+  private get lift(): number {
+    const { layout, device } = this.visor.stage;
+    return layout === 'tall' && device !== 'touch' ? LEFT.keys : 0;
   }
 
   /** Vier Balken aus schrägen Schritten wie an der Energie, davor, wofür sie stehen. */
@@ -121,9 +134,9 @@ export class Chooser {
     const { visor, rates } = this;
     const { rem, stage: { layout } } = visor;
     const { map } = PLACE[layout];
-    const { steps, step, gap, height, slant } = RATES;
+    const { steps, gap, slant, step: { [layout]: step }, height: { [layout]: height } } = RATES;
     const list = ratings(handling);
-    const x0 = visor.x(true, map.right) - (steps * step + slant) * rem;
+    const x0 = layout === 'tall' ? visor.x(false, LEFT.bars) : visor.x(true, map.right) - (steps * step + slant) * rem;
     const cell = (i: number, n: number, y: number, pad = 0): string => {
       const [a, b] = [x0 + (i * step - pad) * rem, x0 + ((i + n) * step - gap + pad) * rem];
       const [low, high] = [y + pad * rem, y - (height + pad) * rem];
@@ -131,7 +144,7 @@ export class Chooser {
     };
     const paths = { bed: '', empty: '', full: '' };
     const words = list.map(([name, share], j) => {
-      const y = visor.y(true, map.bottom + (list.length - 1 - j) * RATES.row[layout]);
+      const y = visor.y(true, map.bottom + this.lift + (list.length - 1 - j) * RATES.row[layout]);
       const lit = Math.max(1, Math.round(share * steps));
       paths.bed += cell(0, steps, y, 0.32);
       for (let i = 0; i < steps; i++) paths[i < lit ? 'full' : 'empty'] += cell(i, 1, y);
