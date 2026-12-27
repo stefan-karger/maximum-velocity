@@ -42,7 +42,7 @@ async function player() {
   check('beginnt in der Aufstellung als Letzter von 30', a.phase === 'grid' && a.rank === '30' && a.of === '/30' && a.lap === '1/3' && a.choice === 'medium' && a.moved === 0, `${a.rank}${a.of}`);
   await page.goto(`${base}/?class=solo${track}`); await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
   const b = await read(page);
-  check('im Zeitfahren steht er allein in der Aufstellung', b.hud.race === 'false' && b.choice === 'solo' && !b.fleet && b.phase === 'grid' && b.racers === 1 && b.mode === 'Time trial' && Math.abs(b.s - b.length + 20) < 1);
+  check('im Zeitfahren steht er allein in der Aufstellung', b.hud.race === 'false' && b.choice === 'solo' && !b.fleet && b.phase === 'grid' && b.racers === 1 && b.lap === '1' && Math.abs(b.s - b.length + 20) < 1);
   await shot(page, 'frei');
   await page.goto(`${base}/?class=easy${track}`); await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
   const c = await read(page);

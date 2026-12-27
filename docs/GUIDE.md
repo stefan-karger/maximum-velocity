@@ -116,9 +116,11 @@ Four races in one glider against the same 29 rivals: Saltglass Barrage, Moondog 
 
 ## Time trial and best times
 
-![Chasing your own ghost: a violet, see-through glider with a trail of light, the gap to it at the top left, and a new record at the finish](ghost.jpg)
+![Chasing your own ghost: a violet, see-through glider with a trail of light, the gap to it at the top left, and a new best lap at the line](ghost.jpg)
 
-One lap, alone, from a standing start. Your best run comes back as a ghost that drives exactly as you did, and you can fly right through it. The number at the top left tells you how far ahead (green) or behind (amber) you are, and the violet dot on the map shows where the ghost is. Fall off the track and the clock keeps running. Run out of energy and you start over.
+Alone on the track, for as many laps as you like. There is no countdown: hit the throttle and go, the clock starts at the line. From then on every lap runs straight into the next, so all but the first begin at full speed. Pause when you have had enough, it tells you how many laps you drove and which was the best.
+
+Your best lap comes back as a ghost that drives exactly as you did, and you can fly right through it. Beat it, and you race the new one from the line on. The number at the top left tells you how far ahead (green) or behind (amber) you are, and the violet dot on the map shows where the ghost is. Fall off the track and the clock keeps running. Run out of energy and you start over.
 
 ![The best times on Saltglass Barrage with the outline of the track, and the settings](menus.jpg)
 

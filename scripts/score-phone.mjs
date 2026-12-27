@@ -16,14 +16,13 @@ const SIZES = {
 };
 /** Was gleichzeitig zu sehen sein kann, jeweils mit den längsten Texten. */
 const STATES = {
-  Aufstellung: { flags: { panel: 'none', help: 'true', stand: 'wait', race: 'true', event: 'true', tip: 'false', versus: 'none', hasBest: 'true', hasLast: 'false', fore: 'false', aft: 'false', lamps: '0', alert: 'false', done: 'false' }, text: { mode: 'Lap', lap: '1/3', place: '20', starters: '/20', event: 'Arclight Cup, race 4 of 4', eventHint: 'Tap Start to race 19 rivals', kmh: '0' } },
+  Aufstellung: { flags: { panel: 'none', help: 'true', stand: 'wait', race: 'true', event: 'true', tip: 'false', versus: 'none', hasBest: 'true', hasLast: 'false', fore: 'false', aft: 'false', lamps: '0', alert: 'false', done: 'false' }, text: { lap: '1/3', place: '30', starters: '/30', event: 'Arclight Cup, race 4 of 4', eventHint: 'Tap Start to race 29 rivals', kmh: '0' } },
   Ampel: { flags: { help: 'false', stand: 'run', event: 'false', tip: 'true', lamps: '3', starting: 'true' }, text: { eventHint: 'Boost right on green for a rocket start' } },
   Fahrt: { flags: { lamps: '0', starting: 'false', tip: 'false', fore: 'true', aft: 'true', hasLast: 'true', alert: 'true', alarm: '2' }, text: { lap: '3/3', time: '12:48.888', best: '0:48.888', last: '0:58.888', foreName: 'Marlowe', foreGap: '\u200288.8 s', aftName: 'Marlowe', aftGap: '\u2002finished', kmh: '1888', boost: 'Boost empty', energy: 'Critical', message: 'Out of energy', detail: '0:48.888\u2003−12.888' } },
   Pause: { flags: { stand: 'menu', panel: 'pause', alert: 'false' }, text: {}, panel: ['<h2>Paused</h2><p>Arclight Cup, race 4 of 4</p>', 'Resume', 'Restart', 'Settings', 'Save and leave'] },
-  Zeitfahren: { flags: { stand: 'run', panel: 'none', race: 'false', fore: 'false', aft: 'false', hasLast: 'false', alert: 'true', versus: 'behind' }, text: { mode: 'Time trial', lap: '', gap: '+88.88' } },
-  'Zeit im Ziel': { flags: { stand: 'menu', panel: 'result', lamps: '0', alert: 'false', alarm: '0', done: 'true' }, text: { result: 'New record', resultGap: '88.888 s slower than your ghost', resultDetail: 'Time 2:08.888', boost: 'Boost ready', energy: 'Energy' }, rows: false, panel: ['', 'Again', 'Change glider', 'Tracks'] },
-  Ziel: { flags: { race: 'true', versus: 'none' }, text: { mode: 'Lap', lap: '3/3', result: '19th place', resultGap: '88.888 s behind Marlowe, 88.888 s ahead of Marlowe', resultDetail: 'Medium\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Again', 'Change glider', 'Tracks'] },
-  'Ziel im Cup': { flags: {}, text: { resultDetail: '30 points\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Next', 'Race again'] },
+  Zeitfahren: { flags: { stand: 'run', panel: 'none', race: 'false', fore: 'false', aft: 'false', hasLast: 'true', alert: 'true', alarm: '0', versus: 'behind' }, text: { lap: '188', gap: '+88.88', message: 'Best lap', detail: '0:48.888\u2003−12.888', boost: 'Boost ready', energy: 'Energy' } },
+  Ziel: { flags: { stand: 'menu', panel: 'result', lamps: '0', alert: 'false', done: 'true', race: 'true', versus: 'none' }, text: { lap: '3/3', result: '30th place', resultGap: '88.888 s behind Marlowe, 88.888 s ahead of Marlowe', resultDetail: 'Medium\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Again', 'Change glider', 'Tracks'] },
+  'Ziel im Cup': { flags: {}, text: { resultDetail: '40 points\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Next', 'Race again'] },
 };
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });

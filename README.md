@@ -14,7 +14,7 @@ On desktop or phone, with keyboard, gamepad or touch, in English or German. Noth
 
 - **Cup:** four races in one glider, points for every place.
 - **Race:** three laps from the back of the grid, in three difficulty classes.
-- **Time Trial:** one lap against the ghost of your best run.
+- **Time Trial:** lap after lap without a break, against the ghost of your best one.
 
 ## Four tracks
 

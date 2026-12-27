@@ -23,8 +23,8 @@ const PIPE = { s: 3700, after: 1.3 };
 /** Jede Stelle mit dem Gleiter, der dort dicht hinter anderen fährt. Polarnacht: Start, Anstieg, Eis, Himmel in der letzten Runde. Stahlwerk: Start, Engstelle, glühende Kurve in der letzten Runde, Kühlbögen. */
 const POLAR = [['medium', 'undertow', 3.9], ['medium', 'parallax', 14.6], ['medium', 'longshot', 39.25], ['medium', 'limelight', 114]];
 const FOUNDRY = [['medium', 'limelight', 3.9], ['easy', 'limelight', 10.75], ['medium', 'undertow', 106.75], ['medium', 'parallax', 33.5]];
-/** Zeitfahren: Sekunden seit Grün. Der zweite Versuch gibt etwas später Gas und zieht vor dem Bild zur Seite, so ist der Geist zu sehen. */
-const TRIAL = { at: 12.6, late: 0.045, aside: 0.45 };
+/** Zeitfahren: Sekunden seit der Linie. In der dritten Runde geht er kurz vom Gas und zieht vor dem Bild zur Seite, so ist der Geist der zweiten zu sehen. */
+const TRIAL = { at: 11.4, late: 0.3, aside: 0.45 };
 /** Zehn fahren in jedem Cup ganz hinten. */
 const LATE = Array.from({ length: 10 }, (_, i) => 19 + i);
 /** Ein halber Cup auf Medium: wer in den ersten beiden Rennen in welcher Reihenfolge ankam. -1 ist der Spieler. */
@@ -124,35 +124,30 @@ try {
     const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });
     const on = await own.newPage();
     const files = [];
-    for (const chase of [false, true]) {
-      await on.goto(new URL('?track=saltglass&class=solo&glider=limelight&freeze&level=0', base).href, { waitUntil: 'load', timeout: 60000 });
-      await on.waitForFunction(() => window.velocity?.step, null, { timeout: 60000 });
-      await on.evaluate(async ({ chase, at, late, aside }) => {
-        const { InputReader } = await import('/src/game/input.ts');
-        const { Driver, courseOf } = await import('/src/sim/driver.ts');
-        const { sim, race, run } = window.velocity;
-        const course = courseOf(sim.track, sim.params);
-        const drivers = { fast: new Driver(sim, course, { boost: true }), calm: new Driver(sim, course, { boost: false }) };
-        InputReader.prototype.drive = function (out) {
-          // Bis zum Bild fahren beide gleich, danach nutzt nur der zweite Versuch den Boost und gewinnt
-          drivers[chase && race.clock > at ? 'fast' : 'calm'].read(out);
-          if (race.phase !== 'green') out.throttle = 1;
-          else if (chase && race.clock < late) out.throttle = 0;
-          if (chase && race.clock > at - aside && race.clock < at) out.leanRight = true;
-        };
-        while (race.phase !== 'green') run(1 / 120);
-      }, { chase, ...TRIAL });
-      const shot = async (name) => { await on.waitForTimeout(200); files.push(`${dir}/zeitfahren-${name}.png`); await on.screenshot({ path: files.at(-1) }); };
-      if (chase) {
-        await on.evaluate((at) => { window.velocity.run(at - 1.5); window.velocity.step(1.5); }, TRIAL.at);
-        await shot('jagd');
-      }
-      for (let i = 0; i < 40 && !(await on.evaluate(() => { window.velocity.run(2); return window.velocity.me.finish; })); i++);
-      if (chase) {
-        await on.evaluate(() => window.velocity.step(0.5));
-        await shot('ziel');
-      }
-    }
+    await on.goto(new URL('?track=saltglass&class=solo&glider=limelight&freeze&level=0', base).href, { waitUntil: 'load', timeout: 60000 });
+    await on.waitForFunction(() => window.velocity?.step, null, { timeout: 60000 });
+    await on.evaluate(async ({ at, late, aside }) => {
+      const { InputReader } = await import('/src/game/input.ts');
+      const { Driver, courseOf } = await import('/src/sim/driver.ts');
+      const { sim, race, stint } = window.velocity;
+      const course = courseOf(sim.track, sim.params);
+      const drivers = { fast: new Driver(sim, course, { boost: true }), calm: new Driver(sim, course, { boost: false }) };
+      InputReader.prototype.drive = function (out) {
+        // Bis zum Bild fährt er jede Runde gleich, danach nutzt er den Boost und gewinnt
+        const chase = stint.lap === 3;
+        const now = stint.time(race.clock);
+        drivers[chase && now > at ? 'fast' : 'calm'].read(out);
+        if (race.phase !== 'green') out.throttle = 1;
+        else if (chase && now < late) out.throttle = 0;
+        if (chase && now > at - aside && now < at) out.leanRight = true;
+      };
+      for (let i = 0; i < 40000 && stint.lap < 3; i++) window.velocity.run(1 / 120);
+    }, TRIAL);
+    const shot = async (name) => { await on.waitForTimeout(200); files.push(`${dir}/zeitfahren-${name}.png`); await on.screenshot({ path: files.at(-1) }); };
+    await on.evaluate((at) => { window.velocity.run(at - 1.5); window.velocity.step(1.5); }, TRIAL.at);
+    await shot('jagd');
+    await on.evaluate(() => { const { stint, run, step } = window.velocity; for (let i = 0; i < 40000 && stint.lap < 4; i++) run(1 / 120); step(0.5); });
+    await shot('linie');
     await own.close();
     four(files, 'docs/ghost.jpg');
     way(files[0], 'trial', '640x480+530+370');

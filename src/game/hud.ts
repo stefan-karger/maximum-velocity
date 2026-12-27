@@ -1,9 +1,8 @@
 import type { Vector3 } from 'three';
-import type { Entry } from '../app/records';
 import type { MirrorShape } from '../render/rear-view';
 import type { Race, Racer } from '../sim/race';
 import type { Track } from '../track/track';
-import { gliderOf, type Vehicle } from '../vehicles';
+import type { Vehicle } from '../vehicles';
 import type { World } from '../worlds';
 import type { AlarmLevel } from './alarm';
 import { cap, Chooser } from './chooser';
@@ -62,8 +61,8 @@ export interface HudState {
   z: number;
   /** Laufendes Rennen, auch im Zeitfahren. Null, wenn nur der Autopilot seine Runden dreht. */
   race: Race | null;
-  /** Zeitfahren: die Zeit des Geists (0 = noch keiner), der Abstand zu ihm in Sekunden, positiv = zurück, und wo er gerade ist. Im Ziel dazu die Bestzeiten dieser Strecke und an welcher Stelle die neue steht, -1 = nicht dabei. */
-  trial: { target: number; gap: number; at: Vector3 | null; list: readonly Entry[]; placed: number; record: boolean } | null;
+  /** Zeitfahren: die Zeit des Geists (0 = noch keiner), die der laufenden Runde (0 = noch vor der Linie), der Abstand zu ihm in Sekunden, positiv = zurück, und wo er gerade ist. */
+  trial: { target: number; time: number; gap: number; at: Vector3 | null } | null;
   me: Racer;
   /** Schnellste Runde dieses Rennens. */
   fastest: number;
@@ -83,10 +82,6 @@ const LEAP = { ms: 340, size: 1.28, quiet: 5 } as const;
 
 /** Zeilen der Ergebnisliste: die ersten fünf, dazu bei Bedarf der Spieler. */
 const ROWS = 6;
-/** Wo der Name steht, in rem von der Mitte. Unter den Bestzeiten gibt es keine Startnummern, dort rückt der Gleiter an den Platz. */
-const NAME_AT = { race: -8.4, best: -12.6 } as const;
-
-const millis = (t: number): number => Math.round(t * 1000);
 
 /** −0.53 oder +0.53, gleichauf 0.00. */
 function signed(t: number): string {
@@ -101,7 +96,6 @@ export class Hud {
   private readonly root: HTMLElement;
   /** Startnummer des Spielers und Kurzname seines Gleiters. */
   private number = '';
-  private glider = '';
   private readonly stage: Stage;
   private readonly visor: Visor;
   private readonly map: Minimap;
@@ -226,8 +220,7 @@ export class Hud {
   }
 
   /** Nummer und Farbe des Spielers. */
-  board({ id, number, color }: Vehicle): void {
-    this.glider = id;
+  board({ number, color }: Vehicle): void {
     this.number = number;
     this.root.style.setProperty('--me', color);
   }
@@ -363,7 +356,7 @@ export class Hud {
       const chip = document.createElementNS(SVG, 'rect');
       set(chip, { x: -13.4 * rem, y: y - 1.15 * rem, width: 0.5 * rem, height: 1.3 * rem });
       row.append(chip);
-      ([['place', -15, 'end'], ['nr', -9.6, 'end'], ['name', NAME_AT.race, 'start'], ['gap', 17, 'end']] as const).forEach(([name, x, anchor]) => {
+      ([['place', -15, 'end'], ['nr', -9.6, 'end'], ['name', -8.4, 'start'], ['gap', 17, 'end']] as const).forEach(([name, x, anchor]) => {
         const t = document.createElementNS(SVG, 'text');
         // Nicht `place` als Klasse: So heißt die Platzanzeige oben links, und die ist im Rennen immer zu sehen
         set(t, { x: x * rem, y, class: name === 'place' ? 'pos' : name });
@@ -423,8 +416,7 @@ export class Hud {
   private raceInfo(s: HudState): void {
     const { race, me, trial } = s;
     this.flag('race', race !== null && !trial);
-    this.text('mode', trial ? texts.hud.trial : texts.hud.lap);
-    this.text('lap', trial ? '' : race ? `${Math.min(s.lap, race.laps)}/${race.laps}` : String(s.lap));
+    this.text('lap', race && !trial ? `${Math.min(s.lap, race.laps)}/${race.laps}` : String(s.lap));
     if (race && !trial) {
       this.rankTo(race, me);
       this.text('starters', `/${race.racers.length}`);
@@ -432,9 +424,9 @@ export class Hud {
     this.neighbours(race, me);
     this.versus(race, me, trial);
     // Die Ampel bleibt nach Grün kurz stehen, dann ist sie weg
-    const lamps = !race ? 0 : race.phase !== 'green' ? race.lamps : race.clock < 0.9 ? 4 : 0;
+    const lamps = !race || trial ? 0 : race.phase !== 'green' ? race.lamps : race.clock < 0.9 ? 4 : 0;
     this.flag('lamps', lamps);
-    this.flag('starting', race !== null && race.phase !== 'grid' && race.clock < 2.5); // so lange weichen die Worte der Ampel aus, auch wenn sie schon weg ist
+    this.flag('starting', race !== null && !trial && race.phase !== 'grid' && race.clock < 2.5); // so lange weichen die Worte der Ampel aus, auch wenn sie schon weg ist
     this.flag('event', s.event !== '');
     this.flag('tip', s.tip !== '');
     this.text('event', s.event);
@@ -445,50 +437,22 @@ export class Hud {
     if (!done) this.text('eventHint', s.tip || (!trial ? grid.rivals(rivals, touch) : trial.target ? grid.ghost(touch) : grid.first(touch)));
     this.flag('done', done);
     if (!done) this.resultAt = -1;
-    else if (trial) this.verdict(me.finish, trial);
     else this.results(race, me, s);
   }
 
   /** Abstand zum Geist. Vorn mit Minus und grün, zurück mit Plus und bernsteinfarben. */
   private versus(race: Race | null, me: Racer, trial: HudState['trial']): void {
-    if (!race || !trial?.target || race.phase !== 'green' || me.out) {
+    if (!race || !trial?.target || !trial.time || me.out) {
       this.flag('versus', 'none');
       this.gapAt = -1;
       return;
     }
-    // Viermal je Sekunde, sonst flackern die Hundertstel. Im Ziel steht er still
-    const beat = me.finish || Math.floor(race.clock * 4);
+    // Viermal je Sekunde, sonst flackern die Hundertstel
+    const beat = Math.floor(race.clock * 4);
     if (beat === this.gapAt) return;
     this.gapAt = beat;
     this.flag('versus', trial.gap > 0 ? 'behind' : 'ahead'); // im selben Takt, sonst widerspräche die Farbe der Zahl
     this.text('gap', signed(trial.gap));
-  }
-
-  /** Ergebnis im Zeitfahren: neue Bestzeit oder nicht, und wie viel gefehlt hat. */
-  private verdict(time: number, { target, list, placed, record }: NonNullable<HudState['trial']>): void {
-    if (time === this.resultAt) return;
-    this.resultAt = time;
-    this.flag('won', record);
-    this.flag('broken', false);
-    const { result } = texts;
-    const gap = fixed(Math.abs(millis(time) - millis(target)) / 1000, 3);
-    this.text('result', record ? result.record : result.finished);
-    this.text('resultGap', !target ? result.haunt : time < target ? result.faster(gap) : result.slower(gap));
-    this.text('resultDetail', '');
-    // Darunter die Bestzeiten, die eigene leuchtet. Reicht es nicht für die Liste, steht sie mit Abstand am Ende
-    this.rows.forEach((row, i) => {
-      const own = i === (placed < 0 ? ROWS - 1 : placed);
-      const { time: its, glider } = i < ROWS - 1 ? list[i] ?? { time: 0, glider: '' } : { time: own ? time : 0, glider: this.glider };
-      row.style.display = its ? '' : 'none';
-      if (!its) return;
-      row.classList.toggle('me', own);
-      row.dataset.paint = 'none';
-      this.slots.get(`name${i}`)!.setAttribute('x', String(NAME_AT.best * this.visor.rem));
-      this.text(`place${i}`, i < ROWS - 1 ? String(i + 1) : '–');
-      this.text(`nr${i}`, '');
-      this.text(`name${i}`, gliderOf(glider));
-      this.text(`gap${i}`, formatTime(its));
-    });
   }
 
   /** Der eigene Platz. Beim Überholen springt die Zahl kurz, grün nach vorn, bernsteinfarben nach hinten. */
@@ -544,7 +508,6 @@ export class Hud {
       const driver = DRIVERS[r.id % DRIVERS.length]!;
       row.classList.toggle('me', r === me);
       row.dataset.paint = r === me ? 'me' : String(r.id % PAINTS.length);
-      this.slots.get(`name${i}`)!.setAttribute('x', String(NAME_AT.race * this.visor.rem));
       this.text(`place${i}`, String(r.place));
       this.text(`nr${i}`, r === me ? this.number : String(driver.number));
       this.text(`name${i}`, r === me ? texts.you : driver.name);
@@ -570,8 +533,8 @@ export class Hud {
     const { hud, calls } = texts;
     this.text('boost', s.boosting ? hud.boosting : s.draft ? hud.slipstream : s.boostReady ? hud.ready : hud.empty);
     this.raceInfo(s);
-    // Im Rennen zählt die ganze Zeit seit Grün, sie bleibt im Ziel stehen
-    const clock = s.race ? s.me.finish || s.race.clock : s.lapTime;
+    // Im Rennen zählt die ganze Zeit seit Grün, sie bleibt im Ziel stehen. Im Zeitfahren springt sie an der Linie zurück
+    const clock = s.trial ? s.trial.time : s.race ? s.me.finish || s.race.clock : s.lapTime;
     this.text('time', formatTime(clock, true));
     this.text('last', formatTime(s.lastLap));
     this.text('best', formatTime(s.bestLap));

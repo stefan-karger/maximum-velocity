@@ -13,6 +13,7 @@ Thirty gliders on the grid.
 
 ### Changed
 
+- **The time trial flows.** No countdown and no finish any more: hit the throttle and go, the clock starts at the line, and every lap runs straight into the next for as long as you like. Each one is timed, listed and compared with your best, and as soon as you beat your ghost the new one is with you from the line on. Your old times and ghosts still count, but from a flying start you will soon beat them.
 - **A new grid.** Everyone lines up in slanted rows of three, the front one on the right and the last one on the left. The field is no longer than before, so the last place starts as close to the leader as it used to.
 - **All three classes are balanced again for the full field.** You start last out of 30, so the rivals are now slower. On Easy even a beginner should make it to the podium. On Medium a clean lap with a few boosts gets you there. Hard still takes an almost perfect race: hardly any contact with the wall, every boost and every slipstream used.
 - **Cup points for 30 places.** The winner now gets 40 points, the last one still gets 1. A cup you have already started goes on: the new drivers join at the back of its past races. Your best places stay, and your best points are converted to the new scale.
