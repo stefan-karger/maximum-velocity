@@ -6,7 +6,7 @@ const base = process.env.BASE_URL ?? 'http://127.0.0.1:5188';
 const level = arg('level', '');
 const browser = await chromium.launch({
   channel: 'chrome',
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.argv.includes('--vsync') ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit'])],
+  args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.argv.includes('--vsync') ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit'])],
 });
 try {
   for (let run = 0; run < Number(arg('runs', 3)); run++) {

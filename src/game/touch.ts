@@ -1,4 +1,5 @@
 import type { ShipInput } from '../sim/ship-sim';
+import { texts } from '../texts';
 
 /** So viele Pixel zieht der Daumen vom Aufsetzpunkt bis zum vollen Einschlag. */
 const REACH = 48;
@@ -18,11 +19,11 @@ export function steerFrom(u: number): number {
 
 /** Was gerade zu tun ist: Spielart, Strecke oder Gleiter wählen, warten in der Aufstellung, fahren, oder es liegt eine Auswahl über dem Bild, siehe Panel. Danach richtet sich die große Taste. */
 export type Stand = 'title' | 'modes' | 'pick' | 'hangar' | 'wait' | 'run' | 'menu';
-const WORD: Record<Exclude<Stand, 'menu'>, string> = { title: 'Start', modes: 'Next', pick: 'Next', hangar: 'Race', wait: 'Start', run: 'Boost' };
+const WORD = { title: 'start', modes: 'next', pick: 'next', hangar: 'race', wait: 'start', run: 'boost' } as const satisfies Record<Exclude<Stand, 'menu'>, string>;
 
 /** Was angetippt wurde. */
-export interface Taps { boost: boolean; enter: boolean; sure: boolean; leave: boolean }
-const NOTHING: Taps = { boost: false, enter: false, sure: false, leave: false };
+export interface Taps { boost: boolean; enter: boolean; sure: boolean; leave: boolean; settings: boolean; times: boolean }
+const NOTHING: Taps = { boost: false, enter: false, sure: false, leave: false, settings: false, times: false };
 
 /**
  * Steuerung mit den Daumen. Gas gibt der Gleiter selbst. Links lenkt ein Schieber, der dort entsteht, wo der Daumen aufsetzt.
@@ -140,6 +141,8 @@ export class TouchPads {
     if (pad === 'brake') this.held = this.drifting = false;
     // Gewählt wird beim Loslassen, erst dann gibt der Browser den Ton dazu frei
     if (lifted && (pad === 'tracks' || pad === 'pause')) this.taps.leave = true;
+    if (lifted && pad === 'settings') this.taps.settings = true;
+    if (lifted && pad === 'times') this.taps.times = true;
     if (pad !== 'steer') return;
     this.steer = this.lean = 0;
     this.zone.dataset.lean = '0';
@@ -176,6 +179,8 @@ export class TouchPads {
     into.enter ||= taps.enter;
     into.sure ||= taps.sure;
     into.leave ||= taps.leave;
+    into.settings ||= taps.settings;
+    into.times ||= taps.times;
     Object.assign(taps, NOTHING);
   }
 
@@ -189,7 +194,7 @@ export class TouchPads {
   /** Beschriftet die große Taste. Schreibt nur bei Änderung ins DOM. */
   update(): void {
     const { stand } = this;
-    const word = stand === 'menu' ? this.first : WORD[stand];
+    const word = stand === 'menu' ? this.first : texts.pads[WORD[stand]];
     if (this.shown === stand + word) return;
     this.shown = stand + word;
     this.root.dataset.stand = stand;

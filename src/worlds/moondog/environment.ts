@@ -8,7 +8,7 @@ import { LightOnCraft } from '../shared/craft-light';
 import { pillars, type Post } from '../shared/pillars';
 import { gateSign, litSign } from '../shared/sign';
 import { SunMap } from '../shared/sunmap';
-import { CLEAR, NIGHT, ON_CRAFT } from './polar/air';
+import { CLEAR, DIAMONDS, NIGHT, ON_CRAFT } from './polar/air';
 import { archive } from './polar/archive';
 import { groundMaterial, groundMesh, groundTiles, snowTexture } from './polar/ground';
 import { hullMaterial } from './polar/hull';
@@ -42,6 +42,7 @@ export function createPolarNight(scene: Object3D, track: Track): Environment {
   const craft = new LightOnCraft(track, ON_CRAFT);
   return {
     enter,
+    weather: DIAMONDS,
     road: polarRoad(moon, prints),
     bake(renderer, road) { moon.bake(renderer, [built, road]); craft.lit = moon.probe(renderer, craft.spots); },
     sun: { dir: ON_CRAFT.dir, share: 0.6, lit: (s) => craft.litAt(s) },

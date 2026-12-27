@@ -9,7 +9,7 @@ const out = '.shots/score';
 mkdirSync(out, { recursive: true });
 // Sekunden einer Autopilot-Runde: jede Landmarke der Strecke mindestens einmal
 export const POINTS = [0, 4, 7.5, 10.5, 13.5, 16.5, 19.3, 23, 27, 31.5, 36, 40.5];
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = 0;
 const shoot = async (path, file, w = 1600, h = 900) => {
   const page = await browser.newPage({ viewport: { width: w, height: h } });

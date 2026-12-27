@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { inCards, inGrid, inHangar, last, next, toTracks } from './flow.mjs';
 
 const base = process.env.BASE_URL ?? 'http://localhost:5188';
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = 0;
 const check = (name, ok, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FEHL'} ${name}${more ? `  (${more})` : ''}`); };
 
@@ -20,8 +20,10 @@ async function open(options, before = () => {}, search = '?track=saltglass') {
     const { startRendering } = OfflineAudioContext.prototype;
     OfflineAudioContext.prototype.startRendering = async function () { const buffer = await startRendering.call(this); window.cooked++; return buffer; };
     const connect = AudioNode.prototype.connect;
+    const outlets = new WeakSet(); // die Regler vor dem Ausgang, an denen der Spieler die Lautstärke stellt
     AudioNode.prototype.connect = function (to, ...rest) {
-      if (to === this.context.destination && this.context instanceof AudioContext) {
+      if (to === this.context.destination) outlets.add(this);
+      if (outlets.has(to) && this.context instanceof AudioContext) {
         const ear = this.context.createAnalyser();
         connect.call(this, ear);
         window[this instanceof DynamicsCompressorNode ? 'noises' : 'ear'] = ear;
@@ -278,7 +280,7 @@ async function effects() {
   check('Klänge: Schubplatte', ...(await heard(page, 'dash')));
   // Drei Runden im Zeitraffer: immer kurz vor die Linie
   const line = () => page.evaluate(() => { const { sim } = window.vibeZero; window.played.length = 0; sim.energy = 90; sim.odometer = sim.nextLine - 60; sim.placeAt(sim.track.length - 60, 0, 200); sim.odometer = sim.nextLine - 60; });
-  await page.evaluate(() => { window.vibeZero.sim.bestLap = 1; });
+  await page.evaluate(() => { const { sim, game } = window.vibeZero; sim.bestLap = game.race.bestBefore = 1; });
   await line();
   check('Klänge: Runde', ...(await heard(page, 'lap')));
   await line();

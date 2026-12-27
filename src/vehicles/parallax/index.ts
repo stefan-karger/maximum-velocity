@@ -9,7 +9,6 @@ import shape from './shape.json';
 export const PARALLAX: Vehicle = {
   id: 'parallax',
   name: 'Parallax',
-  trait: 'Planted and tough',
   number: NUMBER,
   color: '#e01b22',
   room: 0.7,

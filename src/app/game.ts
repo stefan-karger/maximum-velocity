@@ -1,6 +1,8 @@
 import type { Hud } from '../game/hud';
 import type { InputReader, Presses } from '../game/input';
+import { Dials } from '../game/dials';
 import { Panel } from '../game/panel';
+import { Times } from '../game/times';
 import type { Mixer } from '../audio/mixer';
 import type { Stage } from '../game/stage';
 import type { TouchPads } from '../game/touch';
@@ -14,14 +16,18 @@ import type { Craft } from '../screens/race/craft';
 import { TitleScreen } from '../screens/title';
 import { reloadTextures, texturesReady } from '../vehicles/shared/hull';
 import { VEHICLES, type Vehicle } from '../vehicles';
+import { speak, texts, translate } from '../texts';
 import type { World } from '../worlds';
 import type { Config } from './config';
 import { Curtain } from './curtain';
 import type { Display } from './display';
+import { Records } from './records';
 import { Recovery } from './recovery';
 import { createReport } from './report';
 import type { Screen } from './screen';
 import { Session } from './session';
+import { DETAILS, loudness, type Settings } from './settings';
+import { saveSettings } from './storage';
 import { Tuning } from './tuning';
 import type { Venues } from './venues';
 
@@ -32,6 +38,7 @@ const HUD_RATE = 30;
 
 interface Parts {
   config: Config;
+  settings: Settings;
   vehicle: Vehicle;
   display: Display;
   venues: Venues;
@@ -67,6 +74,12 @@ export class Game {
   readonly ceremony: CeremonyScreen;
   /** Pause, Ergebnis, Zwischenstand und Siegerehrung. */
   readonly panel: Panel;
+  readonly settings: Settings;
+  /** Der Bildschirm für die Einstellungen. */
+  readonly dials: Dials;
+  /** Die Bestzeiten aller Strecken und der Bildschirm dafür. */
+  readonly records = new Records();
+  readonly times: Times;
   /** Was gerade zu sehen ist. */
   screen: Screen;
   /** Eine neue Größe leert die Leinwand. Dann zeichnet auch, wer gerade stillsteht. */
@@ -81,7 +94,7 @@ export class Game {
   /** Die Bühne hat sich verändert, im nächsten Bild wird neu gelegt. */
   private shifted = false;
 
-  constructor({ config, vehicle, display, venues, stage, reader, pads, hud, audio, craft }: Parts, root: HTMLElement) {
+  constructor({ config, settings, vehicle, display, venues, stage, reader, pads, hud, audio, craft }: Parts, root: HTMLElement) {
     this.config = config;
     this.session = new Session(config);
     this.vehicle = vehicle;
@@ -96,6 +109,10 @@ export class Game {
     this.curtain = new Curtain((on) => hud.fade(on));
     this.panel = new Panel(root, pads, () => audio.play('pick'));
     this.tuning = new Tuning({ config, display, stage, hud, draw: () => this.draw(0) });
+    this.settings = settings;
+    this.dials = new Dials(root, this.panel, this.settings, () => audio.muted, (louder) => this.adjust(louder), () => audio.play('pick'));
+    this.times = new Times(root, this.panel, this.records, () => audio.play('pick'));
+    this.heed();
     this.choose = new ChooseScreen(this);
     this.hangar = new HangarScreen(this);
     this.race = new RaceScreen(this, craft);
@@ -228,6 +245,32 @@ export class Game {
     this.hudIn = 0;
   }
 
+  /** Richtet sich nach den Einstellungen. Das Bild ändert sich erst mit tuning.resize(). */
+  private heed(): void {
+    const { audio, display, root, settings: { detail, music, sounds, voice, blur, mirror }, tuning } = this;
+    audio.balance(loudness(music), loudness(sounds), voice);
+    display.fx.blurs = blur;
+    tuning.mirror = mirror;
+    tuning.pin(DETAILS[detail]);
+    root.dataset.mirror = String(mirror);
+  }
+
+  /** In den Einstellungen hat sich etwas bewegt. Mit `louder` geht der Ton wieder an. */
+  private adjust(louder: boolean): void {
+    if (louder) {
+      this.audio.toggle();
+      this.showSound();
+    }
+    this.heed();
+    if (speak(this.settings.language)) {
+      translate(document);
+      this.arrange();
+    } else this.tuning.resize();
+    this.blank = true;
+    saveSettings(this.settings);
+    this.audio.play('pick');
+  }
+
   /** Neue Größe, gedreht oder andere Eingabe: Bühne messen, Anzeigen neu legen, Leinwand anpassen. */
   arrange(): void {
     const { stage, hud, pads, panel } = this;
@@ -249,7 +292,7 @@ export class Game {
     this.audio.toggle();
     this.showSound();
     this.refreshHud(); // was sich im Stillen geändert hat
-    this.screen.notice(this.audio.muted ? 'Sound off' : 'Sound on');
+    this.screen.notice(this.audio.muted ? texts.calls.soundOff : texts.calls.soundOn);
   }
 
   private showSound(): void {

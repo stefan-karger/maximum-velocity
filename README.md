@@ -33,6 +33,8 @@ Runs on desktop with keyboard or gamepad and on phones with touch. Nothing to in
 | Pause | Esc | Start (Menu) or Back (View) |
 | Restart | R | pause, then Restart |
 | Back, in every menu | Esc | B or Back (View), at the finish only Back |
+| Best times, on the three cards | B | X |
+| Settings, on the three cards | O | Y |
 | Sound on and off | M | |
 
 ### Phone and tablet
@@ -49,6 +51,8 @@ Runs on desktop with keyboard or gamepad and on phones with touch. Nothing to in
 | Drift | small button while steering |
 | Pause, restart, leave | pause icon |
 | Back, in every menu and on the grid | track icon |
+| Best times, on the three cards | podium icon |
+| Settings, on the three cards or in the pause | slider icon |
 | Sound on and off | speaker |
 
 On Android a short buzz confirms boost and strafe. Landscape shows more of the track, portrait keeps the whole picture above your thumbs. Rotate whenever you like, even mid-race. The game notices what you are using: touch the screen and the controls appear, press a key and they are gone. A call, another tab or another window pauses the race, and a short countdown brings you back in.
@@ -101,7 +105,13 @@ Times are for three laps.
 
 One lap, alone, from a standing start. Your best run comes back as a ghost: it drives exactly as you did, in the glider you used, and you can fly right through it. The number at the top left tells you how far ahead (green) or behind (amber) you are, the violet dot on the map shows where the ghost is. Beat it and your new run takes its place. Fall off the track and the clock keeps running, run out of energy and you start over. R is always a new attempt.
 
-Your track, your glider, your class, your cup, the best lap and the ghost of each track are saved in the browser.
+### Best times
+
+![The best times on Saltglass Barrage with the outline of the track, and the settings](docs/menus.jpg)
+
+Press B on the screen with the three cards, or tap the podium icon. Each track keeps your five best time trials with glider and date, your best race in each class and your best lap. At the finish of a time trial you see right away where the run lands on the list.
+
+Everything stays on your device: best times, ghosts, cup, settings and your last choices are saved in the browser, and nothing is sent anywhere.
 
 ### The field
 
@@ -123,6 +133,17 @@ Form and grid positions are shuffled for every race. Below your position you see
 - Yellow arrows on the road push you forward for free.
 - The jump works from about 750 km/h. Hard landings cost speed, gliding softens them.
 - The rear-view mirror shows who is about to attack.
+
+## Settings
+
+Press O on the screen with the three cards, tap the slider icon, or open them from the pause.
+
+| Setting | What it does |
+| --- | --- |
+| Language | English or German. The game starts in the language of your browser, the announcer always speaks English |
+| Graphics | Auto finds the sharpest picture that still runs smoothly. High is full sharpness, Medium half the pixels, Low a quarter: that keeps a laptop cool and quiet |
+| Motion blur, Rear mirror, Announcer | On or off |
+| Music, Sounds | A volume for each |
 
 ## Blurry or choppy?
 
@@ -203,8 +224,9 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 | `src/sim/` | Physics, racing line, drivers, collisions, race rules. No rendering, deterministic, 120 ticks per second |
 | `src/render/` | Road, camera, effects, image pipeline, quality control |
 | `src/screens/` | One file or folder per screen: start screen with the three cards, choosing a track, choosing a glider, the race, the standings, the ceremony |
-| `src/app/` | The frame around the screens: start, loop, image output, quality, fades, URL options, what is being played and what the browser remembers |
+| `src/app/` | The frame around the screens: start, loop, image output, quality, fades, URL options, settings, best times, what is being played and what the browser remembers |
 | `src/audio/` | Music with its songs, sounds with their packs, volume switch |
+| `src/texts/` | Every word on the screen, one file per language |
 | `src/game/` | Keyboard, gamepad and touch input, layout and HUD, energy warning, the field of rivals, the points of the cup, everything that comes with a built track |
 | `scripts/` | Telemetry, performance, scoring of glider, city and phone layout, browser tests, pictures for this page |
 | `tools/blender/` | Builds Parallax, Undertow and Longshot and bakes the detail textures of all gliders, only needed if you change one |
@@ -249,6 +271,12 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 **Shadows.** `src/render/shadows.ts` lays a soft shadow below every glider. Its outline is drawn once from the real mesh and blurred, then a small patch bends along the road with it, in pipes and loops too. Where a sun or a moon stands in the sky, a second one falls to the side. All rivals together are one draw call.
 
+**Weather.** `src/render/weather.ts` moves up to 2400 points through a box around the camera. The graphics chip works out every position from the time alone, so nothing is uploaded, and all of it is one draw call. Every world describes its own weather in a single line of `air.ts`. What drifts through a clear sky fades out as you speed up, only rain stays.
+
+**Languages.** `src/texts/en.ts` defines which texts there are, `de.ts` has to offer the same ones or the build fails. Words that stand in the page itself carry `data-text` or `data-label` and are swapped with the rest.
+
+**Best times.** `src/app/records.ts` keeps one list per track in the browser. If its storage is full or blocked, the list lives until you close the page.
+
 **One world at a time.** `src/game/venue.ts` bundles everything that belongs to one track: world, road, rivals, race. `src/app/venues.ts` swaps the whole bundle while the picture is faded out. While you choose, a desktop keeps every world you have looked at ready; a phone and every race hold just one.
 
 **Changing the track.** Each track draws its control points in `layout.ts` in its own folder below `src/worlds/`, with position, roll, width and curvature. There are two tools for that in `src/track/pen.ts`: one puts points on a map, the other drives and steers like a pen and can close the lap by itself. Zones (recharge strips, boost pads, gaps, open edges, clear ice, hot steel) refer to the index of a control point. `node scripts/plot-track.ts mirage` draws plan, elevation and curvature to `.shots/track.svg`, `node scripts/plot-map.ts mirage` the map in this README. What is special about each map is in `scripts/maps/`.
@@ -267,13 +295,16 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 <summary><b>Testing and measuring</b></summary>
 
 ```sh
-npm test                      # physics, tracks, city, desert, polar night, steelworks, ice and heat, light, drivers, classes, collisions, race rules, ghost, cup, input, quality control, energy warning, music, loading sounds, what you hear while driving
+npm test                      # physics, tracks, city, desert, polar night, steelworks, ice and heat, light, drivers, classes, collisions, race rules, ghost, cup, best times, settings, both languages, weather, input, quality control, energy warning, music, loading sounds, what you hear while driving
 npm run build                 # type check and production build
 node scripts/telemetry.ts     # driving data without a browser
 node scripts/e2e.mjs          # driving, energy and crashes with real key presses in Chrome; like everything below it needs npm run dev to be running
 node scripts/e2e-race.mjs     # a race from the lights to the finish
 node scripts/e2e-cup.mjs      # a whole cup: cards, four races, standings, stopping and continuing, the ceremony
 node scripts/e2e-ghost.mjs    # time trial: setting a time, chasing the ghost, beating it, falling, running dry
+node scripts/e2e-times.mjs    # best times: the list on the screen and at the finish, for keys and four phone sizes
+node scripts/e2e-settings.mjs # settings from the menus and the pause, with keys, mouse and fingers
+node scripts/e2e-language.mjs # every screen in German: nothing left in English, nothing cut off
 node scripts/e2e-sound.mjs    # music and sounds: loading, muting, the seam of the loop, every sound at the right moment
 node scripts/e2e-touch.mjs portrait   # a lap with fingers only, then every control. Also: landscape
 node scripts/e2e-title.mjs    # start screen: loading, any key, gamepad button or tap, and back

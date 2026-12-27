@@ -1,6 +1,6 @@
 import { Matrix3, Vector3 } from 'three';
 import { createFrame, createSurfacePoint, type Track, type TrackLocal } from '../../../track/track';
-import { shared } from '../../../render/shading';
+import { shared, SHUT } from '../../../render/shading';
 import { GLOW, glowPart } from './glow';
 import type { Holograms } from './kit';
 import type { Solid } from './solids';
@@ -158,4 +158,4 @@ export class CraftLight {
 /** Farbiger Schimmer: Anteil, der von der Gegenseite abgezogen wird, Verstärkung, davon oben, Sättigung und Obergrenze. */
 const SHINE = { common: 0.8, gain: 5.5, top: 0.16, chroma: 1.8, peak: 0.24 } as const;
 /** Helligkeit unter geschlossener Decke und die Offenheit, bei der es dunkel wird und wieder voll hell ist. */
-const SHADE = { floor: 0.29, shut: 0.28, clear: 0.78 } as const;
+const SHADE = { floor: SHUT, shut: 0.28, clear: 0.78 } as const;

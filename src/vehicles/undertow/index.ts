@@ -9,7 +9,6 @@ import shape from './shape.json';
 export const UNDERTOW: Vehicle = {
   id: 'undertow',
   name: 'Undertow',
-  trait: 'Quick to turn',
   number: NUMBER,
   color: '#7a3cff',
   room: 0.2,

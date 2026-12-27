@@ -27,7 +27,6 @@ const LAUNCH = 1.05;
 const OPEN = 0.65;
 /** Hinter den Karten steht das Bild still und unscharf. So oft wird es trotzdem erneuert, in Sekunden: Der Browser könnte es verloren haben. */
 const REFRESH = 1;
-const STILL = new Vector3();
 
 const smooth = (x: number): number => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
 
@@ -155,7 +154,7 @@ export class TitleScreen implements Screen {
     this.age += dt;
     this.since += dt;
     if (this.dealt) {
-      this.pick(pressed);
+      this.pick(dt, pressed);
       return;
     }
     // Wer eben erst zurückging und noch einmal drückt, meint nicht los
@@ -197,13 +196,24 @@ export class TitleScreen implements Screen {
     if (this.loading) void this.game.race.craft.prepare(vehicle!, () => this.game.screen === this).catch(() => false).then(() => { this.loading = false; });
   }
 
-  private pick(pressed: Presses): void {
+  private pick(dt: number, pressed: Presses): void {
     const { game, cards } = this;
+    const over = [game.dials, game.times].find((o) => o.on);
+    if (over) {
+      if (!over.update(dt, pressed)) return;
+      game.audio.play('pick');
+      cards.layout(game.stage.device); // vielleicht in einer anderen Sprache
+      game.pads.stand = 'modes';
+      game.pads.update();
+      return;
+    }
     if (this.device !== game.stage.device) cards.layout(this.device = game.stage.device);
     const verdict = cards.update(pressed);
     if (!verdict) return;
     game.audio.play('pick');
-    if (verdict === 'moved') return;
+    if (verdict === 'settings') game.dials.open();
+    if (verdict === 'times') game.times.open(game.venue.world);
+    if (verdict === 'settings' || verdict === 'times' || verdict === 'moved') return;
     this.dealt = false;
     this.age = OPEN;
     if (verdict === 'go') this.go();
@@ -246,7 +256,7 @@ export class TitleScreen implements Screen {
 
   draw(dt: number): void {
     const { game, input, look, drive, since } = this;
-    const { audio, display: { chase, fx, sparks, streaks }, race: { craft }, venue } = game;
+    const { audio, display: { chase, fx, sparks, air }, race: { craft }, venue } = game;
     const time = this.dealt ? this.frozen : game.time;
     const waiting = Number.isNaN(since);
     if (this.dealt && (this.stillFor -= dt) > 0 && dt > 0) return;
@@ -263,7 +273,8 @@ export class TitleScreen implements Screen {
     this.blend(chase.camera, 1 - pulled);
 
     this.sign?.update(this.age, time, this.calm.matches);
-    streaks.update(chase.camera.position, STILL, 0, 0);
+    if (waiting) air.rest(chase.camera, venue.environment.weather, dt);
+    else air.update(chase.camera, craft.target.vel, craft.target.speed, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, waiting ? -1 : since);
     look.blur = 0.16 * pulled;

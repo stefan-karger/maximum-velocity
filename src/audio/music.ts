@@ -31,6 +31,9 @@ export class Music {
   private playing: Playing | null = null;
   private loading = false;
   private retryAt = 0;
+  /** Lautstärke, die der Spieler eingestellt hat, und ihr Regler, sobald es einen Ausgang gibt. */
+  private level = 1;
+  private out: GainNode | null = null;
 
   /** Entpackt belegt jede Minute Musik 23 MB. Mit `lean` sind es nie zwei Stücke zugleich: Erst verklingt das alte, dann beginnt das neue. */
   constructor(speaker: Speaker, lean = false) {
@@ -56,10 +59,17 @@ export class Music {
     this.speaker.settle();
   }
 
+  /** 0 bis 1. Wer keine Musik will, muss sie auch nicht laden. */
+  set volume(level: number) {
+    this.level = level;
+    this.out?.gain.setTargetAtTime(level, this.out.context.currentTime, 0.03);
+    if (this.wanted) this.speaker.settle();
+  }
+
   /** Läuft, was laufen soll? Wenn nicht, wird es geholt. */
   private follow(context: AudioContext): void {
     const { song } = this;
-    if (!this.wanted || !song || this.loading || this.playing?.song === song || performance.now() < this.retryAt) return;
+    if (!this.wanted || !this.level || !song || this.loading || this.playing?.song === song || performance.now() < this.retryAt) return;
     void this.change(context, song);
   }
 
@@ -94,7 +104,12 @@ export class Music {
     const exit = context.createGain();
     if (alone) volume.gain.value = song.volume;
     else fade(volume.gain, 0, song.volume, context.currentTime);
-    source.connect(volume).connect(under).connect(exit).connect(context.destination);
+    if (!this.out) {
+      this.out = context.createGain();
+      this.out.gain.value = this.level;
+      this.out.connect(context.destination);
+    }
+    source.connect(volume).connect(under).connect(exit).connect(this.out);
     source.start();
     this.playing = { song, source, under, exit };
   }

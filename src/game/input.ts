@@ -9,7 +9,7 @@ const KEYS: Record<string, string> = {
   KeyD: 'right', ArrowRight: 'right',
   KeyQ: 'leanLeft', KeyE: 'leanRight',
   ShiftLeft: 'drift', ShiftRight: 'drift',
-  Space: 'boost', KeyR: 'reset', Escape: 'leave', Enter: 'enter', NumpadEnter: 'enter',
+  Space: 'boost', KeyR: 'reset', KeyO: 'settings', KeyB: 'times', Escape: 'leave', Enter: 'enter', NumpadEnter: 'enter',
 };
 /** In den Auswahlen geht es auch mit diesen Tasten los. Wo es ein Oben und Unten gibt, gehört W dorthin, dort gilt `sure`. */
 const ALSO_ENTER = ['throttle', 'boost', 'enter'];
@@ -22,16 +22,18 @@ const SILENT = /^(Escape|KeyM|Tab|F\d+|Shift|Control|Alt|Meta|CapsLock|NumLock|S
 
 const DEADZONE = 0.12;
 /** Tasten am Gamepad, die beim Drücken zählen, als Bits ihrer Nummern. */
-const PAD = { a: 1 << 0, b: 1 << 1, x: 1 << 2, back: 1 << 8, start: 1 << 9, up: 1 << 12, down: 1 << 13, left: 1 << 14, right: 1 << 15 } as const;
+const PAD = { a: 1 << 0, b: 1 << 1, x: 1 << 2, y: 1 << 3, back: 1 << 8, start: 1 << 9, up: 1 << 12, down: 1 << 13, left: 1 << 14, right: 1 << 15 } as const;
 
-const NOTHING: Presses & { boost: boolean } = { any: false, step: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, boost: false };
+const NOTHING: Presses & { boost: boolean } = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false, times: false, boost: false };
 
-/** Was in diesem Bild neu gedrückt wurde. Jeder Druck zählt genau einmal, auch wenn die Taste liegen bleibt. */
+/** Was in diesem Bild neu gedrückt wurde. Jeder Druck zählt genau einmal, auch wenn die Taste liegen bleibt. Nur `hold` nennt, was gerade unten ist. */
 export interface Presses {
   /** Irgendetwas, für den Startbildschirm. */
   any: boolean;
   /** Nach links oder rechts. */
   step: -1 | 0 | 1;
+  /** Wohin gerade gedrückt gehalten wird. */
+  hold: -1 | 0 | 1;
   /** Nach oben (-1) oder unten (1). */
   rise: -1 | 0 | 1;
   /** Wohin ins Bild getippt oder geklickt wurde: links, rechts oder mit der Maus in die Mitte. Wischen zählt wie Blättern. */
@@ -48,6 +50,10 @@ export interface Presses {
   pause: boolean;
   /** Neustart, nur an der Tastatur. Sonst geht es über die Pause. */
   reset: boolean;
+  /** Zu den Einstellungen und zurück. Am Gamepad ist es Y, das in der Fahrt driftet. */
+  settings: boolean;
+  /** Zu den Bestzeiten und zurück. Am Gamepad ist es X, das in der Fahrt den Boost zündet. */
+  times: boolean;
 }
 
 /** Tastatur, Gamepad (Standardbelegung) und Touch: einmal je Bild poll(), wer fährt, holt sich danach mit drive() die Steuerung. */
@@ -92,6 +98,8 @@ export class InputReader {
       this.held.add(e.code);
       if (action === 'boost') this.next.boost = true;
       if (action === 'reset') this.next.reset = true;
+      if (action === 'settings') this.next.settings = true;
+      if (action === 'times') this.next.times = true;
       if (ALSO_ENTER.includes(action)) this.next.enter = true;
       if (SURE.includes(action)) this.next.sure = true;
       if (action === 'throttle') this.next.rise = -1;
@@ -115,6 +123,7 @@ export class InputReader {
     if (this.gamepad) this.watch(this.gamepad);
     const pressed = this.next;
     this.pads.collect(pressed);
+    pressed.hold = (Number(this.is('right')) - Number(this.is('left'))) as -1 | 0 | 1 || (this.gamepad ? this.padStep : 0);
     this.boost = pressed.boost;
     this.next = Object.assign(this.last, NOTHING);
     this.last = pressed;
@@ -131,7 +140,8 @@ export class InputReader {
     if (fresh) next.any = true;
     if (fresh & (PAD.a | PAD.start)) next.enter = next.sure = true;
     if (fresh & PAD.b) next.back = true;
-    if (fresh & PAD.x) next.boost = true;
+    if (fresh & PAD.x) next.boost = next.times = true;
+    if (fresh & PAD.y) next.settings = true;
     if (fresh & PAD.back) next.leave = true;
     if (fresh & PAD.start) next.pause = true;
     const way = axes[0] ?? 0;

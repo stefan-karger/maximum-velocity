@@ -3,7 +3,7 @@
 import { chromium } from 'playwright-core';
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:5188';
 const [skip = '13', level = '4'] = process.argv.slice(2);
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await page.goto(`${base}/?auto=calm&freeze&skip=${skip}&level=${level}`, { waitUntil: 'load' });

@@ -6,7 +6,7 @@ const base = process.env.BASE_URL ?? 'http://127.0.0.1:5188';
 // TRACK=mirage prüft auf der zweiten Strecke. Mit Angabe fällt die Auswahl weg, die prüft e2e-choose.mjs
 const track = `&track=${process.env.TRACK ?? 'saltglass'}`;
 const shots = process.env.SHOTS;
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FEHL'} ${name} ${detail}`); };
 const errors = [];
@@ -125,7 +125,7 @@ async function player() {
 
   // Pause mitten in der Fahrt, mit Esc und wenn das Fenster den Blick verliert
   await page.keyboard.press('Escape'); await page.waitForTimeout(150); const held = await read(page); await page.waitForTimeout(400); const later = await read(page);
-  check('Esc hält alles an', held.still && held.offers === 'Resume,Restart,Leave race' && later.clock === held.clock && later.v === held.v, held.offers);
+  check('Esc hält alles an', held.still && held.offers === 'Resume,Restart,Settings,Leave race' && later.clock === held.clock && later.v === held.v, held.offers);
   await page.keyboard.press('Enter'); await page.waitForTimeout(500); const counting = await read(page); const resumed = await until(page, (x) => !x.still, 3000); await page.waitForTimeout(200); const rolling = await read(page);
   check('vor dem Weiterfahren zählt es herunter', counting.hud.panel === 'count' && counting.clock === held.clock && resumed.ok && resumed.after > 500 && rolling.clock > held.clock, `${resumed.after} ms`);
   await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.waitForTimeout(150); const away = await read(page);

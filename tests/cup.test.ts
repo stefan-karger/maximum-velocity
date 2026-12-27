@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadCup, loadTrophies, saveCup, saveTrophy } from '../src/app/storage';
+import { loadCup, loadPoints, loadTrophies, saveCup, saveTrophy } from '../src/app/storage';
 import { CUP, POINTS, readCup, standings, YOU, type CupRun } from '../src/game/cup';
 import { DRIVERS } from '../src/game/drivers';
 
@@ -76,10 +76,11 @@ describe('Angefangener Cup', () => {
     expect(readCup('{')).toBeNull();
   });
 
-  it('merkt sich je Klasse nur den besten Platz', () => {
+  it('merkt sich je Klasse den besten Platz und die meisten Punkte, auch wenn beide aus verschiedenen Cups sind', () => {
     vi.stubGlobal('localStorage', memory);
-    saveTrophy('easy', 3); saveTrophy('easy', 1); saveTrophy('easy', 2); saveTrophy('hard', 7);
+    saveTrophy('easy', 3, 88); saveTrophy('easy', 1, 84); saveTrophy('easy', 2, 80); saveTrophy('hard', 7, 41);
     expect(loadTrophies()).toEqual({ easy: 1, hard: 7 });
+    expect(loadPoints()).toEqual({ easy: 88, hard: 41 });
     kept.set('vibe-zero.trophies.v1', '{"easy":"gold","hard":0,"medium":2}');
     expect(loadTrophies()).toEqual({ medium: 2 });
   });

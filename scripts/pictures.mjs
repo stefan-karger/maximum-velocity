@@ -1,5 +1,5 @@
-// Erzeugt die Bilder fürs README: Titelbild, vier Augenblicke eines Rennens, die Karten, den Zwischenstand und die Siegerehrung des Cups, das Zeitfahren gegen den Geist, die Auswahl der Strecke und des Gleiters, je vier Stellen aller Strecken, Handys, alle Gleiter im Studio, die Pläne aller Strecken.
-// node scripts/pictures.mjs [titel] [rennen] [cup] [zeitfahren] [auswahl] [umsteigen] [strecke] [polar] [wueste] [stahlwerk] [handy] [gleiter] [plan]   ohne Angabe alle. Braucht laufendes npm run dev, Chrome und ImageMagick (magick)
+// Erzeugt die Bilder fürs README: Titelbild, vier Augenblicke eines Rennens, die Karten, den Zwischenstand und die Siegerehrung des Cups, Bestzeiten und Einstellungen, das Zeitfahren gegen den Geist, die Auswahl der Strecke und des Gleiters, je vier Stellen aller Strecken, Handys, alle Gleiter im Studio, die Pläne aller Strecken.
+// node scripts/pictures.mjs [titel] [rennen] [cup] [menue] [zeitfahren] [auswahl] [umsteigen] [strecke] [polar] [wueste] [stahlwerk] [handy] [gleiter] [plan]   ohne Angabe alle. Braucht laufendes npm run dev, Chrome und ImageMagick (magick)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -28,6 +28,8 @@ const TRIAL = { at: 12.6, late: 0.045, aside: 0.45 };
 const CUP = [[0, 3, 2, 10, -1, 1, 5, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18], [-1, 0, 1, 3, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18]];
 /** So endet er: noch zwei Siege. */
 const END = [[-1, 3, 0, 1, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18], [-1, 3, 0, 1, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18]];
+/** Bestzeiten eines geübten Fahrers: Sekunden, Gleiter, vor wie vielen Tagen. */
+const TIMES = { trial: [[43.862, 'longshot', 0], [44.107, 'limelight', 1], [44.391, 'limelight', 1], [44.95, 'undertow', 3], [46.218, 'parallax', 6]], race: { easy: [131.442, 'limelight', 6], medium: [123.705, 'longshot', 2], hard: [116.93, 'longshot', 0] }, lap: 38.417 };
 const PHONES = { hoch: { at: 28, width: 390, height: 844, show: 352 }, quer: { at: 18.4, width: 844, height: 390, show: 1120 } };
 const GLIDERS = ['limelight', 'parallax', 'undertow', 'longshot'];
 /** Winkel um den Gleiter (0 = von vorn), Neigung, Abstand. */
@@ -36,7 +38,7 @@ const dir = '.shots/bilder';
 mkdirSync(dir, { recursive: true });
 const magick = (...args) => execFileSync('magick', args);
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => { throw e; });
@@ -78,6 +80,28 @@ try {
     await shot('ehrung', 5200);
     await own.close();
     magick('montage', ...files, '-tile', '3x', '-geometry', '800x450+3+3', '-background', '#0a1020', '-quality', '84', 'docs/cup.jpg');
+  }
+  if (want('menue')) {
+    const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    const on = await own.newPage();
+    await on.addInitScript(({ trial, race, lap }) => {
+      const entry = ([time, glider, ago]) => ({ time, glider, on: Date.now() - ago * 86400000 });
+      localStorage.setItem('vibe-zero.times.saltglass-barrage.v1', JSON.stringify({ trial: trial.map(entry), race: Object.fromEntries(Object.entries(race).map(([level, e]) => [level, entry(e)])) }));
+      localStorage.setItem('vibe-zero.best.saltglass-barrage.v1', String(lap));
+    }, TIMES);
+    await on.goto(new URL('?level=0', base).href, { waitUntil: 'load', timeout: 60000 });
+    await toCards(on);
+    const files = [];
+    for (const [key, name] of [['KeyB', 'zeiten'], ['KeyO', 'einstellungen']]) {
+      await on.keyboard.press(key);
+      await on.waitForTimeout(1200);
+      files.push(`${dir}/menue-${name}.png`);
+      await on.screenshot({ path: files.at(-1) });
+      await on.keyboard.press(key);
+      await on.waitForTimeout(400);
+    }
+    await own.close();
+    four(files, 'docs/menus.jpg');
   }
   if (want('zeitfahren')) {
     const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });

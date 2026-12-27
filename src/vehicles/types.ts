@@ -7,8 +7,6 @@ export interface Vehicle {
   /** Kurzname für Adresse und Speicher. */
   id: string;
   name: string;
-  /** Ein Satzfetzen für die Auswahl. */
-  trait: string;
   /** Startnummer des Spielers, auch in der Ergebnisliste. */
   number: string;
   /** Farbe des Spielers auf der Karte und in der Ergebnisliste. */

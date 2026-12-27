@@ -2,7 +2,7 @@ import { Group, Mesh, Vector3, type Object3D } from 'three';
 import type { Track } from '../../track/track';
 import type { Environment } from '../../render/contracts';
 import { setAir } from '../../render/shading';
-import { AFTERNOON, DAY, ON_CRAFT } from './desert/air';
+import { AFTERNOON, DAY, ON_CRAFT, SAND } from './desert/air';
 import { Dunes } from './desert/dunes';
 import { depthMaterial, facadeMaterial } from './desert/facade';
 import { sandMaterial, sandMesh, sandTiles } from './desert/ground';
@@ -41,6 +41,7 @@ export function createDesert(scene: Object3D, track: Track): Environment {
   const craft = new LightOnCraft(track, ON_CRAFT);
   return {
     enter,
+    weather: SAND,
     road: desertRoad(sun),
     bake(renderer, road) { sun.bake(renderer, [built, road]); craft.lit = sun.probe(renderer, craft.spots); },
     sun: { dir: ON_CRAFT.dir, share: 0.66, lit: (s) => craft.litAt(s) },

@@ -3,16 +3,18 @@ import type { Game } from '../../app/game';
 import type { Screen } from '../../app/screen';
 import { loadRocket, saveBest, saveRocket } from '../../app/storage';
 import { EnergyAlarm } from '../../game/alarm';
+import type { Entry } from '../../app/records';
 import { CUP, YOU } from '../../game/cup';
-import { LEVELS, type Choice } from '../../game/drivers';
+import { DRIVERS, type Choice } from '../../game/drivers';
 import type { HudState } from '../../game/hud';
 import type { Presses } from '../../game/input';
 import type { Option } from '../../game/panel';
-import { formatTime } from '../../game/words';
+import { fixed, formatTime } from '../../game/words';
 import type { FrameLook } from '../../render/pipeline';
 import { Driver } from '../../sim/driver';
 import { LAPS, type Race } from '../../sim/race';
 import { FIXED_DT, NEUTRAL_INPUT, type ShipInput } from '../../sim/ship-sim';
+import { texts } from '../../texts';
 import type { Craft } from './craft';
 import { Ears } from './ears';
 import { feel } from './feel';
@@ -38,8 +40,6 @@ const NEWS = { after: 2.2, until: 10, stays: 2.4 } as const;
 const LOCK = 0.9;
 /** Das angehaltene Bild wird so oft erneuert, in Sekunden: Der Browser könnte es verloren haben. */
 const REFRESH = 1;
-/** Steht an der Ampel, bis der Raketenstart einmal gelungen ist. */
-const TIP = 'Boost right on green for a rocket start';
 /** Funken zwischen zwei Gegnern sieht man nur bis hier, in Metern. */
 const SIGHT = 400;
 
@@ -79,6 +79,8 @@ export class RaceScreen implements Screen {
   private halting = false;
   /** Schnellste Runde seit dem letzten Start. */
   private fastest = 0;
+  /** Im Ziel des Zeitfahrens: die Bestzeiten und an welcher Stelle die neue steht. */
+  private listed: { list: readonly Entry[]; placed: number; record: boolean } = { list: [], placed: -1, record: false };
   /** Bestzeit vor der letzten Zieldurchfahrt, für den Abstand in der Meldung. */
   private bestBefore = 0;
   private messageLeft = 0;
@@ -104,13 +106,13 @@ export class RaceScreen implements Screen {
     this.panel = {
       kmh: 0, energy: 0, maxEnergy: 100, boosting: false, draft: false, boostReady: true, recharging: false, lap: 1,
       lapTime: 0, lastLap: 0, bestLap: 0, wrongWay: false, message: '', detail: '', record: false, showHelp: false, x: 0, z: 0,
-      alarm: 0, pulse: 0, race: null, trial: null, me: game.venue.me, fastest: 0, event: '', tip: '', level: this.choice, cup: false,
+      alarm: 0, pulse: 0, race: null, trial: null, me: game.venue.me, fastest: 0, broken: false, event: '', tip: '', level: this.choice, cup: false,
     };
     this.flight = new Flight(game.root);
     // Am Touchscreen startet der Finger beim Aufsetzen, der Ton öffnet erst beim Loslassen. Die erste Lampe kommt dann nach
     this.pause = new Pause(game);
     // Anruf, anderes Fenster, anderer Tab: Niemand soll zurückkommen und gestürzt sein
-    const away = (): void => { if (game.screen === this && this.held) this.hold(); };
+    const away = (): void => { if (game.screen === this && this.held && !game.dials.on) this.hold(); };
     window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     audio.opened = () => { if (this.lamps === 1 && game.time - this.litAt < LATE) this.callLamp(); };
@@ -169,6 +171,7 @@ export class RaceScreen implements Screen {
     this.game.gather();
     this.settle();
     this.restart();
+    this.game.tuning.again();
     if (!this.alone) this.flight.begin();
     this.game.refreshHud();
   }
@@ -202,7 +205,7 @@ export class RaceScreen implements Screen {
     this.panel.maxEnergy = venue.sim.params.maxEnergy;
     this.bestBefore = venue.sim.bestLap;
     this.ghost.visit(venue.world.id, venue.track);
-    this.notInMirror = [this.craft.object, display.streaks.object, display.sparks.object, display.ribbons.object, venue.wreck.blast.object];
+    this.notInMirror = [this.craft.object, display.air.object, display.sparks.object, display.ribbons.object, venue.wreck.blast.object];
     // Auch in der Auswahl fahren sie, dort ist davon nichts zu hören
     venue.field.onBang = (other) => { if (this.game.screen === this) this.ears.bang(other); };
   }
@@ -268,7 +271,7 @@ export class RaceScreen implements Screen {
     const news = world.news?.[stage - 1];
     if (!news || this.told >= stage || this.messageLeft > 0 || this.finished || this.lostFor > 0 || since < NEWS.after || since > NEWS.until) return;
     if (track.length - sim.local.s < 1.25 * sim.speed * NEWS.stays) return; // auch wenn er noch boostet
-    this.say(news[0], NEWS.stays, news[1]);
+    this.say(texts.calls[news[0]], NEWS.stays, texts.calls[news[1]]);
     this.told = stage;
   }
 
@@ -349,14 +352,15 @@ export class RaceScreen implements Screen {
     this.halting = this.lostFor > 0;
     if (this.halting) return;
     this.stillFor = 0;
-    this.pause.open(this.event, this.leaving, race.clock > -1);
+    this.pause.open(() => this.event, () => this.leaving, race.clock > -1);
   }
 
   /** Was im Ziel zur Wahl steht. Im Cup zählt das Ergebnis erst, wenn es weitergeht. */
   private get offers(): readonly Option[] {
     const { mode, raced } = this.game.session;
-    if (mode === 'cup') return [{ id: 'on', text: raced === CUP.tracks.length - 1 ? 'Final result' : 'Standings', short: 'Next' }, { id: 'again', text: 'Race again' }];
-    return [{ id: 'again', text: this.trial ? 'Try again' : 'Race again', short: 'Again' }, { id: 'glider', text: 'Change glider' }, { id: 'tracks', text: 'Tracks' }];
+    const { result } = texts;
+    if (mode === 'cup') return [{ id: 'on', text: raced === CUP.tracks.length - 1 ? result.final : result.standings, short: result.next }, { id: 'again', text: result.raceAgain }];
+    return [{ id: 'again', text: this.trial ? result.tryAgain : result.raceAgain, short: result.again }, { id: 'glider', text: result.glider }, { id: 'tracks', text: result.tracks }];
   }
 
   /** Im Ziel: Ergebnis ansehen und wählen, wie es weitergeht. */
@@ -436,12 +440,12 @@ export class RaceScreen implements Screen {
     this.input.boost = false;
     if (launch === 'early') {
       audio.play('hit', 0.5, 0, 0.6);
-      this.say('Too early', 1.2);
+      this.say(texts.calls.early, 1.2);
     } else if (race.phase === 'green') this.soar();
   }
 
   private soar(): void {
-    this.say('Rocket start', 1.4);
+    this.say(texts.calls.rocket, 1.4);
     if (!this.rocketeer && !this.game.venue.pilot) saveRocket();
     this.rocketeer = true;
   }
@@ -458,8 +462,8 @@ export class RaceScreen implements Screen {
     audio.perform('voice', 'start');
     const { launch } = this.game.venue.me;
     if (launch === 'rocket') this.soar();
-    else if (launch !== 'early') this.say('Go', 0.9);
-    else if (this.messageLeft < 0.9) this.say('Too early', 0.9);
+    else if (launch !== 'early') this.say(texts.calls.go, 0.9);
+    else if (this.messageLeft < 0.9) this.say(texts.calls.early, 0.9);
   }
 
   private callLamp(): void {
@@ -476,35 +480,49 @@ export class RaceScreen implements Screen {
     audio.perform('voice', 'low', 0.35);
   }
 
-  /** `cruising`: Er war schon im Ziel und rollt aus. */
-  private lapDone(time: number, cruising: boolean): void {
-    const { audio, venue: { sim, race, pilot, world } } = this.game;
+  /** `cruising`: Er war schon im Ziel, seitdem lenkt der Autopilot. Dessen Runden zählen nicht. */
+  private lapDone(driven: number, cruising: boolean): void {
+    const { audio, venue: { sim, race, pilot, world, me: { finish } } } = this.game;
     const { bestBefore } = this;
-    const best = time <= sim.bestLap;
-    if (!cruising) this.fastest = this.fastest ? Math.min(this.fastest, time) : time;
-    const gap = bestBefore > 0 ? `\u2003${time < bestBefore ? '\u2212' : '+'}${Math.abs(time - bestBefore).toFixed(3)}` : '';
     const last = this.racing && sim.lap === race.laps;
     const over = this.racing && sim.lap > race.laps;
-    if (!cruising) audio.play(over ? 'finish' : best || last ? 'best' : 'lap');
-    if (last && !cruising) audio.perform('voice', 'final', 0.45);
-    if (over && !cruising) this.cheer();
+    // Wer genau auf der Linie zerschellt, ist nicht angekommen
+    if (cruising || (over && !finish)) {
+      sim.bestLap = bestBefore;
+      return;
+    }
+    // Im Zeitfahren ist die Runde die ganze Fahrt, ihre Uhr läuft ab Grün und nicht erst ab der ersten Bewegung
+    const time = over && this.trial ? finish : driven;
+    const best = !bestBefore || time <= bestBefore;
+    sim.bestLap = best ? time : bestBefore;
+    this.fastest = this.fastest ? Math.min(this.fastest, time) : time;
+    const gap = bestBefore > 0 ? `\u2003${time < bestBefore ? '\u2212' : '+'}${fixed(Math.abs(time - bestBefore), 3)}` : '';
+    audio.play(over ? 'finish' : best || last ? 'best' : 'lap');
+    if (last) audio.perform('voice', 'final', 0.45);
+    if (over) this.cheer();
     if (over) this.say('', 0); // im Ziel spricht das Ergebnis
-    else this.say(best ? 'Best lap' : last ? 'Final lap' : `Lap ${sim.lap - 1}`, 2.5, formatTime(time) + gap, best);
+    else this.say(best ? texts.calls.best : last ? texts.calls.final : texts.calls.lap(sim.lap - 1), 2.5, formatTime(time) + gap, best);
     this.bestBefore = sim.bestLap;
     if (!pilot && best) saveBest(world.bestKey, time);
   }
 
   /** Im Ziel: Die Menge jubelt oder das Horn der Station grüßt, je weiter vorn, desto lauter, und der Ansager nennt den Platz. Allein zählt nur die Zeit. */
   private cheer(): void {
-    const { audio, panel, vehicle, venue: { pilot, sim, world, me: { finish, place } } } = this.game;
+    const { audio, config, panel, records, vehicle, venue: { pilot, sim, world, me: { finish, place } } } = this.game;
     if (!pilot) panel.show('result', '', this.offers, LOCK);
     audio.quiet('voice'); // was er noch sagen wollte, zählt nicht mehr
     if (this.trial) {
-      const record = this.ghost.finish(sim, finish, vehicle.id);
+      // Erst die Liste, sie beginnt sonst mit dem neuen Geist
+      const placed = records.trial(world, finish, vehicle.id);
+      // Fehlt der alte Geist, ist der neue noch kein Rekord: Es zählt auch die Liste
+      const record = this.ghost.finish(sim, finish, vehicle.id) && placed === 0;
+      this.listed = { list: records.of(world).trial, placed, record };
       if (record) audio.play('best');
       audio.play(`crowd-${world.id}`, record ? 1 : 0.4);
       return;
     }
+    // Ein kleineres Feld aus der Adresse zählt nicht
+    this.panel.broken = !pilot && this.choice !== 'solo' && config.rivals === DRIVERS.length && records.race(world, this.choice, finish, vehicle.id);
     audio.play(`crowd-${world.id}`, place === 1 ? 1 : place <= 3 ? 0.8 : place <= CALLED ? 0.55 : 0.3);
     if (place <= CALLED) audio.perform('voice', `place-${place}`, 1.3);
   }
@@ -514,8 +532,8 @@ export class RaceScreen implements Screen {
     audio.quiet('voice');
     this.warnAt = Math.max(this.warnAt, time + SHOCK);
     const fall = reason === 'fall';
-    if (this.messageLeft > 0 && world.news?.some(([text]) => text === this.panel.message)) this.told--; // das hat er nicht zu Ende gelesen
-    if (!this.finished) this.say(fall ? 'Off the track' : this.alone ? 'Out of energy' : 'Eliminated', fall ? 1.6 : 2, this.alone || fall ? '' : 'Out of energy');
+    if (this.messageLeft > 0 && world.news?.some(([call]) => texts.calls[call] === this.panel.message)) this.told--; // das hat er nicht zu Ende gelesen
+    if (!this.finished) this.say(fall ? texts.calls.fall : this.alone ? texts.calls.empty : texts.calls.eliminated, fall ? 1.6 : 2, this.alone || fall ? '' : texts.calls.empty);
     this.lostFor = 1e-6;
     this.doom = reason;
     this.craft.crash(wreck);
@@ -546,8 +564,8 @@ export class RaceScreen implements Screen {
       dt = 0;
     }
     const { game, craft, look, racing, alone } = this;
-    const { venue, time, config, display: { renderer, scene, chase, fx, rear, streaks, sparks, ribbons } } = game;
-    const { sim, race, field, wreck } = venue;
+    const { venue, time, config, display: { renderer, scene, chase, fx, rear, air, sparks, ribbons } } = game;
+    const { sim, race, field } = venue;
     const { target } = craft;
     const alpha = this.rest / FIXED_DT;
     craft.update(venue, this.input, this.alarm, config.brake, alpha, dt, time);
@@ -558,9 +576,7 @@ export class RaceScreen implements Screen {
 
     chase.update(target, dt, time);
     if (this.flight.on) this.flight.move(chase, target, venue.track, sim.local.s, race.order[0]!.sim.local.s);
-    // Im Windschatten zieht die Luft sichtbar dichter vorbei
-    const draft = wreck.blast.active ? 0 : sim.draft;
-    streaks.update(chase.camera.position, target.vel, target.speed + draft * 0.35, Math.max(craft.glow, draft * 0.7));
+    air.update(chase.camera, target.vel, target.speed, venue.environment.weather, dt);
     venue.draw(chase.camera, dt, time, racing ? race.lamps : 0, !racing ? 99 : race.phase === 'green' ? race.clock : -1);
     if (!alone) field.place(race, alpha, dt, race.phase === 'lights' ? 0.55 + 0.45 * Math.sin(time * 9) ** 2 : 0.2);
     if (!alone) {
@@ -597,15 +613,15 @@ export class RaceScreen implements Screen {
   /** Was hier gefahren wird, für die Aufstellung. */
   private get event(): string {
     const { session } = this.game;
-    if (this.choice === 'solo') return 'Time trial';
-    const { name } = LEVELS[this.choice];
-    return session.mode === 'cup' ? `${CUP.name}, race ${session.raced + 1} of ${CUP.tracks.length}` : `Race, ${name}`;
+    if (this.choice === 'solo') return texts.grid.trial;
+    return session.mode === 'cup' ? texts.grid.cup(CUP.name, session.raced + 1, CUP.tracks.length) : texts.grid.race(texts.levels[this.choice]);
   }
 
   /** Wie das Aufgeben in der Pause heißt. */
   private get leaving(): string {
     const { mode, raced } = this.game.session;
-    return mode === 'cup' ? (raced ? 'Save and leave' : 'Leave cup') : 'Leave race';
+    const { save, cup, race } = texts.pause;
+    return mode === 'cup' ? (raced ? save : cup) : race;
   }
 
   /** Gibt Anzeige und Ton den neuesten Stand. */
@@ -629,7 +645,7 @@ export class RaceScreen implements Screen {
     panel.lapTime = sim.lapTime;
     // Aus dem Stand zählt nur gegen aus dem Stand: Im Zeitfahren ist die Bestzeit die des Geists, nicht die schnellste Runde
     const { finish } = venue.me;
-    panel.trial = this.trial ? { target: ghost.target, gap: finish ? finish - ghost.target : ghost.gap(sim, race.clock), at: ghost.at } : null;
+    panel.trial = this.trial ? { target: ghost.target, gap: finish ? finish - ghost.target : ghost.gap(sim, race.clock), at: ghost.at, ...this.listed } : null;
     panel.lastLap = this.trial ? 0 : sim.lastLap;
     panel.bestLap = this.trial ? ghost.best?.time ?? 0 : sim.bestLap;
     panel.wrongWay = this.wrongWayFor > 0.8;
@@ -637,7 +653,7 @@ export class RaceScreen implements Screen {
     panel.race = racing ? race : null;
     panel.fastest = this.fastest;
     panel.event = !pilot && waiting ? this.event : '';
-    panel.tip = this.flight.on ? world.layout.name : !pilot && !this.rocketeer && !this.alone && race.phase === 'lights' && this.messageLeft <= 0 ? TIP : '';
+    panel.tip = this.flight.on ? world.layout.name : !pilot && !this.rocketeer && !this.alone && race.phase === 'lights' && this.messageLeft <= 0 ? texts.grid.tip : '';
     panel.level = this.choice;
     panel.cup = this.game.session.mode === 'cup';
     hud.update(panel);

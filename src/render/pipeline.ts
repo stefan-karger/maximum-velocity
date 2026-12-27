@@ -83,6 +83,8 @@ export class Pipeline {
   bloom = 0.85;
   /** Dunkle Bildecken als Grund für die Anzeige, 0 bis 1. Ansichtsseiten ohne Anzeige lassen sie aus. */
   corners = 0;
+  /** Bewegungsunschärfe am Bildrand. */
+  blurs = true;
   /** Nachschärfen, 0 = aus. */
   sharp = 0;
   private readonly renderer: WebGLRenderer;
@@ -250,7 +252,7 @@ export class Pipeline {
     const u = this.final.uniforms;
     u.tBloom!.value = down[0]!.texture;
     u.uBloom!.value = this.bloom;
-    u.uBlur!.value = look.blur;
+    u.uBlur!.value = this.blurs ? look.blur : 0;
     u.uFlash!.value = look.flash;
     u.uRush!.value = look.rush;
     u.uCorners!.value = this.corners;

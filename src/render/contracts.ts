@@ -3,6 +3,7 @@ import type { TrackLocal } from '../track/track';
 import type { Sun } from './shadows';
 import type { RoadLook } from './track-mesh';
 import type { RacePhase } from '../sim/race';
+import type { Weather } from './weather';
 
 /** Alles, was das Gleitermodell pro Bild über den Zustand der Simulation wissen muss. */
 export interface ShipVisualState {
@@ -63,6 +64,8 @@ export interface Finale {
 export interface Environment {
   /** Setzt, was sich alle Materialien teilen: Luft und Schein. Nach dem Bau und nach jedem Wechsel der Strecke oder des Bildschirms: Danach steht alles sofort so, wie es soll. */
   enter(): void;
+  /** Was in der Luft liegt. */
+  readonly weather: Weather;
   /** Aussehen der Fahrbahn. */
   road: RoadLook;
   /** Nimmt einmal auf, was sich nie ändert, sobald alles steht: vor dem ersten Bild und wenn die Grafikkarte alles vergessen hat. */

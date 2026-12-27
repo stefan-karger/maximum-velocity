@@ -73,7 +73,6 @@ export const garage = (count: number): Vehicle[] => Array.from({ length: count }
 
 /** Schwierigkeit: verschiebt das ganze Feld, unabhängig davon, wo der Spieler fährt. */
 export interface Level {
-  name: string;
   /** Tempo ohne Boost als Anteil der Spitze: beim Schnellsten, und so viel weniger beim Langsamsten. */
   top: number;
   spread: number;
@@ -88,9 +87,9 @@ export interface Level {
 }
 
 export const LEVELS = {
-  easy: { name: 'Easy', top: 0.885, spread: 0.05, rest: 20, restSpread: 14, slips: 1.6, ram: 0.35, rocket: 0.1 },
-  medium: { name: 'Medium', top: 0.955, spread: 0.05, rest: 8, restSpread: 9, slips: 1, ram: 0.8, rocket: 0.3 },
-  hard: { name: 'Hard', top: 1, spread: 0.04, rest: 0, restSpread: 6, slips: 0.6, ram: 1, rocket: 0.65 },
+  easy: { top: 0.885, spread: 0.05, rest: 20, restSpread: 14, slips: 1.6, ram: 0.35, rocket: 0.1 },
+  medium: { top: 0.955, spread: 0.05, rest: 8, restSpread: 9, slips: 1, ram: 0.8, rocket: 0.3 },
+  hard: { top: 1, spread: 0.04, rest: 0, restSpread: 6, slips: 0.6, ram: 1, rocket: 0.65 },
 } as const satisfies Record<string, Level>;
 
 export type LevelName = keyof typeof LEVELS;

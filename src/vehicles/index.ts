@@ -13,9 +13,12 @@ export const VEHICLES: readonly [Vehicle, ...Vehicle[]] = [LIMELIGHT, PARALLAX, 
 const share = (from: number, to: number, x: number): number => Math.max(0, Math.min(1, (x - from) / (to - from)));
 
 /** Was die Auswahl über einen Gleiter verrät, jeweils 0 bis 1. Kommt aus den Fahrwerten, damit es immer stimmt. */
-export const ratings = (h: ShipParams): readonly (readonly [string, number])[] => [
-  ['Top speed', share(271, 283, h.maxSpeed)],
-  ['Thrust', share(62, 96, h.thrust)],
-  ['Agility', share(0.82, 1.2, h.turnHigh * (0.75 + 0.25 * h.steerRise / 12))],
-  ['Shield', share(0.38, 0.12, h.wallDamage)],
+export const ratings = (h: ShipParams): readonly (readonly ['speed' | 'thrust' | 'agility' | 'shield', number])[] => [
+  ['speed', share(271, 283, h.maxSpeed)],
+  ['thrust', share(62, 96, h.thrust)],
+  ['agility', share(0.82, 1.2, h.turnHigh * (0.75 + 0.25 * h.steerRise / 12))],
+  ['shield', share(0.38, 0.12, h.wallDamage)],
 ];
+
+/** Name zum Kurznamen, leer, wenn es ihn nicht mehr gibt. */
+export const gliderOf = (id: string): string => VEHICLES.find((v) => v.id === id)?.name ?? '';

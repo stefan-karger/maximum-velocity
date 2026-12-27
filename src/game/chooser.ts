@@ -1,3 +1,4 @@
+import { texts } from '../texts';
 import { ratings, type Vehicle } from '../vehicles';
 import { trackOf, type World } from '../worlds';
 import { Outline } from './minimap';
@@ -14,7 +15,6 @@ const PLACE = {
 
 /** Tasten für die Auswahl. Am Touchscreen tippt man auf die Pfeile und auf die große Taste. */
 const KEYS = { keys: ['A D', 'Enter'], pad: ['Stick', 'A'] } as const;
-const SAY = { track: ['Track', 'Next'], glider: ['Glider', 'Race'] } as const;
 
 /** Balken eines Gleiters: Schritte je Balken, ihre Breite und Höhe, Abstand der Zeilen, alles in rem. */
 const RATES = { steps: 10, step: 1.45, gap: 0.3, height: 0.95, slant: 0.45, row: { wide: 2.7, flat: 2.7, tall: 2.9 } } as const;
@@ -63,9 +63,7 @@ export class Chooser {
     const world = 'layout' in it ? it : null;
     if (world) this.outline = new Outline(trackOf(world));
     for (const [svg, on] of [[this.plan, world], [this.rates, !world]] as const) svg.toggleAttribute('hidden', !on);
-    this.title.ariaLabel = world ? 'Track' : 'Glider';
     this.title.querySelector('.name')!.textContent = 'layout' in it ? it.layout.name : it.name;
-    this.title.querySelector('.where')!.textContent = 'layout' in it ? it.place : it.trait;
     this.label();
     this.draw();
   }
@@ -89,14 +87,19 @@ export class Chooser {
     this.draw();
   }
 
-  /** Die Tasten unten in der Mitte. */
+  /** Die Zeile unter dem Namen und die Tasten unten in der Mitte. */
   private label(): void {
-    const { visor, keys, shown } = this;
+    const { visor, keys, shown, title } = this;
     const { device } = visor.stage;
+    const { pick, traits } = texts;
     const row = keys.querySelector('g')!;
     row.textContent = '';
-    if (device === 'touch' || !shown) return;
-    const say = SAY['layout' in shown ? 'track' : 'glider'];
+    if (!shown) return;
+    const track = 'layout' in shown;
+    title.ariaLabel = track ? pick.track : pick.glider;
+    title.querySelector('.where')!.textContent = track ? shown.place : traits[shown.id] ?? '';
+    if (device === 'touch') return;
+    const say = track ? [pick.track, pick.next] : [pick.glider, pick.race];
     KEYS[device].forEach((key, i) => cap(row, visor, key, say[i]!, (i - 0.5) * 11 * visor.rem, visor.y(true, 7.6)));
   }
 
@@ -127,7 +130,7 @@ export class Chooser {
       return `${trace([visor.bend(a, low), visor.bend(a + slant * rem, high), visor.bend(b + slant * rem, high), visor.bend(b, low)])}Z`;
     };
     const paths = { bed: '', empty: '', full: '' };
-    const texts = list.map(([name, share], j) => {
+    const words = list.map(([name, share], j) => {
       const y = visor.y(true, map.bottom + (list.length - 1 - j) * RATES.row[layout]);
       const lit = Math.max(1, Math.round(share * steps));
       paths.bed += cell(0, steps, y, 0.32);
@@ -136,10 +139,10 @@ export class Chooser {
       const [x, base] = visor.bend(x0 - 1.1 * rem, y - 0.02 * rem);
       text.setAttribute('x', x.toFixed(1));
       text.setAttribute('y', base.toFixed(1));
-      text.textContent = name;
+      text.textContent = texts.pick[name];
       return text;
     });
     for (const [name, d] of Object.entries(paths)) rates.querySelector(`.${name}`)!.setAttribute('d', d);
-    rates.querySelector('g')!.replaceChildren(...texts);
+    rates.querySelector('g')!.replaceChildren(...words);
   }
 }

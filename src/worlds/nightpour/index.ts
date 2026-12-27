@@ -15,6 +15,6 @@ export const NIGHTPOUR: World = {
   gate: { high: 27.4, out: 6.4, wide: 35.4, tall: 3.8 },
   songs: [NEON_VELOCITY],
   sound: SOUND,
-  news: [['Furnace online', 'Inside lane burns energy'], ['Furnace at full heat', 'Inner half burns energy']],
+  news: [['furnace', 'furnaceNote'], ['heat', 'heatNote']],
   build: createFoundry,
 };

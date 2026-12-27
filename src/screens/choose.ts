@@ -7,7 +7,6 @@ import { PLAIN } from '../render/pipeline';
 import { FIXED_DT } from '../sim/ship-sim';
 import { WORLDS, type World } from '../worlds';
 
-const STILL = new Vector3();
 
 /** Auswahl der Strecke: Blick von außen, die Gegner fahren über die ganze Strecke verteilt. */
 export class ChooseScreen implements Screen {
@@ -97,11 +96,14 @@ export class ChooseScreen implements Screen {
 
   /** Die Kamera schwebt fast auf der Stelle, das hält das Bild lebendig. */
   draw(dt: number): void {
-    const { audio, display: { chase, fx, sparks, streaks }, pads, time, venue } = this.game;
+    const { audio, display: { chase, fx, sparks, air }, pads, time, venue } = this.game;
     const { field, race, world: { view: { from, at, fov } } } = venue;
     this.eye.set(from[0] + 14 * Math.sin(time * 0.21), from[1] + 4 * Math.sin(time * 0.17), from[2] + 14 * Math.cos(time * 0.13));
     chase.watch(this.eye, this.spot.set(...at), fov);
-    streaks.update(chase.camera.position, STILL, 0, 0);
+    // Was nur dicht über der Bahn weht, hat so hoch oben nichts zu suchen
+    const { weather } = venue.environment;
+    if (weather.layer && weather.layer.tall < 10) air.object.visible = false;
+    else air.rest(chase.camera, weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, 99);
     field.place(race, this.rest / FIXED_DT, dt, 1);

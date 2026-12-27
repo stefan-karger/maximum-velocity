@@ -3,7 +3,8 @@ import { readConfig } from './app/config';
 import { expose } from './app/debug';
 import { Display } from './app/display';
 import { Game } from './app/game';
-import { loadGlider, loadTrack } from './app/storage';
+import { readSettings, USUAL } from './app/settings';
+import { loadGlider, loadSettings, loadTrack } from './app/storage';
 import { Venues } from './app/venues';
 import { Hud } from './game/hud';
 import { InputReader } from './game/input';
@@ -11,10 +12,14 @@ import { Mixer } from './audio/mixer';
 import { Stage } from './game/stage';
 import { TouchPads } from './game/touch';
 import { Craft } from './screens/race/craft';
+import { native, speak, translate } from './texts';
 import { VEHICLES, type Vehicle } from './vehicles';
 import { WORLDS } from './worlds';
 
 const config = readConfig(location.search, import.meta.env.DEV);
+// Messfahrten hängen nie davon ab, was jemand eingestellt hat
+const settings = config.auto === 'none' ? readSettings(loadSettings(), native(navigator.languages)) : { ...USUAL };
+if (speak(settings.language)) translate(document);
 const root = document.querySelector<HTMLElement>('#game')!;
 const box = document.querySelector<HTMLElement>('#stage')!;
 const pads = new TouchPads(root);
@@ -37,6 +42,6 @@ const venues = new Venues(display, vehicle, config, config.world ?? last ?? WORL
 const hud = new Hud(root, stage, venues.current.track, vehicle);
 const audio = new Mixer(stage.phone);
 
-const game = new Game({ config, vehicle, display, venues, stage, reader, pads, hud, audio, craft }, root);
+const game = new Game({ config, settings, vehicle, display, venues, stage, reader, pads, hud, audio, craft }, root);
 await game.start();
 if (import.meta.env.DEV) expose(game);

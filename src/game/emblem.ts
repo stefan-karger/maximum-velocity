@@ -1,3 +1,4 @@
+import { texts } from '../texts';
 import { CUP } from './cup';
 
 type Point = readonly [number, number];
@@ -66,4 +67,4 @@ export function emblem({ raced = CUP.tracks.length, next = -1, place, text = '',
 }
 
 /** Kleine Medaille in Schriftgröße: dieselbe Null als volle Fläche mit dem Platz darin. Leer ab Platz 4. */
-export const medal = (place: number): string => (METALS[place - 1] ? `<svg class="medal" viewBox="-112 -110 224 220" role="img" aria-label="Best result: ${place}"><path d="${trace(lane(0))}Z" fill="${METALS[place - 1]}"/><text y="52" text-anchor="middle" font-size="150">${place}</text></svg>` : '');
+export const medal = (place: number): string => (METALS[place - 1] ? `<svg class="medal" viewBox="-112 -110 224 220" role="img" aria-label="${texts.modes.medal(place)}"><path d="${trace(lane(0))}Z" fill="${METALS[place - 1]}"/><text y="52" text-anchor="middle" font-size="150">${place}</text></svg>` : '');

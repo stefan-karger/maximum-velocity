@@ -2,6 +2,7 @@ import { DoubleSide, ShaderMaterial } from 'three';
 import { FOG_FRAGMENT, FOG_VERTEX, shared } from '../../render/shading';
 import { CYAN, linear, roadTexture, type Paint, type RoadLook } from '../../render/track-mesh';
 import type { Track } from '../../track/track';
+import { blown, wispTexture } from '../shared/blown';
 import { shell } from '../shared/shell';
 import { SUNMAP_FRAGMENT, type SunMap } from '../shared/sunmap';
 import { MOONSHINE, SNOW, v3, type Prints } from './polar/ground';
@@ -28,7 +29,7 @@ function roadMaterial(map: SunMap, { snow, beams, glow }: Prints, track: Track, 
   const along = ice.map(({ s0, s1 }) => `min(vRoad.x - ${at(s0)}, ${at(s1)} - vRoad.x)`).reduce((a, b) => `max(${a}, ${b})`);
   return new ShaderMaterial({
     name: 'fahrbahn', side: DoubleSide,
-    uniforms: { uAir: shared.uAir, uTime: shared.uTime, uMap: { value: roadTexture(FROST) }, uSnow: { value: snow }, uRays: { value: beams }, uGlow: glow, ...map.uniforms },
+    uniforms: { uAir: shared.uAir, uTime: shared.uTime, uMap: { value: roadTexture(FROST) }, uSnow: { value: snow }, uWisp: { value: wispTexture() }, uRays: { value: beams }, uGlow: glow, ...map.uniforms },
     vertexShader: /* glsl */ `
       ${FOG_VERTEX} ${map.vertex}
       attribute vec4 aCol;
@@ -40,7 +41,7 @@ function roadMaterial(map: SunMap, { snow, beams, glow }: Prints, track: Track, 
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      ${FOG_FRAGMENT} ${MOONSHINE} ${SUNMAP_FRAGMENT} ${AURORA}
+      ${FOG_FRAGMENT} ${MOONSHINE} ${SUNMAP_FRAGMENT} ${AURORA} ${blown(track.length)}
       uniform sampler2D uMap; uniform sampler2D uSnow; uniform mat4 uSunView;
       varying vec2 vUv; varying vec4 vCol; varying vec3 vN; varying vec3 vView; varying vec3 vSky; varying highp vec2 vRoad;
       void main() {
@@ -70,6 +71,8 @@ function roadMaterial(map: SunMap, { snow, beams, glow }: Prints, track: Track, 
             vec3 sheet = mix(mix(vec3(0.034, 0.120, 0.200), vec3(0.155, 0.300, 0.400), smoothstep(0.30, 0.70, wide.a * 0.45 + fine.a * 0.55)), vec3(0.62, 0.77, 0.85), crack);
             base = mix(mix(base, sheet, bare), vec3(0.78, 0.85, 0.92), dust); clear = bare * (1.0 - 0.8 * max(crack, dust)); bare = max(bare, dust); tilt = (grain.rg - 0.5) * 0.04 * clear;
           }
+          // Schneefegen: Der Wind treibt losen Schnee in Schlieren über Asphalt und Eis
+          float blow = blown(vec2(vRoad.y * ${at(half)}, vRoad.x), uTime, length(vView)) * smoothstep(0.55, 0.9, n.y) * 0.28 * (1.0 - 0.6 * clear) * (1.0 - drift); base = mix(base, ${v3(SNOW)}, blow); clear *= 1.0 - 0.8 * blow;
           // Schein der Glasbanden und ihrer Lichtleisten auf dem Asphalt wie auf der ersten Strecke. Auf Schnee fast nichts, dort brennte er aus, auf Eis schwächer
           vec2 q = vec2(vUv.x, 1.0 - vUv.x); q *= q; vec2 far = 1.0 / (1.0 + 60.0 * q); vec2 close = 1.0 / (1.0 + 420.0 * q);
           vec3 spill = (vec3(0.03, 0.42, 0.48) * (far.x + far.y) * 0.42 + vec3(0.90, 0.32, 0.025) * (close.x + close.y) * (0.55 + 0.45 * cos((vUv.y * 4.0 - 0.35) * 6.2832))) * (1.0 - 0.85 * drift) * (1.0 - 0.6 * clear);

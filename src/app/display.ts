@@ -1,9 +1,10 @@
 import { NoToneMapping, Scene, WebGLRenderer } from 'three';
 import { ChaseCamera } from '../render/chase-camera';
-import { Sparks, SpeedStreaks } from '../render/effects';
+import { Sparks } from '../render/effects';
 import { chooseHdr, Pipeline } from '../render/pipeline';
 import { Ribbons } from '../render/ribbons';
 import { RearView, type MirrorShape } from '../render/rear-view';
+import { Air } from '../render/weather';
 import { DRIVERS } from '../game/drivers';
 import { PAINTS } from '../game/minimap';
 import type { Stage } from '../game/stage';
@@ -14,7 +15,8 @@ export class Display {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
   readonly chase = new ChaseCamera();
-  readonly streaks = new SpeedStreaks();
+  /** Regen, Sand, Glut oder Eis, je nach Strecke. */
+  readonly air = new Air();
   readonly sparks = new Sparks();
   /** In den Farben der Punkte auf der Karte. */
   readonly ribbons = new Ribbons(DRIVERS.map((_, i) => PAINTS[i % PAINTS.length]!));
@@ -29,7 +31,7 @@ export class Display {
     renderer.autoClear = false;
     // Die Prüfung wartet auf jeden Shader einzeln
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
-    this.scene.add(this.streaks.object, this.sparks.object, this.ribbons.object);
+    this.scene.add(this.air.object, this.sparks.object, this.ribbons.object);
     chooseHdr(renderer, hdr);
     this.fx = new Pipeline(renderer, this.scene, this.chase.camera);
     this.fx.corners = 1;
@@ -40,7 +42,7 @@ export class Display {
   resize({ width, height, layout }: Stage, ratio: number, sharp: number, mirror: MirrorShape | null): void {
     this.fx.sharp = sharp;
     this.fx.resize(width, height, ratio);
-    this.streaks.resize(width * ratio, height * ratio);
+    this.air.resize(width * ratio, height * ratio);
     this.sparks.resize(height * ratio);
     this.ribbons.resize(height * ratio);
     this.rear.place(mirror, ratio);

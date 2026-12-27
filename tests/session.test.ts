@@ -119,13 +119,15 @@ describe('Abstand im Zwischenstand', () => {
 });
 
 describe('Pause', () => {
-  const none: Presses = { any: false, step: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false };
+  const none: Presses = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false, times: false };
   /** Wählt immer, was `pick` nennt. */
   const make = () => {
     const seen: string[] = [];
     const game = {
       pick: null as string | null,
-      audio: { held: false, hold(on: boolean) { game.audio.held = on; }, play() {} },
+      audio: { held: false, hold(on: boolean) { game.audio.held = on; }, play() {}, hush() {}, idle() {} },
+      dials: { on: false, open() { game.dials.on = true; }, update: () => { game.dials.on = false; return true; } },
+      tuning: { asked: 0, again() { game.tuning.asked++; } },
       pads: { stand: 'menu', update() {} },
       panel: { show: (kind: string, html = '', options: readonly Option[] = []) => { seen.push(kind === 'count' ? html : [kind, ...options.map((o) => o.id)].join(' ')); }, hide: () => { seen.push('zu'); }, update: () => game.pick },
     };
@@ -134,15 +136,15 @@ describe('Pause', () => {
 
   it('zählt herunter, bevor es weitergeht, und Esc hält dabei wieder an', () => {
     const { seen, game, pause } = make();
-    pause.open('Race, Medium', 'Leave race', true);
-    expect([pause.on, game.audio.held, seen]).toEqual([true, true, ['pause resume restart leave']]);
+    pause.open(() => 'Race, Medium', () => 'Leave race', true);
+    expect([pause.on, game.audio.held, seen]).toEqual([true, true, ['pause resume restart settings leave']]);
     game.pick = 'resume';
     expect(pause.update(0.1, none)).toBeNull();
     expect([game.audio.held, game.pads.stand]).toEqual([false, 'run']);
     pause.update(0.5, none);
     expect(seen.slice(1)).toEqual(['<b>3</b>', '<b>2</b>']);
     pause.update(0.1, { ...none, leave: true });
-    expect([seen.at(-1), game.audio.held]).toEqual(['pause resume restart leave', true]);
+    expect([seen.at(-1), game.audio.held]).toEqual(['pause resume restart settings leave', true]);
     pause.update(0.1, none);
     for (let i = 0; i < 4; i++) pause.update(0.4, none);
     expect([pause.on, seen.at(-1)]).toEqual([false, 'zu']);
@@ -151,7 +153,7 @@ describe('Pause', () => {
   it('vor Grün geht es ohne Zählen weiter, Neustart sofort, beim Verlassen bleibt es still, bis die Blende zu ist', () => {
     for (const [pick, rolling, answer] of [['resume', false, null], ['restart', true, 'restart'], ['leave', true, 'leave']] as const) {
       const { game, pause } = make();
-      pause.open('', '', rolling);
+      pause.open(String, String, rolling);
       game.pick = pick;
       expect(pause.update(0.1, none)).toBe(answer);
       const stays = answer === 'leave';
@@ -160,7 +162,18 @@ describe('Pause', () => {
       expect([pause.on, game.audio.held]).toEqual([false, false]);
     }
     const { pause } = make();
-    pause.open('', '', true);
+    pause.open(String, String, true);
     expect(pause.update(0.1, { ...none, reset: true })).toBe('restart');
+  });
+
+  it('in den Einstellungen ist der Ton an, danach steht wieder die Pause da, und die Bildqualität wird geprüft', () => {
+    const { seen, game, pause } = make();
+    pause.open(String, String, true);
+    game.pick = 'settings';
+    expect(pause.update(0.1, none)).toBeNull();
+    expect([pause.on, game.dials.on, game.audio.held]).toEqual([true, true, false]);
+    game.pick = null;
+    expect(pause.update(0.1, { ...none, reset: true })).toBeNull();
+    expect([pause.on, game.dials.on, game.audio.held, game.tuning.asked, seen.length]).toEqual([true, false, true, 1, 2]);
   });
 });

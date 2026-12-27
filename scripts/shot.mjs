@@ -9,7 +9,7 @@ const base = process.env.BASE_URL ?? 'http://localhost:5188';
 mkdirSync(dirname(out), { recursive: true });
 const browser = await chromium.launch({
   channel: 'chrome',
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+  args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
 });
 try {
   const page = await browser.newPage({ viewport: { width: Number(w), height: Number(h) } });

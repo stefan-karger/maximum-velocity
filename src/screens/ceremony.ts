@@ -9,6 +9,7 @@ import type { Option } from '../game/panel';
 import { honorPage, standingsPage } from '../game/table';
 import { PLAIN } from '../render/pipeline';
 import { NEUTRAL_INPUT, type ShipInput } from '../sim/ship-sim';
+import { texts } from '../texts';
 
 /** Ein Platz unter dem Bogen: Meter vor oder hinter der Marke, auf die die Kamera zielt, Spur (-1 bis 1, von der Kamera aus ist +1 links) und wann er losfährt, in Sekunden. */
 interface Spot { ahead: number; lane: number; from: number }
@@ -34,10 +35,9 @@ const VIEW: Record<'wide' | 'flat' | 'tall', View> = {
 };
 /** Die Tabelle liegt über dem stehenden Bild. So oft wird es trotzdem erneuert, in Sekunden. */
 const REFRESH = 1;
-const STILL = new Vector3();
 const UP = new Vector3(0, 1, 0);
 
-const OFFERS: readonly Option[] = [{ id: 'done', text: 'Done' }, { id: 'again', text: 'New cup' }, { id: 'all', text: 'All standings' }];
+const offers = ({ done, fresh, all } = texts.cup): readonly Option[] => [{ id: 'done', text: done }, { id: 'again', text: fresh }, { id: 'all', text: all }];
 
 /** Siegerehrung nach dem letzten Rennen: Die ersten drei gleiten unter den Lichtbogen, er leuchtet im Metall des Spielers. */
 export class CeremonyScreen implements Screen {
@@ -113,7 +113,7 @@ export class CeremonyScreen implements Screen {
     if (choice === 'all') {
       this.listing = true;
       this.stillFor = REFRESH;
-      panel.show('table', standingsPage(this.game.session), [{ id: 'back', text: 'Back' }]);
+      panel.show('table', standingsPage(this.game.session), [{ id: 'back', text: texts.cup.back }]);
     } else if (choice === 'back') {
       this.listing = false;
       this.write(0);
@@ -132,7 +132,7 @@ export class CeremonyScreen implements Screen {
 
   private write(lock: number): void {
     const { panel, root, session } = this.game;
-    panel.show('honor', honorPage(session), OFFERS, lock);
+    panel.show('honor', honorPage(session), offers(), lock);
     const plates = root.querySelectorAll<HTMLElement>('#panel .tag');
     this.cast.forEach((c, i) => { c.plate = plates[i] ?? null; });
   }
@@ -158,7 +158,7 @@ export class CeremonyScreen implements Screen {
       dt = 0;
     }
     const { game, input, drive } = this;
-    const { audio, display: { chase, fx, sparks, streaks }, pads, race: { craft }, session: { mine: { place } }, time, venue } = game;
+    const { audio, display: { chase, fx, sparks, air }, pads, race: { craft }, session: { mine: { place } }, time, venue } = game;
     const { environment: { finale }, field, sim, track } = venue;
     if (!finale) return;
     const base = finale.at + STAND;
@@ -186,7 +186,7 @@ export class CeremonyScreen implements Screen {
     const sway = this.calm.matches ? 0 : time;
     this.at(base + away, 0.5 * Math.sin(sway * 0.21), up + 0.12 * Math.sin(sway * 0.17), this.eye);
     chase.watch(this.eye, this.at(base - back, 0, high, this.spot), fov);
-    streaks.update(chase.camera.position, STILL, 0, 0);
+    air.rest(chase.camera, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, -1);
     field.show(chase.camera, time);
