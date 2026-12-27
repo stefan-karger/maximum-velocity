@@ -201,6 +201,7 @@ export class TitleScreen implements Screen {
     if (game.dials.on) {
       if (!game.dials.update(dt, pressed)) return;
       game.audio.play('pick');
+      cards.layout(game.stage.device); // vielleicht in einer anderen Sprache
       game.pads.stand = 'modes';
       game.pads.update();
       return;

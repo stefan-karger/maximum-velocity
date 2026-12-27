@@ -1,4 +1,5 @@
 import type { ShipInput } from '../sim/ship-sim';
+import { texts } from '../texts';
 
 /** So viele Pixel zieht der Daumen vom Aufsetzpunkt bis zum vollen Einschlag. */
 const REACH = 48;
@@ -18,7 +19,7 @@ export function steerFrom(u: number): number {
 
 /** Was gerade zu tun ist: Spielart, Strecke oder Gleiter wählen, warten in der Aufstellung, fahren, oder es liegt eine Auswahl über dem Bild, siehe Panel. Danach richtet sich die große Taste. */
 export type Stand = 'title' | 'modes' | 'pick' | 'hangar' | 'wait' | 'run' | 'menu';
-const WORD: Record<Exclude<Stand, 'menu'>, string> = { title: 'Start', modes: 'Next', pick: 'Next', hangar: 'Race', wait: 'Start', run: 'Boost' };
+const WORD = { title: 'start', modes: 'next', pick: 'next', hangar: 'race', wait: 'start', run: 'boost' } as const satisfies Record<Exclude<Stand, 'menu'>, string>;
 
 /** Was angetippt wurde. */
 export interface Taps { boost: boolean; enter: boolean; sure: boolean; leave: boolean; settings: boolean }
@@ -191,7 +192,7 @@ export class TouchPads {
   /** Beschriftet die große Taste. Schreibt nur bei Änderung ins DOM. */
   update(): void {
     const { stand } = this;
-    const word = stand === 'menu' ? this.first : WORD[stand];
+    const word = stand === 'menu' ? this.first : texts.pads[WORD[stand]];
     if (this.shown === stand + word) return;
     this.shown = stand + word;
     this.root.dataset.stand = stand;

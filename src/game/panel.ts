@@ -38,12 +38,12 @@ export class Panel {
     this.hide();
   }
 
-  /** `lock`: So viele Sekunden lang zählt noch nichts. Wer eben noch gefahren ist, hat die Finger auf den Tasten. */
-  show(kind: PanelKind, html = '', options: readonly Option[] = [], lock = 0): void {
+  /** `lock`: So viele Sekunden lang zählt noch nichts. Wer eben noch gefahren ist, hat die Finger auf den Tasten. `at`: das Wort, das zuerst an der Reihe ist. */
+  show(kind: PanelKind, html = '', options: readonly Option[] = [], lock = 0, at = 0): void {
     this.root.dataset.panel = kind;
     this.body.innerHTML = html;
     this.options = options;
-    this.at = 0;
+    this.at = this.row.parentElement === this.box ? at : 0; // die große Taste nimmt immer das erste
     this.tapped = -1;
     this.lock = lock;
     this.row.innerHTML = options.map(({ text }) => `<button tabindex="-1"><span>${text}</span></button>`).join('');
@@ -81,7 +81,7 @@ export class Panel {
     const home = touch ? this.root.querySelector('#pads')! : this.box;
     if (this.row.parentElement !== home) home.append(this.row);
     if (!touch) return;
-    this.at = 0; // die große Taste nimmt immer das erste
+    this.at = 0;
     this.mark();
   }
 

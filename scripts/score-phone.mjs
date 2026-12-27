@@ -26,7 +26,7 @@ const STATES = {
   'Ziel im Cup': { flags: {}, text: { resultDetail: '30 points\u2003Time 2:08.888\u2003Best lap 0:40.888' }, panel: ['', 'Next', 'Race again'] },
 };
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 750 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const page = await context.newPage();
 const errors = [];

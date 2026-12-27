@@ -2,6 +2,7 @@ import type { Object3D } from 'three';
 import type { Song } from '../audio/songs';
 import type { Pack } from '../audio/stock';
 import type { Environment } from '../render/contracts';
+import type { TextOf } from '../texts';
 import type { TrackLayout } from '../track/layout';
 import type { Track } from '../track/track';
 
@@ -26,7 +27,7 @@ export interface World {
   songs: readonly [Song, ...Song[]];
   /** Wie es hier klingt: `air-<id>` immer, `stray-<id>` ab und zu, `crowd-<id>` im Ziel, `stands-<id>` bei den Zuschauern, `hazard-<id>` auf Eis und in der Hitze, `wake-<id>`, wenn sich die Strecke im Rennen ändert. */
   sound: Pack;
-  /** Was im Display steht, wenn sich die Strecke in der zweiten und in der dritten Runde des Führenden ändert: Meldung und Zeile darunter. */
-  news?: readonly (readonly [string, string])[];
+  /** Was im Display steht, wenn sich die Strecke in der zweiten und in der dritten Runde des Führenden ändert: Meldung und Zeile darunter, als Namen in texts.calls. */
+  news?: readonly (readonly [TextOf<'calls'>, TextOf<'calls'>])[];
   build(scene: Object3D, track: Track): Environment;
 }

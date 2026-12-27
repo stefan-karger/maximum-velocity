@@ -4,15 +4,16 @@ import type { Screen } from '../../app/screen';
 import { loadRocket, saveBest, saveRocket } from '../../app/storage';
 import { EnergyAlarm } from '../../game/alarm';
 import { CUP, YOU } from '../../game/cup';
-import { LEVELS, type Choice } from '../../game/drivers';
+import type { Choice } from '../../game/drivers';
 import type { HudState } from '../../game/hud';
 import type { Presses } from '../../game/input';
 import type { Option } from '../../game/panel';
-import { formatTime } from '../../game/words';
+import { fixed, formatTime } from '../../game/words';
 import type { FrameLook } from '../../render/pipeline';
 import { Driver } from '../../sim/driver';
 import { LAPS, type Race } from '../../sim/race';
 import { FIXED_DT, NEUTRAL_INPUT, type ShipInput } from '../../sim/ship-sim';
+import { texts } from '../../texts';
 import type { Craft } from './craft';
 import { Ears } from './ears';
 import { feel } from './feel';
@@ -38,8 +39,6 @@ const NEWS = { after: 2.2, until: 10, stays: 2.4 } as const;
 const LOCK = 0.9;
 /** Das angehaltene Bild wird so oft erneuert, in Sekunden: Der Browser könnte es verloren haben. */
 const REFRESH = 1;
-/** Steht an der Ampel, bis der Raketenstart einmal gelungen ist. */
-const TIP = 'Boost right on green for a rocket start';
 /** Funken zwischen zwei Gegnern sieht man nur bis hier, in Metern. */
 const SIGHT = 400;
 
@@ -269,7 +268,7 @@ export class RaceScreen implements Screen {
     const news = world.news?.[stage - 1];
     if (!news || this.told >= stage || this.messageLeft > 0 || this.finished || this.lostFor > 0 || since < NEWS.after || since > NEWS.until) return;
     if (track.length - sim.local.s < 1.25 * sim.speed * NEWS.stays) return; // auch wenn er noch boostet
-    this.say(news[0], NEWS.stays, news[1]);
+    this.say(texts.calls[news[0]], NEWS.stays, texts.calls[news[1]]);
     this.told = stage;
   }
 
@@ -350,14 +349,15 @@ export class RaceScreen implements Screen {
     this.halting = this.lostFor > 0;
     if (this.halting) return;
     this.stillFor = 0;
-    this.pause.open(this.event, this.leaving, race.clock > -1);
+    this.pause.open(() => this.event, () => this.leaving, race.clock > -1);
   }
 
   /** Was im Ziel zur Wahl steht. Im Cup zählt das Ergebnis erst, wenn es weitergeht. */
   private get offers(): readonly Option[] {
     const { mode, raced } = this.game.session;
-    if (mode === 'cup') return [{ id: 'on', text: raced === CUP.tracks.length - 1 ? 'Final result' : 'Standings', short: 'Next' }, { id: 'again', text: 'Race again' }];
-    return [{ id: 'again', text: this.trial ? 'Try again' : 'Race again', short: 'Again' }, { id: 'glider', text: 'Change glider' }, { id: 'tracks', text: 'Tracks' }];
+    const { result } = texts;
+    if (mode === 'cup') return [{ id: 'on', text: raced === CUP.tracks.length - 1 ? result.final : result.standings, short: result.next }, { id: 'again', text: result.raceAgain }];
+    return [{ id: 'again', text: this.trial ? result.tryAgain : result.raceAgain, short: result.again }, { id: 'glider', text: result.glider }, { id: 'tracks', text: result.tracks }];
   }
 
   /** Im Ziel: Ergebnis ansehen und wählen, wie es weitergeht. */
@@ -437,12 +437,12 @@ export class RaceScreen implements Screen {
     this.input.boost = false;
     if (launch === 'early') {
       audio.play('hit', 0.5, 0, 0.6);
-      this.say('Too early', 1.2);
+      this.say(texts.calls.early, 1.2);
     } else if (race.phase === 'green') this.soar();
   }
 
   private soar(): void {
-    this.say('Rocket start', 1.4);
+    this.say(texts.calls.rocket, 1.4);
     if (!this.rocketeer && !this.game.venue.pilot) saveRocket();
     this.rocketeer = true;
   }
@@ -459,8 +459,8 @@ export class RaceScreen implements Screen {
     audio.perform('voice', 'start');
     const { launch } = this.game.venue.me;
     if (launch === 'rocket') this.soar();
-    else if (launch !== 'early') this.say('Go', 0.9);
-    else if (this.messageLeft < 0.9) this.say('Too early', 0.9);
+    else if (launch !== 'early') this.say(texts.calls.go, 0.9);
+    else if (this.messageLeft < 0.9) this.say(texts.calls.early, 0.9);
   }
 
   private callLamp(): void {
@@ -483,14 +483,14 @@ export class RaceScreen implements Screen {
     const { bestBefore } = this;
     const best = time <= sim.bestLap;
     if (!cruising) this.fastest = this.fastest ? Math.min(this.fastest, time) : time;
-    const gap = bestBefore > 0 ? `\u2003${time < bestBefore ? '\u2212' : '+'}${Math.abs(time - bestBefore).toFixed(3)}` : '';
+    const gap = bestBefore > 0 ? `\u2003${time < bestBefore ? '\u2212' : '+'}${fixed(Math.abs(time - bestBefore), 3)}` : '';
     const last = this.racing && sim.lap === race.laps;
     const over = this.racing && sim.lap > race.laps;
     if (!cruising) audio.play(over ? 'finish' : best || last ? 'best' : 'lap');
     if (last && !cruising) audio.perform('voice', 'final', 0.45);
     if (over && !cruising) this.cheer();
     if (over) this.say('', 0); // im Ziel spricht das Ergebnis
-    else this.say(best ? 'Best lap' : last ? 'Final lap' : `Lap ${sim.lap - 1}`, 2.5, formatTime(time) + gap, best);
+    else this.say(best ? texts.calls.best : last ? texts.calls.final : texts.calls.lap(sim.lap - 1), 2.5, formatTime(time) + gap, best);
     this.bestBefore = sim.bestLap;
     if (!pilot && best) saveBest(world.bestKey, time);
   }
@@ -515,8 +515,8 @@ export class RaceScreen implements Screen {
     audio.quiet('voice');
     this.warnAt = Math.max(this.warnAt, time + SHOCK);
     const fall = reason === 'fall';
-    if (this.messageLeft > 0 && world.news?.some(([text]) => text === this.panel.message)) this.told--; // das hat er nicht zu Ende gelesen
-    if (!this.finished) this.say(fall ? 'Off the track' : this.alone ? 'Out of energy' : 'Eliminated', fall ? 1.6 : 2, this.alone || fall ? '' : 'Out of energy');
+    if (this.messageLeft > 0 && world.news?.some(([call]) => texts.calls[call] === this.panel.message)) this.told--; // das hat er nicht zu Ende gelesen
+    if (!this.finished) this.say(fall ? texts.calls.fall : this.alone ? texts.calls.empty : texts.calls.eliminated, fall ? 1.6 : 2, this.alone || fall ? '' : texts.calls.empty);
     this.lostFor = 1e-6;
     this.doom = reason;
     this.craft.crash(wreck);
@@ -596,15 +596,15 @@ export class RaceScreen implements Screen {
   /** Was hier gefahren wird, für die Aufstellung. */
   private get event(): string {
     const { session } = this.game;
-    if (this.choice === 'solo') return 'Time trial';
-    const { name } = LEVELS[this.choice];
-    return session.mode === 'cup' ? `${CUP.name}, race ${session.raced + 1} of ${CUP.tracks.length}` : `Race, ${name}`;
+    if (this.choice === 'solo') return texts.grid.trial;
+    return session.mode === 'cup' ? texts.grid.cup(CUP.name, session.raced + 1, CUP.tracks.length) : texts.grid.race(texts.levels[this.choice]);
   }
 
   /** Wie das Aufgeben in der Pause heißt. */
   private get leaving(): string {
     const { mode, raced } = this.game.session;
-    return mode === 'cup' ? (raced ? 'Save and leave' : 'Leave cup') : 'Leave race';
+    const { save, cup, race } = texts.pause;
+    return mode === 'cup' ? (raced ? save : cup) : race;
   }
 
   /** Gibt Anzeige und Ton den neuesten Stand. */
@@ -636,7 +636,7 @@ export class RaceScreen implements Screen {
     panel.race = racing ? race : null;
     panel.fastest = this.fastest;
     panel.event = !pilot && waiting ? this.event : '';
-    panel.tip = this.flight.on ? world.layout.name : !pilot && !this.rocketeer && !this.alone && race.phase === 'lights' && this.messageLeft <= 0 ? TIP : '';
+    panel.tip = this.flight.on ? world.layout.name : !pilot && !this.rocketeer && !this.alone && race.phase === 'lights' && this.messageLeft <= 0 ? texts.grid.tip : '';
     panel.level = this.choice;
     panel.cup = this.game.session.mode === 'cup';
     hud.update(panel);

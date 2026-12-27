@@ -24,14 +24,16 @@ const DEADZONE = 0.12;
 /** Tasten am Gamepad, die beim Drücken zählen, als Bits ihrer Nummern. */
 const PAD = { a: 1 << 0, b: 1 << 1, x: 1 << 2, y: 1 << 3, back: 1 << 8, start: 1 << 9, up: 1 << 12, down: 1 << 13, left: 1 << 14, right: 1 << 15 } as const;
 
-const NOTHING: Presses & { boost: boolean } = { any: false, step: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false, boost: false };
+const NOTHING: Presses & { boost: boolean } = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false, boost: false };
 
-/** Was in diesem Bild neu gedrückt wurde. Jeder Druck zählt genau einmal, auch wenn die Taste liegen bleibt. */
+/** Was in diesem Bild neu gedrückt wurde. Jeder Druck zählt genau einmal, auch wenn die Taste liegen bleibt. Nur `hold` nennt, was gerade unten ist. */
 export interface Presses {
   /** Irgendetwas, für den Startbildschirm. */
   any: boolean;
   /** Nach links oder rechts. */
   step: -1 | 0 | 1;
+  /** Wohin gerade gedrückt gehalten wird. */
+  hold: -1 | 0 | 1;
   /** Nach oben (-1) oder unten (1). */
   rise: -1 | 0 | 1;
   /** Wohin ins Bild getippt oder geklickt wurde: links, rechts oder mit der Maus in die Mitte. Wischen zählt wie Blättern. */
@@ -118,6 +120,7 @@ export class InputReader {
     if (this.gamepad) this.watch(this.gamepad);
     const pressed = this.next;
     this.pads.collect(pressed);
+    pressed.hold = (Number(this.is('right')) - Number(this.is('left'))) as -1 | 0 | 1 || (this.gamepad ? this.padStep : 0);
     this.boost = pressed.boost;
     this.next = Object.assign(this.last, NOTHING);
     this.last = pressed;

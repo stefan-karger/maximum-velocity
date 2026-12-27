@@ -2,6 +2,7 @@ import type { Game } from '../app/game';
 import type { Screen } from '../app/screen';
 import type { Presses } from '../game/input';
 import { standingsPage } from '../game/table';
+import { texts } from '../texts';
 
 /** Hinter der Tabelle steht das Bild vom Ziel still. So oft wird es trotzdem erneuert, in Sekunden: Der Browser könnte es verloren haben. */
 const REFRESH = 1;
@@ -26,7 +27,7 @@ export class StandingsScreen implements Screen {
     this.going = false;
     audio.hush();
     audio.idle();
-    panel.show('table', standingsPage(session), [{ id: 'next', text: 'Next race', short: 'Next' }, { id: 'leave', text: 'Save and leave' }], 0.4);
+    panel.show('table', standingsPage(session), [{ id: 'next', text: texts.cup.nextRace, short: texts.result.next }, { id: 'leave', text: texts.cup.save }], 0.4);
     void title.ready(); // Esc führt dorthin
   }
 

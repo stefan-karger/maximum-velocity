@@ -36,7 +36,7 @@ const dir = '.shots/bilder';
 mkdirSync(dir, { recursive: true });
 const magick = (...args) => execFileSync('magick', args);
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => { throw e; });

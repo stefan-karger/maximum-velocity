@@ -33,7 +33,7 @@ const roadsAtOnce = (page, points) => page.evaluate((points) => {
 
 // Drei unabhängige Teile, damit man sie getrennt starten kann. Zeiten nur messen, wenn sonst nichts läuft.
 const part = has('bench') ? 'bench' : has('shots') ? 'shots' : 'score';
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${m.type()}]`, m.text().slice(0, 200)); });

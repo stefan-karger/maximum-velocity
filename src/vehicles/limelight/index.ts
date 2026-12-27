@@ -7,7 +7,6 @@ import { FORM, RACE_NUMBER } from './model';
 export const LIMELIGHT: Vehicle = {
   id: 'limelight',
   name: 'Limelight',
-  trait: 'No weak spot',
   number: RACE_NUMBER,
   color: '#1f66ff',
   room: 0,

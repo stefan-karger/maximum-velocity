@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { inCards, inGrid, inHangar, last, next, toTracks } from './flow.mjs';
 
 const base = process.env.BASE_URL ?? 'http://localhost:5188';
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = 0;
 const check = (name, ok, more = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FEHL'} ${name}${more ? `  (${more})` : ''}`); };
 

@@ -6,7 +6,7 @@ import { inCards, inGrid, inHangar, inTitle, inTracks, last, toTracks } from './
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:5188';
 const parts = process.argv[2] ? [process.argv[2]] : ['tasten', 'finger'];
 const NAMES = ['Limelight', 'Parallax', 'Undertow', 'Longshot'];
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FEHL'} ${name} ${detail}`); };
 const errors = [];

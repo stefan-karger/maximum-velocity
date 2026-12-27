@@ -119,7 +119,7 @@ describe('Abstand im Zwischenstand', () => {
 });
 
 describe('Pause', () => {
-  const none: Presses = { any: false, step: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false };
+  const none: Presses = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false };
   /** Wählt immer, was `pick` nennt. */
   const make = () => {
     const seen: string[] = [];
@@ -136,7 +136,7 @@ describe('Pause', () => {
 
   it('zählt herunter, bevor es weitergeht, und Esc hält dabei wieder an', () => {
     const { seen, game, pause } = make();
-    pause.open('Race, Medium', 'Leave race', true);
+    pause.open(() => 'Race, Medium', () => 'Leave race', true);
     expect([pause.on, game.audio.held, seen]).toEqual([true, true, ['pause resume restart settings leave']]);
     game.pick = 'resume';
     expect(pause.update(0.1, none)).toBeNull();
@@ -153,7 +153,7 @@ describe('Pause', () => {
   it('vor Grün geht es ohne Zählen weiter, Neustart sofort, beim Verlassen bleibt es still, bis die Blende zu ist', () => {
     for (const [pick, rolling, answer] of [['resume', false, null], ['restart', true, 'restart'], ['leave', true, 'leave']] as const) {
       const { game, pause } = make();
-      pause.open('', '', rolling);
+      pause.open(String, String, rolling);
       game.pick = pick;
       expect(pause.update(0.1, none)).toBe(answer);
       const stays = answer === 'leave';
@@ -162,13 +162,13 @@ describe('Pause', () => {
       expect([pause.on, game.audio.held]).toEqual([false, false]);
     }
     const { pause } = make();
-    pause.open('', '', true);
+    pause.open(String, String, true);
     expect(pause.update(0.1, { ...none, reset: true })).toBe('restart');
   });
 
   it('in den Einstellungen ist der Ton an, danach steht wieder die Pause da, und die Bildqualität wird geprüft', () => {
     const { seen, game, pause } = make();
-    pause.open('', '', true);
+    pause.open(String, String, true);
     game.pick = 'settings';
     expect(pause.update(0.1, none)).toBeNull();
     expect([pause.on, game.dials.on, game.audio.held]).toEqual([true, true, false]);

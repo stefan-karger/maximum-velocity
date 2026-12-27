@@ -1,5 +1,6 @@
 import type { Game } from '../../app/game';
 import type { Presses } from '../../game/input';
+import { texts } from '../../texts';
 
 /** Vor dem Weiterfahren wird heruntergezählt: so viele Schritte, jeder so viele Sekunden. */
 const COUNT = { steps: 3, each: 0.45 } as const;
@@ -9,9 +10,9 @@ export class Pause {
   /** Angehalten, oder es wird gerade heruntergezählt. */
   on = false;
   private readonly game: Game;
-  /** Was unter „Paused“ steht und wie das Verlassen heißt. */
-  private where = '';
-  private leaving = '';
+  /** Was unter „Paused“ steht und wie das Verlassen heißt. Die Sprache kann dort wechseln, darum erst beim Zeigen gefragt. */
+  private where = (): string => '';
+  private leaving = (): string => '';
   /** Läuft das Rennen schon? Vor Grün gibt es noch die Ampel. */
   private rolling = false;
   /** Bis es weitergeht, in Sekunden. 0 = es ist noch nichts gewählt. */
@@ -26,18 +27,19 @@ export class Pause {
     return this.left > 0;
   }
 
-  open(where: string, leaving: string, rolling: boolean): void {
+  open(where: () => string, leaving: () => string, rolling: boolean): void {
     Object.assign(this, { where, leaving, rolling });
     this.show();
   }
 
-  /** Auch mitten im Herunterzählen. */
-  show(): void {
+  /** Auch mitten im Herunterzählen. `at`: das Wort, das zuerst an der Reihe ist. */
+  show(at = 0): void {
     const { audio, panel } = this.game;
     this.on = true;
     this.left = 0;
     audio.hold(true);
-    panel.show('pause', `<h2>Paused</h2><p>${this.where}</p>`, [{ id: 'resume', text: 'Resume' }, { id: 'restart', text: 'Restart' }, { id: 'settings', text: 'Settings' }, { id: 'leave', text: this.leaving }]);
+    const { title, resume, short, restart, settings } = texts.pause;
+    panel.show('pause', `<h2>${title}</h2><p>${this.where()}</p>`, [{ id: 'resume', text: resume, short }, { id: 'restart', text: restart }, { id: 'settings', text: settings }, { id: 'leave', text: this.leaving() }], 0, at);
   }
 
   /** Einmal je Bild, solange `on`. Nennt, was statt der Weiterfahrt gewählt wurde. */
@@ -79,7 +81,7 @@ export class Pause {
   /** Zurück aus den Einstellungen. */
   private adjusted(): void {
     this.game.tuning.again();
-    this.show();
+    this.show(2);
   }
 
   private count(dt: number): void {

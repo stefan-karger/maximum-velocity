@@ -9,7 +9,6 @@ import shape from './shape.json';
 export const LONGSHOT: Vehicle = {
   id: 'longshot',
   name: 'Longshot',
-  trait: 'Top speed, thin skin',
   number: NUMBER,
   color: '#ffc21a',
   room: 1.3,

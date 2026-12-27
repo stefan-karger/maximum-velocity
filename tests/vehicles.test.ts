@@ -7,7 +7,7 @@ const LIMIT = 15; // Grad, Farbton
 
 describe('Gleiter', () => {
   it('sind eindeutig benannt, nummeriert und gefärbt', () => {
-    for (const key of ['id', 'name', 'trait', 'number', 'color'] as const) expect(new Set(VEHICLES.map((v) => v[key])).size, key).toBe(VEHICLES.length);
+    for (const key of ['id', 'name', 'number', 'color'] as const) expect(new Set(VEHICLES.map((v) => v[key])).size, key).toBe(VEHICLES.length);
   });
 
   it('heißen nicht wie ein Fahrer oder eine Strecke', () => {

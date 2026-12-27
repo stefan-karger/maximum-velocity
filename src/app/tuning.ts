@@ -87,7 +87,8 @@ export class Tuning {
     const { width, height, phone, share } = stage;
     const full = fullRatio(width, height, window.devicePixelRatio, phone);
     quality.last = lastLevel(height * full, phone ? height * 1.1 : undefined);
-    if (!forced) quality.level = Math.min(pinned ?? quality.level, quality.last);
+    // Die Grenze nach unten gilt nur für die eigene Wahl: Wer „Niedrig“ nimmt, bekommt es auch auf einem kleinen Bildschirm
+    if (!forced) quality.level = pinned ?? Math.min(quality.level, quality.last);
     const { scale } = quality.current;
     // Gemessen ist das Rennen. Füllt der Startbildschirm das ganze Handy, bekommt er nicht mehr Bildpunkte als dieses
     const ratio = full * scale * Math.sqrt(share);

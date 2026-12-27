@@ -15,6 +15,7 @@ import type { Craft } from '../screens/race/craft';
 import { TitleScreen } from '../screens/title';
 import { reloadTextures, texturesReady } from '../vehicles/shared/hull';
 import { VEHICLES, type Vehicle } from '../vehicles';
+import { speak, texts, translate } from '../texts';
 import type { World } from '../worlds';
 import type { Config } from './config';
 import { Curtain } from './curtain';
@@ -23,8 +24,8 @@ import { Recovery } from './recovery';
 import { createReport } from './report';
 import type { Screen } from './screen';
 import { Session } from './session';
-import { DETAILS, loudness, readSettings, USUAL, type Settings } from './settings';
-import { loadSettings, saveSettings } from './storage';
+import { DETAILS, loudness, type Settings } from './settings';
+import { saveSettings } from './storage';
 import { Tuning } from './tuning';
 import type { Venues } from './venues';
 
@@ -35,6 +36,7 @@ const HUD_RATE = 30;
 
 interface Parts {
   config: Config;
+  settings: Settings;
   vehicle: Vehicle;
   display: Display;
   venues: Venues;
@@ -87,7 +89,7 @@ export class Game {
   /** Die Bühne hat sich verändert, im nächsten Bild wird neu gelegt. */
   private shifted = false;
 
-  constructor({ config, vehicle, display, venues, stage, reader, pads, hud, audio, craft }: Parts, root: HTMLElement) {
+  constructor({ config, settings, vehicle, display, venues, stage, reader, pads, hud, audio, craft }: Parts, root: HTMLElement) {
     this.config = config;
     this.session = new Session(config);
     this.vehicle = vehicle;
@@ -102,9 +104,8 @@ export class Game {
     this.curtain = new Curtain((on) => hud.fade(on));
     this.panel = new Panel(root, pads, () => audio.play('pick'));
     this.tuning = new Tuning({ config, display, stage, hud, draw: () => this.draw(0) });
-    // Messfahrten hängen nie davon ab, was jemand eingestellt hat
-    this.settings = config.auto === 'none' ? readSettings(loadSettings()) : { ...USUAL };
-    this.dials = new Dials(root, this.panel, this.settings, () => audio.muted, () => this.adjust());
+    this.settings = settings;
+    this.dials = new Dials(root, this.panel, this.settings, () => audio.muted, (louder) => this.adjust(louder));
     this.heed();
     this.choose = new ChooseScreen(this);
     this.hangar = new HangarScreen(this);
@@ -248,10 +249,17 @@ export class Game {
     root.dataset.mirror = String(mirror);
   }
 
-  /** In den Einstellungen hat sich etwas bewegt. */
-  private adjust(): void {
+  /** In den Einstellungen hat sich etwas bewegt. Mit `louder` geht der Ton wieder an. */
+  private adjust(louder: boolean): void {
+    if (louder) {
+      this.audio.toggle();
+      this.showSound();
+    }
     this.heed();
-    this.tuning.resize();
+    if (speak(this.settings.language)) {
+      translate(document);
+      this.arrange();
+    } else this.tuning.resize();
     this.blank = true;
     saveSettings(this.settings);
     this.audio.play('pick');
@@ -278,7 +286,7 @@ export class Game {
     this.audio.toggle();
     this.showSound();
     this.refreshHud(); // was sich im Stillen geändert hat
-    this.screen.notice(this.audio.muted ? 'Sound off' : 'Sound on');
+    this.screen.notice(this.audio.muted ? texts.calls.soundOff : texts.calls.soundOn);
   }
 
   private showSound(): void {

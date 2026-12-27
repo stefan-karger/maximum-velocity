@@ -7,11 +7,12 @@ import type { World } from '../worlds';
 import type { AlarmLevel } from './alarm';
 import { cap, Chooser } from './chooser';
 import { POINTS } from './cup';
-import { DRIVERS, LEVELS, type Choice } from './drivers';
+import { texts } from '../texts';
+import { DRIVERS, type Choice } from './drivers';
 import { Minimap, PAINTS } from './minimap';
 import type { Stage } from './stage';
 import { trace, Visor, type Point } from './visor';
-import { formatTime, ordinal } from './words';
+import { fixed, formatTime } from './words';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -20,23 +21,16 @@ const MIRROR = { left: 29, right: 5, top: 2.8, height: 7, cut: 1.3 } as const;
 const LINE = 2.8;
 const SEGMENTS = 20;
 
-/** Tasten vor dem Losfahren, für Tastatur und Gamepad. Am Touchscreen stehen die Hinweise an den Feldern selbst. */
-const KEYS: Record<'keys' | 'pad', readonly (readonly [string, string, string?])[]> = {
-  keys: [
-    ['W', 'Throttle'], ['S', 'Brake', 'Air: glide'], ['A D', 'Steer'], ['Q E', 'Strafe'], ['Shift', 'Drift', 'Air: dive'],
-    ['Space', 'Boost', 'burns energy'], ['M', 'Sound', 'on/off'], ['R', 'Restart', 'Esc: pause'],
-  ],
-  pad: [
-    ['A', 'Throttle'], ['B', 'Brake', 'Air: glide'], ['Stick', 'Steer'], ['LB RB', 'Strafe'], ['Y', 'Drift', 'Air: dive'],
-    ['X', 'Boost', 'burns energy'], ['M', 'Sound', 'on/off'], ['Start', 'Pause', 'or restart'],
-  ],
-};
-/** Hinweise in Worten, je nach Eingabe. */
-const SAY = {
-  keys: { go: 'Hit the throttle', lost: 'Press R to restart' },
-  pad: { go: 'Hit the throttle', lost: 'Pause to restart' },
-  touch: { go: 'Tap Start', lost: 'Pause to restart' },
-} as const;
+/**
+ * Tasten vor dem Losfahren, für Tastatur und Gamepad. Am Touchscreen stehen die Hinweise an den Feldern selbst. Unter dem Wort steht
+ * klein, was die Taste noch tut. Sind es zwei Zustände, zeigt style.css den, der gilt.
+ */
+function keysOf(device: 'keys' | 'pad'): readonly (readonly [string, string, ...string[]])[] {
+  const h = texts.help;
+  return device === 'pad'
+    ? [['A', h.throttle], ['B', h.brake, h.glide], ['Stick', h.steer], ['LB RB', h.strafe], ['Y', h.drift, h.dive], ['X', h.boost, h.burns], ['M', h.sound, h.on, h.off], ['Start', h.pause, h.again]]
+    : [['W', h.throttle], ['S', h.brake, h.glide], ['A D', h.steer], ['Q E', h.strafe], [h.shift, h.drift, h.dive], [h.space, h.boost, h.burns], ['M', h.sound, h.on, h.off], ['R', h.restart, h.escape]];
+}
 
 export interface HudState {
   kmh: number;
@@ -91,8 +85,8 @@ const millis = (t: number): number => Math.round(t * 1000);
 
 /** −0.53 oder +0.53, gleichauf 0.00. */
 function signed(t: number): string {
-  const size = Math.min(99, Math.abs(t)).toFixed(2);
-  return `${size === '0.00' ? '' : t > 0 ? '+' : '\u2212'}${size}`;
+  const size = Math.min(99, Math.abs(t));
+  return `${size < 0.005 ? '' : t > 0 ? '+' : '\u2212'}${fixed(size, 2)}`;
 }
 
 /** Anzeigen auf der Visierscheibe. Schreibt nur bei Änderung ins DOM. */
@@ -132,9 +126,11 @@ export class Hud {
       const on = document.createElementNS(SVG, 'textPath');
       on.setAttribute('href', `#${line.id}`);
       on.append(...text.childNodes);
-      if (text.dataset.hud) {
-        on.dataset.hud = text.dataset.hud;
-        delete text.dataset.hud;
+      // Dorthin schreibt nun, wer den Text ändert: das HUD oder die Übersetzung
+      for (const mark of ['hud', 'text'] as const) {
+        if (!text.dataset[mark]) continue;
+        on.dataset[mark] = text.dataset[mark];
+        delete text.dataset[mark];
       }
       text.before(line);
       text.append(on);
@@ -156,8 +152,8 @@ export class Hud {
   private warmUp(): void {
     const box = this.root.querySelector<SVGElement>('.message')!;
     box.ariaHidden = 'true';
-    this.text('message', 'Out of energy');
-    this.text('detail', '0:12.345');
+    this.text('message', texts.calls.empty);
+    this.text('detail', formatTime(12.345));
     this.flag('warming', true);
     let left = 12;
     const next = (): void => {
@@ -202,7 +198,7 @@ export class Hud {
       }
       for (const text of svg.querySelectorAll<SVGTextElement>('[data-at]')) {
         const [x, y, anchor] = own(text, 'at');
-        const a = X(Number(x));
+        const a = X(parseFloat(x!) + (x!.endsWith('+') ? texts.shift : 0));
         const length = 26 * rem;
         const kind = anchor ?? (right ? 'end' : 'start');
         const from = kind === 'start' ? a : kind === 'end' ? a - length : a - length / 2;
@@ -247,7 +243,7 @@ export class Hud {
   }
 
   private prompt(): void {
-    this.root.querySelector('.prompt span')!.textContent = { keys: 'Press any key', pad: 'Press any button', touch: 'Tap to start' }[this.stage.device];
+    this.root.querySelector('.prompt span')!.textContent = texts.prompt[this.stage.device];
   }
 
   /** Auswahl der Strecke: zeigt Name, Ort und Karte statt aller anderen Anzeigen. Null beendet sie. */
@@ -383,19 +379,17 @@ export class Hud {
     const { rem } = this.visor;
     const shade = svg.querySelector('ellipse')!;
     // Hochkant passen nicht alle Tasten nebeneinander
-    const list = KEYS[this.stage.device === 'pad' ? 'pad' : 'keys'];
+    const list = keysOf(this.stage.device === 'pad' ? 'pad' : 'keys');
     const row = this.stage.layout === 'tall' ? 4 : list.length;
     for (const [k, v] of Object.entries({ rx: 39 * rem, ry: (row < list.length ? 10 : 6) * rem, cy: y0 + (row < list.length ? 10 : 6.6) * rem })) shade.setAttribute(k, String(v));
     const keys = svg.querySelector('g')!;
     keys.textContent = '';
-    list.forEach(([key, what, more], i) => {
+    list.forEach(([key, what, ...states], i) => {
       // Einreihig sind die Tasten hinter dem Boost etwas abgesetzt: sie gehören nicht zum Fahren
       const rest = list.length - row;
       const x = (i >= row ? (i - row - (rest - 1) / 2) * (rest > 3 ? 11 : 13) : rest ? (i - 1.5) * 11 : (i - (row - 1) / 2) * 9.8 + (i > 5 ? 1.2 : -0.6)) * rem;
       const y = this.visor.bend(x, y0 + (i < row ? 4.6 : 12.4) * rem)[1];
       cap(keys, this.visor, key, what, x, y);
-      // Stehen dort zwei Zustände, zeigt style.css den, der gilt
-      const states = more?.split('/') ?? [];
       states.forEach((state, j) => {
         const e = document.createElementNS(SVG, 'text');
         e.setAttribute('x', x.toFixed(1));
@@ -417,7 +411,7 @@ export class Hud {
   private raceInfo(s: HudState): void {
     const { race, me, trial } = s;
     this.flag('race', race !== null && !trial);
-    this.text('mode', trial ? 'Time trial' : 'Lap');
+    this.text('mode', trial ? texts.hud.trial : texts.hud.lap);
     this.text('lap', trial ? '' : race ? `${Math.min(s.lap, race.laps)}/${race.laps}` : String(s.lap));
     if (race && !trial) {
       this.rankTo(race, me);
@@ -433,9 +427,10 @@ export class Hud {
     this.flag('tip', s.tip !== '');
     this.text('event', s.event);
     const done = race !== null && me.finish > 0;
-    const say = SAY[this.stage.device];
+    const touch = this.stage.device === 'touch';
+    const { grid } = texts;
     const rivals = (race?.racers.length ?? 20) - 1;
-    if (!done) this.text('eventHint', s.tip || `${say.go} to ${!trial ? `race ${rivals} rival${rivals === 1 ? '' : 's'}` : trial.target ? 'race your ghost' : 'set a time'}`);
+    if (!done) this.text('eventHint', s.tip || (!trial ? grid.rivals(rivals, touch) : trial.target ? grid.ghost(touch) : grid.first(touch)));
     this.flag('done', done);
     if (!done) this.resultAt = -1;
     else if (trial) this.verdict(me.finish, trial);
@@ -463,9 +458,11 @@ export class Hud {
     this.resultAt = time;
     const record = !target || time < target;
     this.flag('won', record);
-    this.text('result', record ? 'New record' : 'Finished');
-    this.text('resultGap', target ? `${(Math.abs(millis(time) - millis(target)) / 1000).toFixed(3)} s ${record ? 'faster' : 'slower'} than your ghost` : 'Now beat your ghost');
-    this.text('resultDetail', `Time ${formatTime(time)}`);
+    const { result } = texts;
+    const gap = fixed(Math.abs(millis(time) - millis(target)) / 1000, 3);
+    this.text('result', record ? result.record : result.finished);
+    this.text('resultGap', !target ? result.haunt : record ? result.faster(gap) : result.slower(gap));
+    this.text('resultDetail', result.time(formatTime(time)));
     for (const row of this.rows) row.style.display = 'none';
   }
 
@@ -496,7 +493,7 @@ export class Hud {
       this.text(`${name}Name`, DRIVERS[other.id % DRIVERS.length]!.name);
       (this.slots.get(`${name}Name`) as SVGElement).style.fill = PAINTS[other.id % PAINTS.length]!;
       const gap = Math.abs(other.sim.distance - me.sim.distance) / Math.max(60, (by < 0 ? me : other).sim.speed);
-      this.text(`${name}Gap`, other.finish ? '\u2002finished' : `\u2002${Math.min(99, gap).toFixed(1)} s`);
+      this.text(`${name}Gap`, `\u2002${other.finish ? texts.hud.finished : `${fixed(Math.min(99, gap), 1)} s`}`);
     }
   }
 
@@ -508,11 +505,11 @@ export class Hud {
     this.resultAt = state;
     const lead = race.order[0]!.finish;
     this.flag('won', me.place === 1);
-    this.text('result', me.place === 1 ? 'Victory' : `${ordinal(me.place)} place`);
-    const beside = (r: Racer | undefined, word: string): string => (r?.finish ? `${Math.abs(r.finish - me.finish).toFixed(3)} s ${word} ${DRIVERS[r.id % DRIVERS.length]!.name}` : '');
-    this.text('resultGap', [beside(race.order[me.place - 2], 'behind'), beside(race.order[me.place], 'ahead of')].filter(Boolean).join(', ') || 'First across the line');
-    const points = POINTS[me.place - 1] ?? 0;
-    this.text('resultDetail', [cup ? `${points} point${points === 1 ? '' : 's'}` : level === 'solo' ? '' : LEVELS[level].name, `Time ${formatTime(me.finish)}`, `Best lap ${formatTime(fastest)}`].filter(Boolean).join('\u2003'));
+    const { result } = texts;
+    this.text('result', me.place === 1 ? result.victory : texts.place(me.place));
+    const beside = (r: Racer | undefined, say: (gap: string, name: string) => string): string => (r?.finish ? say(fixed(Math.abs(r.finish - me.finish), 3), DRIVERS[r.id % DRIVERS.length]!.name) : '');
+    this.text('resultGap', [beside(race.order[me.place - 2], result.behind), beside(race.order[me.place], result.ahead)].filter(Boolean).join(', ') || result.first);
+    this.text('resultDetail', [cup ? texts.points(POINTS[me.place - 1] ?? 0) : level === 'solo' ? '' : texts.levels[level], result.time(formatTime(me.finish)), result.bestLap(formatTime(fastest))].filter(Boolean).join('\u2003'));
     this.rows.forEach((row, i) => {
       const last = i === ROWS - 1;
       const r = last ? me : race.order[i];
@@ -523,8 +520,8 @@ export class Hud {
       row.dataset.paint = r === me ? 'me' : String(r.id % 8);
       this.text(`place${i}`, String(r.place));
       this.text(`nr${i}`, r === me ? this.number : String(driver.number));
-      this.text(`name${i}`, r === me ? 'You' : driver.name);
-      this.text(`gap${i}`, !r.finish ? (r.out ? 'out' : 'racing') : r.place === 1 ? formatTime(r.finish) : `+${(r.finish - lead).toFixed(3)}`);
+      this.text(`name${i}`, r === me ? texts.you : driver.name);
+      this.text(`gap${i}`, !r.finish ? (r.out ? result.out : result.racing) : r.place === 1 ? formatTime(r.finish) : `+${fixed(r.finish - lead, 3)}`);
     });
   }
 
@@ -543,17 +540,18 @@ export class Hud {
       this.cache.set('bar', dash);
       this.bar.setAttribute('stroke-dasharray', dash);
     }
-    this.text('boost', s.boosting ? 'Boosting' : s.draft ? 'Slipstream' : s.boostReady ? 'Boost ready' : 'Boost empty');
+    const { hud, calls } = texts;
+    this.text('boost', s.boosting ? hud.boosting : s.draft ? hud.slipstream : s.boostReady ? hud.ready : hud.empty);
     this.raceInfo(s);
     // Im Rennen zählt die ganze Zeit seit Grün, sie bleibt im Ziel stehen
     const clock = s.race ? s.me.finish || s.race.clock : s.lapTime;
-    this.text('time', clock > 0 ? formatTime(clock) : '0:00.000');
+    this.text('time', formatTime(clock, true));
     this.text('last', formatTime(s.lastLap));
     this.text('best', formatTime(s.bestLap));
     const lost = s.wrongWay && !s.message;
     if (!this.warming) {
-      this.text('message', lost ? 'Wrong way' : s.message);
-      this.text('detail', lost ? SAY[this.stage.device].lost : s.detail);
+      this.text('message', lost ? calls.wrongWay : s.message);
+      this.text('detail', lost ? (this.stage.device === 'keys' ? calls.pressR : calls.viaPause) : s.detail);
     }
     this.flag('boosting', s.boosting);
     this.flag('draft', s.draft && !s.boosting);
@@ -561,7 +559,7 @@ export class Hud {
     this.flag('recharging', s.recharging);
     // Der Takt geht nur ins DOM, solange gewarnt wird
     const wide = this.stage.layout === 'wide';
-    this.text('energy', s.alarm === 2 ? (wide ? 'Energy critical' : 'Critical') : s.alarm ? (wide ? 'Energy low' : 'Low') : 'Energy');
+    this.text('energy', s.alarm === 2 ? (wide ? hud.energyCritical : hud.critical) : s.alarm ? (wide ? hud.energyLow : hud.low) : hud.energy);
     this.flag('alarm', s.alarm);
     if (s.alarm) this.gaugeBox.style.setProperty('--pulse', s.pulse.toFixed(2));
     this.flag('hasBest', s.bestLap > 0);

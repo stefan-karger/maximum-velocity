@@ -1,3 +1,4 @@
+import { texts } from '../texts';
 import { markReload } from './storage';
 
 /** Kommt die Grafik so lange nicht zurück, hilft nur neu laden. In Millisekunden. */
@@ -9,7 +10,7 @@ const ONCE_PER = 60_000;
 export function apologize(): void {
   const sorry = document.querySelector('.sorry') ?? document.body.appendChild(document.createElement('p'));
   sorry.className = 'sorry';
-  sorry.textContent = 'This browser cannot show 3D graphics right now. It usually helps to restart or update it, or to turn on hardware acceleration in its settings.';
+  sorry.textContent = texts.sorry;
 }
 
 /** Handys nehmen dem Spiel die Grafik weg, wenn der Speicher knapp wird. three.js baut alles wieder auf, so lange steht das Spiel. */

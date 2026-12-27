@@ -9,7 +9,7 @@ const W = 1200; const H = 700; const DIST = 120; const FOV = 2.4; // fast parall
 const VIEWS = { heck: [180, 0], oben: [90, 89.9], front: [0, 0], seite: [90, 0], glatt: [180, 0, 0] };
 const url = (angle, pitch, fins, bg) => `${base}/dev/ship.html?angle=${angle}&pitch=${pitch}&dist=${DIST}&fov=${FOV}&bg=${bg}&bloom=0&plumes=0&info=0&throttle=0.85&flossen=${fins}`;
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const result = {}; let shares = [];
 try {
   const jobs = Object.entries(VIEWS);

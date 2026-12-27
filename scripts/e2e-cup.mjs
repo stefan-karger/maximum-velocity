@@ -5,7 +5,7 @@ import { inCards, inGrid, inHangar, next, skipFlight, toCards } from './flow.mjs
 
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:5188';
 const parts = process.argv[2] ? [process.argv[2]] : ['tasten', 'finger'];
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 let failed = 0;
 const errors = [];
 const watch = (page) => { page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); };
