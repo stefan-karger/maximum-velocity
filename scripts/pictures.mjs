@@ -153,7 +153,7 @@ try {
     }
     await own.close();
     four(files, 'docs/ghost.jpg');
-    way(files[0], 'trial', '784x588+385+298');
+    way(files[0], 'trial', '640x480+530+370');
   }
   if (want('strecke')) {
     const files = await stops(page, FAST, TRACK, 'strecke');

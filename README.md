@@ -13,7 +13,7 @@ On desktop or phone, with keyboard, gamepad or touch, in English or German. Noth
 ![Left: the winners of the cup under a golden arch of light. Middle: the grid at the start gate. Right: chasing a violet, see-through ghost](docs/tiles/modes.jpg)
 
 - **Cup:** four races in one glider, points for every place.
-- **Race:** three laps from the back of the grid, in three classes.
+- **Race:** three laps from the back of the grid, in three difficulty classes.
 - **Time Trial:** one lap against the ghost of your best run.
 
 ## Four tracks
@@ -52,7 +52,7 @@ From left to right: **Limelight** has no weak spot, **Parallax** is the toughest
 
 On a phone, play upright or sideways and rotate whenever you like, even mid-race.
 
-[Read the player's guide](docs/GUIDE.md) for rocket starts, slipstream, wrecks, settings and tips.
+[Read the player's guide](docs/GUIDE.md) for rocket starts, slipstream, wrecks, settings and tips. Gamepad buttons follow the Xbox layout.
 
 ## Under the hood
 

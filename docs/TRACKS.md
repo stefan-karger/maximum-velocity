@@ -49,6 +49,6 @@ After the first corner there is nothing but desert. The road rolls up into a pip
 
 ![Four places on the track: green lights at the gantry, side by side in the narrows, the furnace bend in the last lap with its glowing inner half, the slalom past the red-hot cooling arches](nightpour.jpg)
 
-The road narrows to 32 metres, then opens to 70 around the furnace. On the first lap the furnace is cold. On the second the inside lane begins to glow, on the last the whole inner half does. Hot steel costs energy for as long as you are above it, so the short way round has its price. It never finishes you off, but it slows you down once you run low. In the time trial it always glows as on the last lap. This is also where the light arches of Saltglass City are made: the new ones still glow in the cooling row beside the slalom.
+The road narrows to 32 metres, then opens to 70 around the furnace. On the first lap the furnace is cold. On the second, the inside lane begins to glow; on the last, the whole inner half does. Hot steel costs energy for as long as you are above it, so the short way round has its price. It never finishes you off, but it slows you down once you run low. In the time trial it always glows as on the last lap. This is also where the light arches of Saltglass City are made: the new ones still glow in the cooling row beside the slalom.
 
 [![Map of the steelworks and the track with the tower, the furnace, the glowing pipe, the cooling arches and the seven sections](foundry-map.webp)](foundry-map.webp)

@@ -15,7 +15,7 @@
 ## Your first race
 
 1. **Press any key**, or tap the screen on a phone.
-2. **Choose a card:** Time Trial, Cup or Race. Pick a class below it, Medium is the default.
+2. **Choose a card:** Time Trial, Cup or Race. For Cup and Race, press S or ↓ to reach the classes below. Medium is the default.
 3. **Choose a track, then a glider.** The four bars show what a glider is good at. The cup sets the tracks for you.
 4. **Hit the throttle**, or tap Start on a phone. The lights come on, and green means go.
 5. **Overtake:** you start last of 20 and have three laps.
@@ -34,7 +34,7 @@
 | Strafe | Q/E | LB/RB |
 | Drift, dive in the air | Shift or Q+E | Y or LB+RB |
 | Boost | Space | X |
-| Choose in menus | A/D or ←/→, then Enter | left stick or D-pad, then A |
+| Choose in menus | A/D or ←/→, S or ↓ for the class, then Enter | left stick or D-pad, down for the class, then A |
 | Pause | Esc | Start (Menu) or Back (View) |
 | Restart | R | pause, then Restart |
 | Back, in every menu | Esc | B or Back (View), at the finish only Back |
@@ -79,7 +79,7 @@ Held sideways, you see more of the track. Held upright, the whole picture stays 
 
 ### Getting faster
 
-- Strafing into a corner tightens the turn, strafing out widens it.
+- Strafing into a corner tightens the turn; strafing out widens it.
 - Drifting turns the hardest, but it slides and costs speed.
 - Speed above 1000 km/h fades slowly. Short boosts before long straights pay off the most.
 - Yellow arrows on the road push you forward for free.
@@ -109,7 +109,7 @@ Four races in one glider against the same 19 rivals: Saltglass Barrage, Moondog 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Points | 30 | 26 | 22 | 18 | 16 | 15 | 14 | one less each | 1 |
 
-- **Level on points?** The better single race counts, then the last one.
+- **Level on points?** Your best single finish decides, then the last race.
 - **Race again as often as you like.** A result only counts once you move on to the standings.
 - **Stop whenever you want.** The cup is saved after every race, and the card takes you straight to the next grid.
 - **The top three** roll out under the light arch, and your best place in each class stays on the card.
@@ -118,15 +118,15 @@ Four races in one glider against the same 19 rivals: Saltglass Barrage, Moondog 
 
 ![Chasing your own ghost: a violet, see-through glider with a trail of light, the gap to it at the top left, and a new record at the finish](ghost.jpg)
 
-One lap, alone, from a standing start. Your best run comes back as a ghost that drives exactly as you did, and you can fly right through it. The number at the top left tells you how far ahead (green) or behind (amber) you are, and the violet dot on the map shows where the ghost is. Fall off the track and the clock keeps running, run out of energy and you start over.
+One lap, alone, from a standing start. Your best run comes back as a ghost that drives exactly as you did, and you can fly right through it. The number at the top left tells you how far ahead (green) or behind (amber) you are, and the violet dot on the map shows where the ghost is. Fall off the track and the clock keeps running. Run out of energy and you start over.
 
 ![The best times on Saltglass Barrage with the outline of the track, and the settings](menus.jpg)
 
-Each track keeps your five best time trials, your best race in each class and your best lap. Everything stays on your device, nothing is sent anywhere.
+Each track keeps your five best time trials, your best race in each class and your best lap. Everything stays on your device. Nothing is sent anywhere.
 
 ## Classes and rivals
 
-All 19 rivals are driven by the computer, there are no races against other people yet. They use the same physics and the same rules as you. They never wait for you and never get a hidden boost to catch up.
+All 19 rivals are driven by the computer. There are no races against other people yet. They use the same physics and the same rules as you. They never wait for you and never get a hidden boost to catch up.
 
 | Class | Good for | Saltglass | Moondog | Mirage | Nightpour |
 | --- | --- | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ The times are roughly what the best rival needs for three laps.
 | --- | --- | --- | --- |
 | Clean | Vesper, Kestrel, Wren, Bodo | stay on the line and rarely make mistakes | mixed, mostly Limelight |
 | Pushy | Onyx, Marlow, Rook, Bracken | drive up close and bump | Parallax |
-| Stalkers | Quill, Ilex, Pike, Nimbus | sit in your slipstream and pull out late | Longshot |
+| Stalkers | Quill, Ilex, Pike, Nimbus | sit in your slipstream and pull out late | mostly Longshot |
 | Careful | Tamsin, Halma, Oriel, Tern | keep their distance and save energy | mixed, mostly Limelight |
 | Wild | Sable, Juno, Umber | fast, but prone to mistakes | Undertow |
 
@@ -152,7 +152,7 @@ Press O on the screen with the three cards, tap the slider icon, or open them fr
 
 | Setting | What it does |
 | --- | --- |
-| Language | English or German. The game starts in the language of your browser, the announcer always speaks English |
+| Language | English or German. The game starts in the language of your browser. The announcer always speaks English |
 | Graphics | Auto finds the sharpest picture that still runs smoothly. High is full sharpness, Medium half the pixels, Low a quarter: that keeps a laptop cool and quiet |
 | Motion blur, Rear mirror, Announcer | On or off |
 | Music, Sounds | A volume for each |

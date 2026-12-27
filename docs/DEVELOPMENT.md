@@ -46,7 +46,7 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 ## The race
 
-**Physics.** On the ground, a magnetic field holds the glider to the surface. Velocity and nose lie in the tangent plane and the surface normal is carried along in every tick, so wall rides and the barrel roll cost no speed. Grip turns the velocity towards the nose, with a cap on lateral acceleration: boost, and you drift wider. In the air it follows a ballistic arc with adjustable gravity, and below the road the pillars and buildings are solid. The tuning values of each glider are in its `handling.ts` below `src/vehicles/`, `src/sim/params.ts` says what they mean. `node scripts/bench-gliders.ts` lets the same driver lap every track with every glider.
+**Physics.** On the ground, a magnetic field holds the glider to the surface. Velocity and nose lie in the tangent plane and the surface normal is carried along in every tick, so wall rides and the barrel roll cost no speed. Grip turns the velocity towards the nose, with a cap on lateral acceleration: boost, and you drift wider. In the air it follows a ballistic arc with adjustable gravity, and below the road the pillars and buildings are solid. The tuning values of each glider are in its `handling.ts` under `src/vehicles/`; `src/sim/params.ts` says what they mean. `node scripts/bench-gliders.ts` lets the same driver lap every track with every glider.
 
 **Rivals.** While loading, `src/sim/racing-line.ts` computes a racing line in about 40 ms: as little curvature as possible, a short path, across all boost pads, plus a second line over the recharge strips. `src/sim/driver.ts` follows it with the same inputs a human has: steering, strafe, throttle and boost. It fires the boost when the road is clear and the last one is used up, and picks up energy when a recharge strip is worth it. `src/sim/traffic.ts` is its pair of eyes: 20 times a second it chooses the clearest of 17 lanes beside the racing line, avoids, overtakes, or lifts off when there is no way through.
 
@@ -54,7 +54,7 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 **Collisions.** `src/sim/contact.ts` treats all gliders as capsules in track coordinates, so it works on the wall and in the half-pipe just like on a straight. Impacts, energy loss, slipstream and the shockwave of a wreck are the same for everyone; the player is simply one of 20.
 
-**Cup.** `src/game/cup.ts` holds the points, the four tracks and the rule for a tie, `src/app/session.ts` knows what is being played and saves the cup after every race as the plain order of arrival. Pause, results, standings and ceremony are HTML in one element, `src/game/panel.ts`, with one row of choices that works with keys, gamepad, mouse and thumbs. The race stands still behind it. The ceremony is not a video either: it is Nightpour Foundry with the light arch over its start straight, and the three gliders roll in on the real road.
+**Cup.** `src/game/cup.ts` holds the points, the four tracks and the rule for a tie; `src/app/session.ts` knows what is being played and saves the cup after every race as the plain order of arrival. Pause, results, standings and ceremony are HTML in one element, `src/game/panel.ts`, with one row of choices that works with keys, gamepad, mouse and thumbs. The race stands still behind it. The ceremony is not a video either: it is Nightpour Foundry with the light arch over its start straight, and the three gliders roll in on the real road.
 
 **Best times.** `src/app/records.ts` keeps one list per track in the browser. If its storage is full or blocked, the list lives until you close the page.
 
@@ -86,7 +86,7 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 **Music.** `src/audio/music.ts` loads the song in the background after your first key press or tap; the game never waits for it. After its intro, “Neon Velocity” loops over 50 bars; the seam is baked into the MP3 file and sits exactly on the beat. Every track lists its own songs in its `index.ts`: on a new track the music fades over to one of them, and each visit plays the next one. Phones never hold two songs in memory, so there one ends before the other begins.
 
-**Sounds.** Impacts, engines, the announcer and the ambience of each track are recordings, packed into a few MP3 files below `src/audio/packs/`. `src/audio/stock.ts` loads them one after another in the background, 2 to 3 MB for a race, and the game never waits for them. For all signals such as the lights and the energy warning, and as a stand-in for engine, boost and impacts until the recordings are there, `src/audio/sounds.ts` holds small recipes of tones and noise that the browser renders right after loading. Engine, wind, scraping, recharging and ambience in `src/audio/soundscape.ts` run all the time and only change pitch and volume. `src/screens/race/ears.ts` decides what you hear on the track: the nearest rival with the engine of its own glider, who shoots past, arches, spectators. The driving sounds get quieter while the announcer speaks and after you finish. All signals use the notes E, B and F sharp, which fit the music anywhere.
+**Sounds.** Impacts, engines, the announcer and the ambience of each track are recordings, packed into a few MP3 files under `src/audio/packs/`. `src/audio/stock.ts` loads them one after another in the background, 2 to 3 MB for a race, and the game never waits for them. For all signals such as the lights and the energy warning, and as a stand-in for engine, boost and impacts until the recordings are there, `src/audio/sounds.ts` holds small recipes of tones and noise that the browser renders right after loading. Engine, wind, scraping, recharging and ambience in `src/audio/soundscape.ts` run all the time and only change pitch and volume. `src/screens/race/ears.ts` decides what you hear on the track: the nearest rival with the engine of its own glider, who shoots past, arches, spectators. The driving sounds get quieter while the announcer speaks and after you finish. All signals use the notes E, B and F sharp, which fit the music anywhere.
 
 ## Screens and menus
 
@@ -94,7 +94,7 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 **Any display.** `src/game/stage.ts` measures the stage and picks one of three layouts: desktop, landscape, portrait. All displays sit on a curved visor and have a fixed place in each layout (`data-at-tall`, `data-at-flat` in `index.html`). On narrow screens the camera widens its view so you can still read the track. `src/game/touch.ts` turns fingers into the same inputs as keyboard and gamepad.
 
-**Languages.** `src/texts/en.ts` defines which texts there are, `de.ts` has to offer the same ones or the build fails. Words that stand in the page itself carry `data-text` or `data-label` and are swapped with the rest.
+**Languages.** `src/texts/en.ts` defines which texts there are; `de.ts` has to offer the same ones or the build fails. Words that stand in the page itself carry `data-text` or `data-label` and are swapped with the rest.
 
 ## Add your own
 
@@ -102,7 +102,7 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 A new track is a folder in `src/worlds/` with the same four files as the others, `layout.ts`, `road.ts`, `environment.ts` and `index.ts`, plus one entry in `src/worlds/index.ts`. The selection, the maps, the rivals, the best time and the general track tests pick it up from that list. `gate` in `index.ts` says where the sign of the start screen hangs. `tests/worlds.test.ts` also needs one line in `SOLID` that says what counts as a building there.
 
-Each track draws its control points in `layout.ts` in its own folder below `src/worlds/`, with position, roll, width and curvature. There are two tools for that in `src/track/pen.ts`: one puts points on a map, the other drives and steers like a pen and can close the lap by itself. Zones (recharge strips, boost pads, gaps, open edges, clear ice, hot steel) refer to the index of a control point. `node scripts/plot-track.ts mirage` draws plan, elevation and curvature to `.shots/track.svg`, `node scripts/plot-map.ts mirage` the map in [TRACKS.md](TRACKS.md). What is special about each map is in `scripts/maps/`.
+Each track draws its control points in `layout.ts` in its own folder under `src/worlds/`, with position, roll, width and curvature. There are two tools for that in `src/track/pen.ts`: one puts points on a map, the other drives and steers like a pen and can close the lap by itself. Zones (recharge strips, boost pads, gaps, open edges, clear ice, hot steel) refer to the index of a control point. `node scripts/plot-track.ts mirage` draws plan, elevation and curvature to `.shots/track.svg`, `node scripts/plot-map.ts mirage` the map in [TRACKS.md](TRACKS.md). What is special about each map is in `scripts/maps/`.
 
 ### A glider
 
@@ -134,7 +134,7 @@ Everything that uses a browser needs `npm run dev` to be running and Chrome to b
 | `node scripts/e2e-settings.mjs` | Settings from the menus and the pause, with keys, mouse and fingers |
 | `node scripts/e2e-language.mjs` | Every screen in German: nothing left in English, nothing cut off |
 | `node scripts/e2e-sound.mjs` | Music and sounds: loading, muting, the seam of the loop, every sound at the right moment |
-| `node scripts/e2e-touch.mjs portrait` | A lap with fingers only, then every control. Also: landscape |
+| `node scripts/e2e-touch.mjs portrait` | A lap with fingers only, then every control. Use `portrait` or `landscape` |
 | `node scripts/e2e-title.mjs` | Start screen: loading, any key, gamepad button or tap, and back |
 | `node scripts/e2e-choose.mjs` | Track selection with keys, mouse and fingers, memory and picture after switching |
 | `node scripts/e2e-glider.mjs` | The same for the glider selection |
@@ -153,7 +153,7 @@ Everything that uses a browser needs `npm run dev` to be running and Chrome to b
 
 ### URL parameters
 
-They help with development, you need none of them to play. The browser tests take a track as `TRACK=mirage`.
+They help with development. You need none of them to play. The browser tests take a track as `TRACK=mirage`.
 
 | Parameter | What it does |
 | --- | --- |
