@@ -427,9 +427,9 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-panel='pause'] #panel .choices { flex-direction: column; align-items: stretch; bottom: auto; top: 31em; gap: 1em; }
 [data-panel='pause'] #panel .choices span { justify-content: center; min-width: 14em; }
 /* Einstellungen: Je Zeile links der Name, rechts zwischen zwei Pfeilen der Wert. Schräg wie die Karten */
-[data-panel='settings'] .body { position: absolute; inset: 7.4em 0 auto; display: grid; justify-items: center; }
-.dials { display: grid; gap: 0.7em; margin-top: 2.4em; }
-.dial { display: grid; grid-template-columns: 19em 4em 18em 4em; align-items: center; height: 4.4em; padding: 0 0.6em 0 2em; transform: skewX(-9deg); background: rgb(var(--night) / 0.62); border: 0.14em solid rgb(150 200 225 / 0.22); pointer-events: auto; cursor: default; }
+[data-panel='settings'] .body { position: absolute; inset: 5.6em 0 auto; display: grid; justify-items: center; }
+.dials { display: grid; gap: 0.55em; margin-top: 2em; }
+.dial { display: grid; grid-template-columns: 19em 4em 18em 4em; align-items: center; height: 4.15em; padding: 0 0.6em 0 2em; transform: skewX(-9deg); background: rgb(var(--night) / 0.62); border: 0.14em solid rgb(150 200 225 / 0.22); pointer-events: auto; cursor: default; }
 .dial.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, rgb(var(--night) / 0.7)); }
 #panel .dial > :is(b, .value) { transform: skewX(9deg); }
 #panel .dial b { font-size: 1.8em; font-weight: 700; letter-spacing: 0.03em; color: #c3d6de; }
