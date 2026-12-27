@@ -65,7 +65,7 @@ try {
   const first = await read();
   check('ohne Bestzeit fährt kein Geist mit', first.phase === 'green' && first.v > 300 && !first.on && !first.seen.some(Boolean) && first.versus === 'none' && !first.gapShown && !first.place);
   const one = await lap();
-  check('nach einer Runde ist Schluss', one.finish > 25 && one.done && one.rows === 0, one.finish.toFixed(3));
+  check('nach einer Runde ist Schluss', one.finish > 25 && one.done && one.rows === 1, one.finish.toFixed(3));
   check('die erste Zeit ist die Bestzeit und liegt samt Fahrt im Speicher', one.result === 'New record' && one.best === one.finish && one.detail.includes('Now beat your ghost') && one.saved?.length > 20000 && one.saved.length < 200000, `${one.detail}, ${(one.saved?.length / 1024).toFixed(0)} KB`);
   await run(3);
   check('im Ziel bleibt die Uhr stehen', (await read()).time === one.time);

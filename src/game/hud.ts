@@ -468,8 +468,8 @@ export class Hud {
     const gap = fixed(Math.abs(millis(time) - millis(target)) / 1000, 3);
     this.text('result', record ? result.record : result.finished);
     this.text('resultGap', !target ? result.haunt : record ? result.faster(gap) : result.slower(gap));
-    this.text('resultDetail', result.time(formatTime(time)));
-    // Darunter die Bestzeiten. Reicht es nicht dafür, steht die eigene mit Abstand am Ende
+    this.text('resultDetail', '');
+    // Darunter die Bestzeiten, die eigene leuchtet. Reicht es nicht für die Liste, steht sie mit Abstand am Ende
     this.rows.forEach((row, i) => {
       const own = i === (placed < 0 ? ROWS - 1 : placed);
       const { time: its, glider } = i < ROWS - 1 ? list[i] ?? { time: 0, glider: '' } : { time: own ? time : 0, glider: this.glider };
