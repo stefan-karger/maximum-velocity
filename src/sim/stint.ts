@@ -4,16 +4,25 @@ import type { ShipSim } from './ship-sim';
 export class Stint {
   /** Laufende Runde ab 1, 0 = noch vor der Linie. */
   lap = 0;
-  /** Zeit der letzten Runde und die beste seit dem Start, 0 = noch keine. */
+  /** Zeit der letzten Runde, 0 = noch keine. */
   last = 0;
+  /** So viele volle Runden, seit er auf der Strecke ist, und die beste davon. Ein Neustart ändert daran nichts. */
+  laps = 0;
   best = 0;
   /** So lange war die Linie beim letzten Überfahren schon vorbei, in Sekunden. */
   over = 0;
   /** Beginn der laufenden Runde auf der Rennuhr. */
   private from = 0;
 
+  /** Zurück an den Start. */
   reset(): void {
-    this.lap = this.last = this.best = this.over = this.from = 0;
+    this.lap = this.last = this.over = this.from = 0;
+  }
+
+  /** Er kommt neu auf die Strecke. */
+  clear(): void {
+    this.reset();
+    this.laps = this.best = 0;
   }
 
   /** Nach jedem Tick. `clock` = Rennuhr. Ergebnis: ob er gerade über die Linie fuhr. */
@@ -23,6 +32,7 @@ export class Stint {
     this.over = Math.min(dt, past / Math.max(1, sim.speed));
     const at = clock - this.over;
     if (this.lap) {
+      this.laps++;
       this.last = at - this.from;
       this.best = this.best ? Math.min(this.best, this.last) : this.last;
     }

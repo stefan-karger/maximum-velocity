@@ -52,7 +52,7 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 `src/game/drivers.ts` describes driving styles and classes. They only change decisions such as distance, aggression and pauses between boosts, never the physics. They also say who drives which glider. Mistakes come from `src/sim/nerves.ts`: a jerk at the wheel, braking too early, boosting right before a corner. At the start each of them draws whether to try a rocket start and whether it goes wrong.
 
-**Collisions.** `src/sim/contact.ts` treats all gliders as capsules in track coordinates, so it works on the wall and in the half-pipe just like on a straight. Impacts, energy loss, slipstream and the shockwave of a wreck are the same for everyone; the player is simply one of 20.
+**Collisions.** `src/sim/contact.ts` treats all gliders as capsules in track coordinates, so it works on the wall and in the half-pipe just like on a straight. Impacts, energy loss, slipstream and the shockwave of a wreck are the same for everyone; the player is simply one of 30.
 
 **Cup.** `src/game/cup.ts` holds the points, the four tracks and the rule for a tie; `src/app/session.ts` knows what is being played and saves the cup after every race as the plain order of arrival. Pause, results, standings and ceremony are HTML in one element, `src/game/panel.ts`, with one row of choices that works with keys, gamepad, mouse and thumbs. The race stands still behind it. The ceremony is not a video either: it is Nightpour Foundry with the light arch over its start straight, and the three gliders roll in on the real road.
 
@@ -149,6 +149,7 @@ Everything that uses a browser needs `npm run dev` to be running and Chrome to b
 | `node scripts/perf.mjs --rivals 29 --level 2` | Performance over a lap, --vsync counts missed frames, --boost uses the boost |
 | `node scripts/perf.mjs --rivals 29 --seconds 64 --query class=hard` | A whole lap with the field around you. On the slower classes the autopilot pulls away; with nobody near, Chrome queues up frames without display sync and reports hitches that no player ever sees |
 | `node scripts/perf.mjs --rivals 29 --phone 390x750 --cpu 4 --vsync` | The same on an emulated phone |
+| `node scripts/perf.mjs --trial 4 --vsync` | Time trial with four best laps in a row, each a little faster than the last. Counts missed frames over a whole flying lap and around every line; also takes `--phone` and `--cpu` |
 | `node scripts/score-phone.mjs` | HUD on eleven phone and tablet sizes, checked against GOALS.md |
 | `node scripts/score-ship.mjs` | Shape and paint of the glider |
 | `node scripts/score-world.mjs` | City and track |

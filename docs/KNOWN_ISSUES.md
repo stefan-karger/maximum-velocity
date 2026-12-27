@@ -36,7 +36,7 @@ Weak spots and ideas that are deliberately left open. "Visible" means you notice
 | Item | Visible | Finding | Why not now |
 | --- | --- | --- | --- |
 | Hang of about 750 ms shortly after the start, only without vsync | no | 3 of 4 starts. With vsync at most 20.6 ms per frame in 6 starts | Chrome probably queues frames, invisible in normal use |
-| Half a second at 70 to 80 frames per second right after the green light | no | Average 105 to 128 on the four tracks. The dip was there with 19 rivals, too, and only goes away if nobody moves | No single part causes it: rivals, HUD, mirror, sound and effects were switched off one by one |
+| Half a second at 70 to 80 frames per second right after the green light | no | Average 105 to 121 on the four tracks. The dip was there with 19 rivals, too, and only goes away if nobody moves | No single part causes it: rivals, HUD, mirror, sound and effects were switched off one by one |
 | Uneven frame cost | no | p99 around 25 ms without vsync, 13.6 to 14.1 ms with it | Without vsync you mostly measure how Chrome queues frames |
 
 ## Phone

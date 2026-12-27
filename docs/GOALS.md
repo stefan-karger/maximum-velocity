@@ -218,7 +218,7 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | R2 | Easy to see, never in the way | Recognisable as your own glider as a ghost up to 60 m ahead, a trail beyond that; it fades when you fly through it and hides neither the road nor the next corner | 20 |
 | R3 | You always know where you stand | Gap in time at the same place on the track, right to 0.05 s, readable in passing, the ghost on the map, every lap reported at the line with its gap to the best | 20 |
 | R4 | Laps that flow | No countdown, no finish and no cut: the clock starts at the line, right to a fraction of a tick, and each lap runs straight into the next until you stop. A new best lap is the ghost from the same line on, R is a new start at once (`node scripts/e2e-ghost.mjs`) | 20 |
-| R5 | Costs nothing | Race with 19 rivals at most 3% fewer frames than the last version, no missed frame in the time trial, less than 100 KB in the browser for each track | 15 |
+| R5 | Costs nothing | Race at most 3% fewer frames than the last version, no missed frame in the time trial, less than 100 KB in the browser for each track | 15 |
 | Knockout | Fair | Only a faster run replaces the ghost, only your own runs count, nothing about the ghost changes how you drive | – |
 
 ## S. Cup, start and pause

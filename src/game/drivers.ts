@@ -112,6 +112,6 @@ export type LevelName = keyof typeof LEVELS;
 export const MODES = ['time', 'cup', 'race'] as const;
 export type Mode = (typeof MODES)[number];
 
-/** Wer mitfährt. `solo` ist das Zeitfahren: allein, eine Runde, gegen den Geist der eigenen Bestzeit. */
+/** Wer mitfährt. `solo` ist das Zeitfahren: allein, beliebig viele Runden, gegen den Geist der eigenen Bestzeit. */
 export const CHOICES = ['solo', 'easy', 'medium', 'hard'] as const;
 export type Choice = (typeof CHOICES)[number];

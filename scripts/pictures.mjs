@@ -8,14 +8,13 @@ import { last, toCards, toTracks } from './flow.mjs';
 const base = process.env.BASE_URL ?? 'http://localhost:5188';
 const wanted = process.argv.slice(2);
 const want = (name) => !wanted.length || wanted.includes(name);
-/** Sekunden nach dem Zünden der Ampel. Der ruhige Autopilot bleibt mitten im Feld, der schnelle fährt vorneweg. Beide fahren jedes Mal gleich. */
+/** Sekunden nach dem Zünden der Ampel. Der ruhige Autopilot fährt sich auf Mittel von ganz hinten bis nach vorn, und zwar jedes Mal gleich. */
 const FIELD = '?track=saltglass&auto=calm&rivals=29&class=medium';
-const FAST = '?track=saltglass&auto&rivals=29&class=hard';
 const DESERT = '?track=mirage&auto=calm&rivals=29&class=medium';
 /** Das große Bild oben zeigt immer den Limelight in Saltglass, das Aushängeschild des Spiels. */
 const TITLE = ['?track=saltglass&auto=calm&rivals=29&class=hard&glider=limelight', 24.48];
-const RACE = [2.4, 5.6, 18.4];
-const WIN = 124;
+/** Start, zwei Stellen im Gedränge und der Sieg. */
+const RACE = [2.4, 5.6, 12.5, 150.4];
 const TRACK = [12, 18.4, 31.2, 34.4];
 /** In der Wüste: Start, letzte Kurve, Looping. Dazu die Röhre: Stelle auf der Strecke in Metern und wie lange der Gleiter dort mit gehaltenem Lenken herumwandert. */
 const DUNES = [3.2, 33, 41.6];
@@ -73,7 +72,7 @@ try {
   await page.setViewportSize({ width: 1600, height: 900 });
   if (want('titel')) magick(...(await stops(page, TITLE[0], [TITLE[1]], 'titel')), '-quality', '88', 'docs/title.jpg');
   if (want('rennen')) {
-    const files = [...(await stops(page, FIELD, RACE, 'rennen')), ...(await stops(page, FAST, [WIN], 'ziel'))];
+    const files = await stops(page, FIELD, RACE, 'rennen');
     four(files, 'docs/race.jpg');
     way(files[0], 'race', '856x642+320+250');
   }
@@ -153,7 +152,7 @@ try {
     way(files[0], 'trial', '640x480+530+370');
   }
   if (want('strecke')) {
-    const files = await stops(page, FAST, TRACK, 'strecke');
+    const files = await stops(page, FIELD, TRACK, 'strecke');
     four(files, 'docs/track.jpg');
     tile(files[3], 'saltglass');
   }

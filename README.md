@@ -56,7 +56,7 @@ On a phone, play upright or sideways and rotate whenever you like, even mid-race
 
 ## Under the hood
 
-Built with [Three.js](https://threejs.org) and TypeScript. Tracks and worlds are generated in code, and the game runs at around 120 frames per second even on integrated Intel graphics (UHD 630). To run it yourself, you need Node 24 or newer:
+Built with [Three.js](https://threejs.org) and TypeScript. Tracks and worlds are generated in code, and the game runs at more than 100 frames per second even on integrated Intel graphics (UHD 630). To run it yourself, you need Node 24 or newer:
 
 ```sh
 npm install

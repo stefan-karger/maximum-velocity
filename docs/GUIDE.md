@@ -140,11 +140,11 @@ The times are roughly what the best rival needs for three laps.
 
 | Style | Who | How to spot them | Favourite glider |
 | --- | --- | --- | --- |
-| Clean | Vesper, Kestrel, Wren, Bodo | stay on the line and rarely make mistakes | mixed, mostly Limelight |
-| Pushy | Onyx, Marlow, Rook, Bracken | drive up close and bump | Parallax |
-| Stalkers | Quill, Ilex, Pike, Nimbus | sit in your slipstream and pull out late | mostly Longshot |
-| Careful | Tamsin, Halma, Oriel, Tern | keep their distance and save energy | mixed, mostly Limelight |
-| Wild | Sable, Juno, Umber | fast, but prone to mistakes | Undertow |
+| Clean | Vesper, Kestrel, Wren, Bodo, Yarrow, Moth, Hobb | stay on the line and rarely make mistakes | mixed, mostly Limelight |
+| Pushy | Onyx, Marlow, Rook, Bracken, Calyx, Nettle | drive up close and bump | Parallax |
+| Stalkers | Quill, Ilex, Pike, Nimbus, Flint, Garnet | sit in your slipstream and pull out late | mostly Longshot |
+| Careful | Tamsin, Halma, Oriel, Tern, Perrin, Lumen | keep their distance and save energy | mixed |
+| Wild | Sable, Juno, Umber, Sorrel | fast, but prone to mistakes | Undertow |
 
 Form and grid positions are shuffled for every race. Below your position you see who is ahead, who is behind and by how many seconds.
 

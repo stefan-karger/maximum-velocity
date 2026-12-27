@@ -9,7 +9,7 @@ import { Lookout } from '../src/sim/traffic';
 import { trackOf, WORLDS } from '../src/worlds';
 import { saltglassBarrage } from '../src/worlds/saltglass/layout';
 import { Track } from '../src/track/track';
-import { garage } from '../src/game/drivers';
+import { garage, LEVELS, type LevelName } from '../src/game/drivers';
 import { HANDLING } from '../src/vehicles/limelight/handling';
 import { HANDLING as LONGSHOT } from '../src/vehicles/longshot/handling';
 
@@ -125,8 +125,8 @@ describe('Verkehr', () => {
   const fleet = { object: { visible: true }, set() {}, commit() {} } as unknown as ShipFleet;
 
   /** 29 Gegner in ausgeloster Aufstellung und ein Spieler dahinter, der nach `park` Sekunden stehen bleibt. */
-  function race(seconds: number, park = Infinity, on = track, line = course) {
-    const field = new Field(on, garage(29), fleet, seeded(11));
+  function race(seconds: number, park = Infinity, on = track, line = course, level: LevelName = 'medium', seed = 11) {
+    const field = new Field(on, garage(29), fleet, seeded(seed));
     const me = new ShipSim(on, HANDLING);
     const run = new Race(on, [...field.ships, me]);
     const mine = new Driver(me, line, { boost: true });
@@ -135,7 +135,7 @@ describe('Verkehr', () => {
     field.join(run);
     field.draw();
     run.lineUp(field.grid);
-    field.reset();
+    field.reset(level);
     run.start();
     let worst = 0; let parked = 0;
     for (let t = 0; run.clock < seconds && t < seconds + 10; t += FIXED_DT) {
@@ -154,12 +154,16 @@ describe('Verkehr', () => {
     return { run, me, worst };
   }
 
-  it.each(WORLDS.map((w) => [w.id, w] as const))('bringt alle 30 auf %s ohne Ausfall und ohne Durchdringen durch Start und erste Kurven', { timeout: 30000 }, (_, world) => {
+  /** Jede Strecke in jeder Klasse, jedes Mal in einer anderen Aufstellung. */
+  const STARTS = WORLDS.flatMap((world, i) => (['easy', 'medium', 'hard'] as const).map((level, k) => ({ id: world.id, world, level, seed: 11 + 7 * (3 * i + k) })));
+
+  it.each(STARTS)('bringt alle 30 auf $id ($level) ohne Ausfall und ohne Durchdringen durch Start und erste Kurven', { timeout: 30000 }, ({ world, level, seed }) => {
     const on = trackOf(world);
-    const { run, worst } = race(20, Infinity, on, courseOf(on, HANDLING));
+    const { run, worst } = race(20, Infinity, on, courseOf(on, HANDLING), level, seed);
     expect(worst).toBeLessThan(0.3);
     expect(run.racers.filter((r) => r.out)).toHaveLength(0);
-    expect(Math.min(...run.racers.map((r) => r.sim.speed))).toBeGreaterThan(180);
+    // Keiner hängt fest: In jeder Klasse sind alle ähnlich nah an ihrem Reisetempo
+    expect(Math.min(...run.racers.map((r) => r.sim.speed))).toBeGreaterThan(205 * LEVELS[level].top);
   });
 
   it('fährt um einen herum, der auf der Strecke steht', { timeout: 30000 }, () => {

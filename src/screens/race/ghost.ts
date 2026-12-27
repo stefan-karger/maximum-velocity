@@ -1,6 +1,6 @@
 import { Matrix4, Vector3, type Object3D } from 'three';
 import { ghostRun } from '../../app/records';
-import { saveRun } from '../../app/storage';
+import { runTime, saveRun } from '../../app/storage';
 import { Playback, Recorder, type GhostPose, type Run } from '../../sim/ghost';
 import type { ShipSim } from '../../sim/ship-sim';
 import type { Track } from '../../track/track';
@@ -27,6 +27,8 @@ export class Ghost {
   private world = '';
   /** Ohne Speicher im Browser gelten sie wenigstens für diesen Besuch. */
   private readonly runs = new Map<string, Run>();
+  /** Neue Bestzeit, die noch nicht im Speicher des Browsers steht. */
+  private fresh: { world: string; track: Track; run: Run } | null = null;
   private readonly recorder = new Recorder();
   private readonly pose = blank();
   private readonly past = blank();
@@ -41,6 +43,7 @@ export class Ghost {
 
   /** Holt die Bestzeit dieser Strecke. */
   visit(world: string, track: Track): void {
+    this.keep();
     this.world = world;
     const [here, stored] = [this.runs.get(world) ?? null, ghostRun(world, track)];
     this.best = here && stored ? (stored.time < here.time ? stored : here) : here ?? stored;
@@ -48,6 +51,7 @@ export class Ghost {
 
   /** In der Aufstellung. `alone` = es geht um die Zeit, sonst bleibt er weg. Er kommt erst an der Linie dazu. */
   lineUp(alone: boolean): void {
+    this.keep();
     this.hologram.hide();
     this.chase(alone ? this.best : null);
   }
@@ -73,14 +77,24 @@ export class Ghost {
     this.recorder.step(sim, throttle);
   }
 
-  /** Runde zu Ende. Ergebnis: ob das die neue Bestzeit ist. */
+  /** Runde zu Ende. Ergebnis: ob das die neue Bestzeit ist. Sie gilt sofort, in den Speicher kommt sie erst mit keep(). */
   finish(sim: ShipSim, time: number, glider: string): boolean {
     if (this.best && time >= this.best.time) return false;
     this.best = this.recorder.finish(sim, time, glider);
     this.runs.set(this.world, this.best);
-    // In einem zweiten Tab fuhr jemand vielleicht schon schneller
-    if ((ghostRun(this.world, sim.track)?.time ?? Infinity) > time) saveRun(this.world, this.best);
+    this.fresh = { world: this.world, track: sim.track, run: this.best };
     return true;
+  }
+
+  /** Speichert die neue Bestzeit samt Fahrt. Am Handy kostet das ein paar Millisekunden, darum nicht genau auf der Linie. */
+  keep(): void {
+    if (!this.fresh) return;
+    const { world, track, run } = this.fresh;
+    this.fresh = null;
+    // In einem zweiten Tab fuhr jemand vielleicht schon schneller. Nur dann lohnt es, die ganze Fahrt zu lesen
+    const stored = runTime(world);
+    if (stored > 0 && stored <= run.time && ghostRun(world, track)) return;
+    saveRun(world, run);
   }
 
   /** Zu schlagende Zeit, 0 = keine. */

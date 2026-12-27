@@ -22,6 +22,10 @@ Thirty gliders on the grid.
 - Every rival now speeds up before the long jump on Saltglass Barrage, whatever the class, and nobody drives faster after the finish than during the race.
 - Tern now flies a Parallax, so no two rivals look the same.
 
+### Fixed
+
+- On short phones held upright, the standings after a cup race no longer run into the name of the next track.
+
 ## [0.25.0] - 2026-12-27
 
 A new name: Vibe Zero is now **Maximum Velocity**.

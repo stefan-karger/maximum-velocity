@@ -88,13 +88,13 @@ describe('Aufzeichnung', () => {
   });
 });
 
-/** Fährt fließende Runden, ohne Boost, damit jede nur vom Fahren abhängt. `each` bekommt jeden Tick zu sehen, `crossed` jede Linie. */
-function flow(laps: number, share = 1, each: (stint: Stint, sim: ShipSim, race: Race) => void = () => {}, crossed: (stint: Stint, sim: ShipSim, race: Race, throttle: number) => void = () => {}, world = WORLDS[0]!) {
+/** Fährt fließende Runden, sonst ohne Boost, damit jede nur vom Fahren abhängt. `each` bekommt jeden Tick zu sehen, `crossed` jede Linie. */
+function flow(laps: number, share = 1, each: (stint: Stint, sim: ShipSim, race: Race, throttle: number) => void = () => {}, crossed: (stint: Stint, sim: ShipSim, race: Race, throttle: number) => void = () => {}, world = WORLDS[0]!, boost = false) {
   const track = trackOf(world);
   const sim = new ShipSim(track, HANDLING);
   const race = new Race(track, [sim]);
   race.lineUp([0], Infinity);
-  const driver = new Driver(sim, courseOf(track, HANDLING), { boost: false, speedLimit: HANDLING.maxSpeed * share });
+  const driver = new Driver(sim, courseOf(track, HANDLING), { boost, speedLimit: HANDLING.maxSpeed * share });
   const input = { ...NEUTRAL_INPUT };
   const stint = new Stint();
   race.start();
@@ -103,7 +103,7 @@ function flow(laps: number, share = 1, each: (stint: Stint, sim: ShipSim, race: 
     sim.step(input);
     race.step(FIXED_DT);
     sim.events.length = 0;
-    each(stint, sim, race);
+    each(stint, sim, race, input.throttle);
     if (stint.step(sim, race.clock, FIXED_DT)) crossed(stint, sim, race, input.throttle);
   }
   return { sim, race, stint, track };
@@ -118,11 +118,21 @@ describe('Fließende Runden', () => {
     expect(race.stage).toBe(LAPS - 1);
   });
 
-  it('die Uhr läuft ab der Linie, die Runden ergeben zusammen genau die ganze Fahrt', () => {
+  it('am Start beginnt alles neu, nur die Runden des Besuchs bleiben gezählt', () => {
+    const { stint } = flow(2);
+    const { best } = stint;
+    stint.reset();
+    expect([stint.lap, stint.last, stint.time(5)]).toEqual([0, 0, 0]);
+    expect([stint.laps, stint.best]).toEqual([2, best]);
+    stint.clear();
+    expect([stint.laps, stint.best]).toEqual([0, 0]);
+  });
+
+  it.each(WORLDS.map((w) => [w.id, w] as const))('die Uhr läuft auf %s ab der Linie, die Runden ergeben zusammen genau die ganze Fahrt', { timeout: 30000 }, (_, world) => {
     const lines: number[] = [];
     const times: number[] = [];
     let early = 0;
-    const { stint } = flow(3, 1, (s, sim, race) => { if (sim.distance < 0) early = Math.max(early, s.time(race.clock)); }, (s, _, race) => { lines.push(race.clock - s.over); if (s.last) times.push(s.last); });
+    const { stint } = flow(3, 1, (s, sim, race) => { if (sim.distance < 0) early = Math.max(early, s.time(race.clock)); }, (s, _, race) => { lines.push(race.clock - s.over); if (s.last) times.push(s.last); }, world);
     expect(early, 'im Anlauf steht sie').toBe(0);
     expect(times).toHaveLength(3);
     expect(times.reduce((a, b) => a + b)).toBeCloseTo(lines.at(-1)! - lines[0]!, 9);
@@ -130,25 +140,34 @@ describe('Fließende Runden', () => {
     expect(times[0], 'aus dem Stand dauert es länger').toBeGreaterThan(times[1]! + 0.5);
   });
 
-  it('der Geist einer fliegenden Runde fährt genau diese Runde', () => {
+  it.each(WORLDS.map((w) => [w.id, w] as const))('der Geist einer fliegenden Runde mit Boost fährt auf %s genau diese Runde', { timeout: 30000 }, (_, world) => {
     const recorder = new Recorder();
-    const ticks: { time: number; way: number; pos: Vector3 }[] = [];
+    const ticks: { time: number; way: number; pos: Vector3; bank: number; boost: boolean }[] = [];
     let run: Run | null = null;
-    flow(2, 1, (s, sim, race) => { if (s.lap === 2 && s.way(sim) < sim.track.length) { recorder.step(sim, 1); ticks.push({ time: s.time(race.clock), way: s.way(sim), pos: sim.pos.clone() }); } }, (s, sim, _, throttle) => {
+    flow(2, 1, (s, sim, race, throttle) => {
+      if (s.lap !== 2) return;
+      recorder.step(sim, throttle);
+      if (s.way(sim) < sim.track.length) ticks.push({ time: s.time(race.clock), way: s.way(sim), pos: sim.pos.clone(), bank: sim.bank, boost: Boolean(sim.boosting) });
+    }, (s, sim, _, throttle) => {
       if (s.lap === 2) recorder.start(sim, throttle, sim.distance - s.way(sim), s.over);
       if (s.lap === 3) run = recorder.finish(sim, s.last, 'limelight');
-    });
+    }, world, true);
     const playback = new Playback(run!);
     const pose = blank();
-    let [off, late] = [0, 0];
-    for (const { time, way, pos } of ticks) {
+    let [off, late, tilt, wrong] = [0, 0, 0, 0];
+    for (const { time, way, pos, bank, boost } of ticks) {
       playback.at(time, pose);
       off = Math.max(off, pose.pos.distanceTo(pos));
       late = Math.max(late, Math.abs(playback.timeAt(way) - time));
+      tilt = Math.max(tilt, Math.abs(pose.roll - bank));
+      if (pose.power > 1.5 !== boost) wrong++;
     }
     expect(ticks.length).toBeGreaterThan(3000);
     expect(off).toBeLessThan(0.35);
     expect(late).toBeLessThan(0.005);
+    expect(tilt, 'gleiche Schräglage, auch beim schnellen Umlegen keine 6 Grad daneben').toBeLessThan(0.1);
+    expect(ticks.filter((t) => t.boost).length, 'er zündet auch').toBeGreaterThan(100);
+    expect(wrong / ticks.length, 'nur beim Umschalten einen Wimpernschlag daneben').toBeLessThan(0.02);
     playback.at(0, pose);
     expect(pose.power, 'er kommt schon mit Schub über die Linie').toBeGreaterThan(0);
   });
@@ -225,8 +244,30 @@ describe('Bestzeit im Zeitfahren', () => {
     ghost.lineUp(true);
     ghost.begin(sim, 1, 0, 0);
     for (let i = 0; i < 30; i++) ghost.step(sim, 1);
-    return ghost.finish(sim, time, 'undertow');
+    const best = ghost.finish(sim, time, 'undertow');
+    ghost.keep();
+    return best;
   };
+
+  it('schreibt nicht auf der Linie, aber spätestens vor dem nächsten Start oder der nächsten Strecke', () => {
+    open();
+    const finish = (time: number): Ghost => {
+      const ghost = new Ghost();
+      const sim = new ShipSim(trackOf(world), HANDLING);
+      ghost.visit(world.id, trackOf(world));
+      ghost.begin(sim, 1, 0, 0);
+      for (let i = 0; i < 30; i++) ghost.step(sim, 1);
+      expect(ghost.finish(sim, time, 'undertow')).toBe(true);
+      expect(ghost.best!.time).toBe(time);
+      return ghost;
+    };
+    finish(50);
+    expect(loadRun(world.id)).toBeNull();
+    finish(49).lineUp(true);
+    expect(loadRun(world.id)!.time).toBe(49);
+    finish(48).visit(WORLDS[1]!.id, trackOf(WORLDS[1]!));
+    expect(loadRun(world.id)!.time).toBe(48);
+  });
 
   it('kommt unverändert aus dem Speicher zurück und bleibt klein', () => {
     open();

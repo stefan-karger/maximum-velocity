@@ -98,15 +98,21 @@ const RUN = (world: string): string => `maximum-velocity.trial.${world}.v1`;
 export function saveRun(world: string, { data, ...run }: Run): void {
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   let text = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  // Das geschieht mitten in der Fahrt. Mit `...` dauerte es am Handy zehnmal so lange
+  for (let i = 0; i < bytes.length; i += 0x2000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x2000) as unknown as number[]);
   write(RUN(world), JSON.stringify({ ...run, data: btoa(text) }));
 }
+/** Nur ihre Zeit, 0 = keine. Sie steht ganz vorn, so bleibt die lange Fahrt dahinter ungelesen. */
+export const runTime = (world: string): number => Number(/"time":([\d.]+)/.exec(read(RUN(world))?.slice(0, 80) ?? '')?.[1]) || 0;
 /** Null, wenn es keine gibt oder sie nicht zu lesen ist. */
 export function loadRun(world: string): Run | null {
   try {
     const { time, glider, length, data } = JSON.parse(read(RUN(world)) ?? '') as { time: unknown; glider: unknown; length: unknown; data: string };
     if (typeof time !== 'number' || typeof glider !== 'string' || typeof length !== 'number') return null;
-    return { time, glider, length, data: new Float32Array(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer) };
+    const text = atob(data);
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return { time, glider, length, data: new Float32Array(bytes.buffer) };
   } catch {
     return null;
   }

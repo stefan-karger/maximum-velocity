@@ -19,7 +19,10 @@ const CLOSE = 40;
 
 /** Mit so viel Luft zur Seite fährt er vorbei, sonst folgt er. */
 const ASIDE = 0.4;
-/** Abstand nach vorn, der im Stand genügt, in Metern von Mitte zu Mitte, und so viel mehr je m/s. Sonst hielte am Start jede Reihe die nächste auf. */
+/**
+ * Abstand nach vorn, der im Stand genügt, in Metern von Mitte zu Mitte, und so viel mehr je m/s, höchstens der gewohnte Abstand des Fahrers.
+ * Sonst hielte am Start jede Reihe die nächste auf. Drängler und Stalker haben ihren vollen Abstand schon kurz nach dem Start, die Vorsichtigen erst bei fast 300 m/s.
+ */
 const QUEUE = { still: 9.5, perSpeed: 0.05 } as const;
 /** Übliches Tempo quer beim Spurwechsel in m/s. */
 const SIDEWAYS = 11;

@@ -36,6 +36,8 @@ const NAGGING = 20;
 const SHOCK = 8;
 /** Ändert sich die Strecke, meldet es das Display frühestens und spätestens so lange danach und lässt es so lange stehen, in Sekunden. */
 const NEWS = { after: 2.2, until: 10, stays: 2.4 } as const;
+/** Zeitfahren: So lange nach der Linie kommt eine neue Bestzeit in den Speicher, in Sekunden. Dann steht die Meldung schon, und auf der Linie bleibt das Bild ruhig. */
+const KEEP = 1;
 /** Im Ziel hat man die Finger noch auf Gas und Boost, so lange zählt dort kein Druck. In Sekunden. */
 const LOCK = 0.9;
 /** Das angehaltene Bild wird so oft erneuert, in Sekunden: Der Browser könnte es verloren haben. */
@@ -170,6 +172,7 @@ export class RaceScreen implements Screen {
     this.craft.wear(this.game.vehicle, true);
     this.game.gather();
     this.settle();
+    this.stint.clear();
     this.restart();
     this.game.tuning.again();
     if (!this.alone) this.flight.begin();
@@ -353,7 +356,8 @@ export class RaceScreen implements Screen {
     this.halting = this.lostFor > 0;
     if (this.halting) return;
     this.stillFor = 0;
-    this.pause.open(() => this.driving && this.stint.best ? texts.pause.laps(this.stint.lap - 1, formatTime(this.stint.best)) : this.event, () => this.leaving, race.clock > -1);
+    this.ghost.keep(); // wer hier aufhört, schließt vielleicht gleich das Fenster
+    this.pause.open(() => this.driving && this.stint.laps ? texts.pause.laps(this.stint.laps, formatTime(this.stint.best)) : this.event, () => this.leaving, race.clock > -1);
   }
 
   /** Was im Ziel zur Wahl steht. Im Cup zählt das Ergebnis erst, wenn es weitergeht. */
@@ -438,8 +442,11 @@ export class RaceScreen implements Screen {
     const { stint, ghost, input: { throttle } } = this;
     const { venue: { sim, race } } = this.game;
     if (!green) return;
-    ghost.step(sim, throttle);
-    if (!stint.step(sim, race.clock, FIXED_DT)) return;
+    if (stint.lap) ghost.step(sim, throttle);
+    if (!stint.step(sim, race.clock, FIXED_DT)) {
+      if (stint.time(race.clock) > KEEP) ghost.keep();
+      return;
+    }
     if (stint.last) this.timed(stint.last);
     ghost.begin(sim, throttle, sim.distance - stint.way(sim), stint.over);
   }
@@ -589,7 +596,7 @@ export class RaceScreen implements Screen {
     chase.update(target, dt, time);
     if (this.flight.on) this.flight.move(chase, target, venue.track, sim.local.s, race.order[0]!.sim.local.s);
     air.update(chase.camera, target.vel, target.speed, venue.environment.weather, dt);
-    venue.draw(chase.camera, dt, time, racing ? race.lamps : 0, !racing ? 99 : race.phase === 'green' ? race.clock : -1);
+    venue.draw(chase.camera, dt, time, racing ? race.lamps : 0, !racing || this.trial ? 99 : race.phase === 'green' ? race.clock : -1); // im Zeitfahren bleibt die Ampel aus
     if (!alone) field.place(race, alpha, dt, race.phase === 'lights' ? 0.55 + 0.45 * Math.sin(time * 9) ** 2 : 0.2);
     if (!alone) {
       field.spray(sparks, chase.camera.position, dt);
@@ -653,7 +660,7 @@ export class RaceScreen implements Screen {
     panel.recharging = sim.recharging;
     panel.alarm = alarm.level;
     panel.pulse = alarm.pulse;
-    panel.lap = sim.lap;
+    panel.lap = this.trial ? Math.max(1, stint.lap) : sim.lap;
     panel.lapTime = sim.lapTime;
     // Im Zeitfahren ist die Bestzeit die des Geists. Eine Rennrunde im Windschatten zählt dort nicht
     const clock = stint.time(race.clock);

@@ -112,6 +112,8 @@ export class Hud {
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
   private gapAt = -1;
   private warming = true;
+  /** Wechselt die große Meldung, ist die übrige Schrift erst in den nächsten Bildern dran: 2 = dieses Bild gehört der Meldung, 1 = dann die Zeiten, 0 = alles. */
+  private queue = 0;
 
   constructor(root: HTMLElement, stage: Stage, track: Track, vehicle: Vehicle) {
     this.root = root;
@@ -147,13 +149,14 @@ export class Hud {
 
   /**
    * Zeigt die große Meldung zu Beginn ein paar Bilder lang unsichtbar blass. Chrome übersetzt für sie eigene Zeichenprogramme,
-   * das kostet einmal rund 30 ms und fiele sonst mitten in die Fahrt.
+   * das kostet einmal rund 30 ms und fiele sonst mitten in die Fahrt. Das Minus fehlt in manchen Schriften, auch die Suche nach Ersatz dauert.
    */
   private warmUp(): void {
     const box = this.root.querySelector<SVGElement>('.message')!;
     box.ariaHidden = 'true';
     this.text('message', texts.calls.empty);
-    this.text('detail', formatTime(12.345));
+    this.text('detail', `${formatTime(12.345)}\u2003${signed(-1)}`);
+    this.text('gap', signed(-1));
     this.flag('warming', true);
     let left = 12;
     const next = (): void => {
@@ -406,10 +409,12 @@ export class Hud {
     });
   }
 
-  private text(name: string, value: string): void {
-    if (this.cache.get(name) === value) return;
+  /** Ergebnis: ob sich etwas geändert hat. */
+  private text(name: string, value: string): boolean {
+    if (this.cache.get(name) === value) return false;
     this.cache.set(name, value);
     this.slots.get(name)!.textContent = value;
+    return true;
   }
 
   /** Platz, Runde, Ampel, Ergebnis und Aufstellung. */
@@ -434,7 +439,7 @@ export class Hud {
     const touch = this.stage.device === 'touch';
     const { grid } = texts;
     const rivals = race ? race.racers.length - 1 : DRIVERS.length;
-    if (!done) this.text('eventHint', s.tip || (!trial ? grid.rivals(rivals, touch) : trial.target ? grid.ghost(touch) : grid.first(touch)));
+    if (!done && (s.event || s.tip)) this.text('eventHint', s.tip || (!trial ? grid.rivals(rivals, touch) : trial.target ? grid.ghost(touch) : grid.first(touch)));
     this.flag('done', done);
     if (!done) this.resultAt = -1;
     else this.results(race, me, s);
@@ -449,7 +454,7 @@ export class Hud {
     }
     // Viermal je Sekunde, sonst flackern die Hundertstel
     const beat = Math.floor(race.clock * 4);
-    if (beat === this.gapAt) return;
+    if (beat === this.gapAt || this.queue) return;
     this.gapAt = beat;
     this.flag('versus', trial.gap > 0 ? 'behind' : 'ahead'); // im selben Takt, sonst widerspräche die Farbe der Zahl
     this.text('gap', signed(trial.gap));
@@ -531,17 +536,23 @@ export class Hud {
       this.bar.setAttribute('stroke-dasharray', dash);
     }
     const { hud, calls } = texts;
+    // An der Linie ändert sich fast alles auf einmal. Alles in einem Bild neu zu setzen dauert am Handy zu lange
+    const lost = s.wrongWay && !s.message;
+    this.queue = Math.max(0, this.queue - 1);
+    if (!this.warming) {
+      if (this.text('message', lost ? calls.wrongWay : s.message)) this.queue = 2;
+      this.text('detail', lost ? (this.stage.device === 'keys' ? calls.pressR : calls.viaPause) : s.detail);
+    }
     this.text('boost', s.boosting ? hud.boosting : s.draft ? hud.slipstream : s.boostReady ? hud.ready : hud.empty);
     this.raceInfo(s);
     // Im Rennen zählt die ganze Zeit seit Grün, sie bleibt im Ziel stehen. Im Zeitfahren springt sie an der Linie zurück
     const clock = s.trial ? s.trial.time : s.race ? s.me.finish || s.race.clock : s.lapTime;
     this.text('time', formatTime(clock, true));
-    this.text('last', formatTime(s.lastLap));
-    this.text('best', formatTime(s.bestLap));
-    const lost = s.wrongWay && !s.message;
-    if (!this.warming) {
-      this.text('message', lost ? calls.wrongWay : s.message);
-      this.text('detail', lost ? (this.stage.device === 'keys' ? calls.pressR : calls.viaPause) : s.detail);
+    if (this.queue < 2) {
+      this.text('last', formatTime(s.lastLap));
+      this.text('best', formatTime(s.bestLap));
+      this.flag('hasBest', s.bestLap > 0);
+      this.flag('hasLast', s.lastLap > 0);
     }
     this.flag('boosting', s.boosting);
     this.flag('draft', s.draft && !s.boosting);
@@ -552,8 +563,6 @@ export class Hud {
     this.text('energy', s.alarm === 2 ? (wide ? hud.energyCritical : hud.critical) : s.alarm ? (wide ? hud.energyLow : hud.low) : hud.energy);
     this.flag('alarm', s.alarm);
     if (s.alarm) this.gaugeBox.style.setProperty('--pulse', s.pulse.toFixed(2));
-    this.flag('hasBest', s.bestLap > 0);
-    this.flag('hasLast', s.lastLap > 0);
     this.flag('record', s.record);
     this.flag('wrong', lost);
     this.flag('help', s.showHelp);
