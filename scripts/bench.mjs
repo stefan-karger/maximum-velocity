@@ -9,8 +9,8 @@ try {
   console.log(`Leere Seite: ${hz.toFixed(1)} ms pro Bild`);
   for (const skip of [3, 13, 26]) {
     await page.goto(`${base}/?auto&freeze&skip=${skip}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.vibeZero, null, { timeout: 30000 });
-    const r = await page.evaluate(() => Array.from({ length: window.vibeZero.levels - 1 }, (_, i) => window.vibeZero.bench(i + 1)));
+    await page.waitForFunction(() => window.velocity, null, { timeout: 30000 });
+    const r = await page.evaluate(() => Array.from({ length: window.velocity.levels - 1 }, (_, i) => window.velocity.bench(i + 1)));
     console.log(`Sekunde ${skip}: ${r.map((x, i) => `Stufe ${i + 1} ${x.toFixed(1)} ms`).join('  ')}`);
   }
 } finally { await browser.close(); }

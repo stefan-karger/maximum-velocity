@@ -1,139 +1,18 @@
-// Zeichnet das Logo und alles, was daraus entsteht: Browser-Symbol, App-Symbole, Schriftzug, Kopf fürs README, Bild zum Teilen.
-// node scripts/logo.mjs   Braucht Chrome und ImageMagick (magick). Die verworfenen Ideen liegen in design/logo/ideas.
+// Zeichnet das Logo und alles, was daraus entsteht: Browser-Symbol, App-Symbole, Schriftzug, Laufschrift am Tor, Kopf fürs README, Bild zum Teilen.
+// node scripts/logo.mjs   Braucht Chrome und ImageMagick (magick). Die Bilder dahinter sind Aufnahmen aus dem Spiel und liegen in design/logo/scenes.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const WHITE = '#F5F8FF';
-const BLUE = '#1F66FF';
-const CYAN = '#2FE6FF';
+const CYAN = '#22E0FF';
 const PINK = '#FF2A9D';
-const TOWER = '#130A2E';
-const LAMP = '#FFC46B';
-const SKY = [[0, '#12082E'], [0.52, '#5E1590'], [0.86, '#F02C96'], [1, '#FF6F86']];
+const NIGHT = '#070A16';
+const SLANT = Math.tan((12 * Math.PI) / 180);
 
 const round = (v) => +v.toFixed(1);
 const path = (points) => `M${points.map((p) => `${round(p[0])} ${round(p[1])}`).join('L')}Z`;
-const shape = (points, fill) => `<path d="${path(points)}" fill="${fill}"/>`;
-let ids = 0;
-const blur = (inner, radius, opacity) => {
-  const id = `b${ids++}`;
-  return `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${radius}"/></filter><g filter="url(#${id})" opacity="${opacity}">${inner}</g>`;
-};
-const sky = (width, height) => {
-  const id = `s${ids++}`;
-  return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${SKY.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('')}</linearGradient><rect width="${width}" height="${height}" fill="url(#${id})"/>`;
-};
-
-/**
- * Der Looping: ein Band im Raum, schräg von vorn gesehen. Es zerfällt in drei zusammenhängende Flächen:
- * Einfahrt (Innenseite), Außenseite rechts, Innenseite links mit der Ausfahrt.
- * size ist die Höhe des Rings, cx und cy seine Mitte. Jede Fläche liegt auf einer etwas größeren in Cyan:
- * So läuft die Leuchtkante auch dort durch, wo sich das Band wegdreht.
- */
-function loop({ size, cx, cy, wide = 132, edge = 10, rim = size / 90, blue = BLUE }) {
-  const RADIUS = 150;
-  const STRETCH = 1.16;
-  const REACH = 2600;
-  const SHIFT = 215;
-  const YAW = 0.56;
-  const PITCH = 0.24;
-  const LEAN = Math.tan((7 * Math.PI) / 180);
-  const STEPS = 120;
-  const spot = (a) => [RADIUS * Math.sin(a), RADIUS * STRETCH * (1 - Math.cos(a)), (SHIFT * (a - Math.sin(a) * 0.4)) / (Math.PI * 2)];
-  const see = ([x, y, z], across) => {
-    const side = x * Math.cos(YAW) + (z + across) * Math.sin(YAW);
-    const deep = -x * Math.sin(YAW) + (z + across) * Math.cos(YAW);
-    const up = y * Math.cos(PITCH) + deep * Math.sin(PITCH);
-    return [side + up * LEAN, up, deep * Math.cos(PITCH) + y * Math.sin(PITCH)];
-  };
-  /** Zeigt das Band hier seine Innenseite? */
-  const inner = (p, q) => {
-    const [a, b, c] = [see(p, 0), see(q, 0), see(q, wide)];
-    return (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]) > 0;
-  };
-  const innerAt = (a) => inner(spot(a - 1e-4), spot(a + 1e-4));
-  const angles = Array.from({ length: STEPS + 1 }, (_, i) => (i / STEPS) * Math.PI * 2);
-  // Wo sich das Band wegdreht, braucht es einen Punkt genau an der Wende, sonst treffen sich die Kanten nicht
-  for (let i = STEPS - 1; i > 0; i--) {
-    let [from, to] = [angles[i], angles[i + 1]];
-    if (innerAt(from) === innerAt(to)) continue;
-    const side = innerAt(from);
-    for (let k = 0; k < 24; k++) {
-      const middle = (from + to) / 2;
-      if (innerAt(middle) === side) from = middle;
-      else to = middle;
-    }
-    angles.splice(i + 1, 0, from);
-  }
-  const ring = angles.map(spot);
-  const line = [[-REACH, 0, 0], ...ring, [REACH, 0, SHIFT]];
-  const seen = ring.flatMap((p) => [see(p, 0), see(p, wide)]);
-  const range = (axis) => [Math.min(...seen.map((p) => p[axis])), Math.max(...seen.map((p) => p[axis]))];
-  const [left, right] = range(0);
-  const [low, high] = range(1);
-  const k = size / (high - low);
-  const put = (p, across) => {
-    const [x, y] = see(p, across);
-    return [cx + (x - (left + right) / 2) * k, cy - (y - (low + high) / 2) * k];
-  };
-  const faces = [];
-  for (let i = 0; i < line.length - 1; i++) {
-    const inside = inner(line[i], line[i + 1]);
-    if (faces.at(-1)?.inside === inside) faces.at(-1).to = i + 1;
-    else faces.push({ inside, from: i, to: i + 1 });
-  }
-  const depth = (f) => {
-    const own = line.slice(f.from, f.to + 1).filter((p) => ring.includes(p));
-    return own.reduce((sum, p) => sum + see(p, wide / 2)[2], 0) / own.length;
-  };
-  const band = (f, a, b) => {
-    const part = line.slice(f.from, f.to + 1);
-    return [...part.map((p) => put(p, a)), ...part.map((p) => put(p, b)).reverse()];
-  };
-  return faces
-    .sort((a, b) => depth(b) - depth(a))
-    .map((f) => `<path d="${path(band(f, 0, wide))}" fill="${CYAN}" stroke="${CYAN}" stroke-width="${round(rim * 2)}" stroke-linejoin="bevel"/>` + shape(band(f, edge, wide - edge), f.inside ? WHITE : blue))
-    .join('');
-}
-const glowing = (o, radius) => blur(loop(o), radius, 0.65) + loop(o);
-
-/** Hochhäuser: linke Kante, Breite, Höhe, gekappte Ecke (rechts, links wenn negativ). Dazu ein paar erleuchtete Fenster. */
-const towers = (ground, list, lamps) => list.map(([x, w, h, cut]) => {
-  const top = ground - h;
-  const left = Math.max(0, -cut);
-  const right = Math.max(0, cut);
-  return shape([[x, ground], [x, top + left], [x + left, top], [x + w - right, top], [x + w, top + right], [x + w, ground]], TOWER);
-}).join('') + lamps.map(([x, y]) => `<rect x="${x}" y="${y}" width="15" height="11" fill="${LAMP}"/>`).join('');
-
-/** Buchstaben auf 100 Einheiten Höhe: Breite, Umriss, Löcher. */
-const hole = (y) => [[27, y], [52, y], [57, y + 5], [57, y + 13], [52, y + 18], [27, y + 18]];
-const LETTERS = {
-  V: [86, [[0, 0], [30, 0], [46, 62], [62, 0], [92, 0], [64, 100], [28, 100]]],
-  I: [28, [[0, 0], [28, 0], [28, 100], [0, 100]]],
-  B: [84, [[0, 0], [68, 0], [84, 16], [84, 40], [75, 50], [84, 60], [84, 84], [68, 100], [0, 100]], hole(22), hole(60)],
-  E: [78, [[0, 0], [78, 0], [72, 22], [27, 22], [27, 39], [66, 39], [60, 61], [27, 61], [27, 78], [78, 78], [72, 100], [14, 100], [0, 86]]],
-  Z: [84, [[6, 0], [84, 0], [84, 24], [39, 78], [84, 78], [78, 100], [0, 100], [0, 76], [45, 22], [0, 22]]],
-  R: [85, [[0, 0], [68, 0], [84, 16], [84, 46], [71, 60], [85, 100], [55, 100], [42, 62], [27, 62], [27, 100], [0, 100]], hole(22)],
-  O: [88, [[18, 0], [70, 0], [88, 18], [88, 82], [70, 100], [18, 100], [0, 82], [0, 18]], [[34, 22], [54, 22], [61, 29], [61, 71], [54, 78], [34, 78], [27, 71], [27, 29]]],
-};
-/** Streifen der Bildstörung von oben nach unten: Höhe, Versatz. */
-const TEAR = [[26, 0], [12, 8], [26, 0], [9, -7], [27, 0]];
-const GHOST = 5;
-const SLANT = Math.tan((12 * Math.PI) / 180);
-/** Je Buchstabe die Umrisse, dazu die Breite des ganzen Worts. */
-function letters(gap = 13, space = 30) {
-  const out = [];
-  let x = 0;
-  for (const ch of 'VIBE ZERO') {
-    if (ch === ' ') { x += space; continue; }
-    const [width, ...rings] = LETTERS[ch];
-    out.push(rings.map((r) => r.map(([a, b]) => [a + x, b])));
-    x += width + gap;
-  }
-  return { out, width: x - gap };
-}
-const WORD = letters();
+const lean = (points, dx = 0) => points.map(([x, y]) => [x + dx + (100 - y) * SLANT, y]);
 /** Schneidet einen Umriss auf die Höhen von y0 bis y1 zu. Die Umrisse sind Vielecke, deshalb genügt das Kappen an zwei Geraden. */
 function slice(ring, y0, y1) {
   const cut = (points, keep, y) => points.flatMap((p, i) => {
@@ -143,78 +22,147 @@ function slice(ring, y0, y1) {
   });
   return cut(cut(ring, (p) => p[1] >= y0, y0), (p) => p[1] <= y1, y1);
 }
-const slanted = (points, dx = 0) => points.map(([x, y]) => [x + dx + (100 - y) * SLANT, y]);
-const outline = (dx = 0, y0 = 0, y1 = 100) => WORD.out.map((rings) => rings.map((r) => slice(r, y0, y1)).filter((r) => r.length > 2).map((r) => path(slanted(r, dx))).join('')).join('');
-/** Der Schriftzug: weiß, zwei Streifen verrutscht, dahinter Cyan und Pink. */
-function word(torn = true, ink = WHITE) {
-  if (!torn) return `<path fill="${ink}" fill-rule="evenodd" d="${outline()}"/>`;
+/** Eine Form aus mehreren Vielecken zwischen zwei Höhen, um dx verrutscht. */
+const between = (rings, dx, y0, y1) => rings.map((r) => slice(r, y0, y1)).filter((r) => r.length > 2).map((r) => path(lean(r, dx))).join('');
+/**
+ * Die Bildstörung: `tear` sind Streifen von oben nach unten als Höhe und Versatz, hinter jedem verrutschten stehen Cyan links und Pink rechts.
+ * `parts` sind Farbe und Vielecke. Die Streifen überlappen sich ein wenig, sonst blitzt an den Kanten der Grund durch.
+ */
+function glitch(parts, tear, ghost) {
   let y = 0;
-  let still = '';
   let behind = '';
-  for (const [height, dx] of TEAR) {
-    still += outline(dx, y, y + height);
-    if (dx) behind += [[-GHOST, CYAN], [GHOST, PINK]].map(([g, c]) => `<path fill="${c}" fill-rule="evenodd" d="${outline(dx + g, y, y + height)}"/>`).join('');
+  const front = parts.map(() => '');
+  for (const [height, dx] of tear) {
+    const end = Math.min(100, y + height + 1);
+    if (dx) behind += [[-ghost, CYAN], [ghost, PINK]].map(([g, c]) => `<path fill="${c}" fill-rule="evenodd" d="${parts.map(([, rings]) => between(rings, dx + g, y, y + height)).join('')}"/>`).join('');
+    parts.forEach(([fill, rings], i) => { front[i] += `<path fill="${fill}" fill-rule="evenodd" d="${between(rings, dx, y, end)}"/>`; });
     y += height;
   }
-  return `${behind}<path fill="${ink}" fill-rule="evenodd" d="${still}"/>`;
+  return behind + front.join('');
 }
-const halves = () => [[0, 4, CYAN], [4, 8, PINK]].map(([a, b, c]) => `<path fill="${c}" fill-rule="evenodd" d="${WORD.out.slice(a, b).flat().map((r) => path(slanted(r))).join('')}"/>`).join('');
-/** Rahmen des Schriftzugs, ringsum vier Einheiten Luft. */
-const WORD_BOX = (() => {
-  let top = 0;
-  const xs = TEAR.flatMap(([height, dx]) => {
-    const points = WORD.out.flat().flatMap((r) => slanted(slice(r, top, top + height), dx)).map((p) => p[0]);
-    top += height;
-    const spill = dx ? GHOST : 0;
-    return [Math.min(...points) - spill, Math.max(...points) + spill];
-  });
-  const [left, right] = [Math.min(...xs), Math.max(...xs)];
-  return { x: round(left - 4), y: -4, width: round(right - left + 8), height: 108 };
-})();
-const placed = (x, y, width) => `<g transform="translate(${x} ${y}) scale(${(width / (WORD.width + 100 * SLANT)).toFixed(4)})">${blur(halves(), 10, 0.55)}${word()}</g>`;
+const WHOLE = [[100, 0]];
 
-const svg = (width, height, inner, radius = 0) => {
-  ids = 0;
-  const body = inner();
-  const id = 'corner';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${radius ? `<clipPath id="${id}"><rect width="${width}" height="${height}" rx="${radius}"/></clipPath><g clip-path="url(#${id})">${body}</g>` : body}</svg>\n`;
+/** Buchstaben auf 100 Einheiten Höhe: Breite, Umriss, Löcher. */
+const LETTERS = {
+  V: [90, [[0, 0], [30, 0], [46, 62], [62, 0], [92, 0], [64, 100], [28, 100]]],
+  I: [28, [[0, 0], [28, 0], [28, 100], [0, 100]]],
+  E: [78, [[0, 0], [78, 0], [72, 22], [27, 22], [27, 39], [66, 39], [60, 61], [27, 61], [27, 78], [78, 78], [72, 100], [14, 100], [0, 86]]],
+  O: [88, [[18, 0], [70, 0], [88, 18], [88, 82], [70, 100], [18, 100], [0, 82], [0, 18]], [[34, 22], [54, 22], [61, 29], [61, 71], [54, 78], [34, 78], [27, 71], [27, 29]]],
+  M: [110, [[0, 0], [27, 0], [55, 55], [83, 0], [110, 0], [110, 100], [85, 100], [85, 46], [64, 87], [46, 87], [25, 46], [25, 100], [0, 100]]],
+  A: [88, [[29, 0], [59, 0], [88, 30], [88, 100], [62, 100], [62, 73], [26, 73], [26, 100], [0, 100], [0, 30]], [[40, 26], [48, 26], [62, 40], [62, 52], [26, 52], [26, 40]]],
+  X: [86, [[0, 0], [30, 0], [43, 26], [56, 0], [86, 0], [60, 50], [86, 100], [56, 100], [43, 73], [30, 100], [0, 100], [26, 50]]],
+  U: [84, [[0, 0], [27, 0], [27, 71], [34, 78], [50, 78], [57, 71], [57, 0], [84, 0], [84, 82], [66, 100], [18, 100], [0, 82]]],
+  L: [58, [[0, 0], [27, 0], [27, 78], [58, 78], [52, 100], [14, 100], [0, 86]]],
+  C: [80, [[18, 0], [80, 0], [74, 22], [34, 22], [27, 29], [27, 71], [34, 78], [80, 78], [74, 100], [18, 100], [0, 82], [0, 18]]],
+  T: [82, [[0, 0], [86, 0], [80, 22], [56, 22], [56, 100], [29, 100], [29, 22], [0, 22]]],
+  Y: [90, [[0, 0], [31, 0], [46, 29], [61, 0], [92, 0], [60, 52], [60, 100], [32, 100], [32, 52]]],
 };
-const BLOCKS = [[-16, 104, 236, 26], [96, 62, 148, 0], [352, 70, 190, 0], [430, 104, 292, -26]];
-const LIT = [[24, 312], [24, 344], [52, 328], [376, 424], [376, 456], [456, 290], [456, 342], [484, 316]];
-const icon = (radius) => svg(512, 512, () => sky(512, 512) + towers(512, BLOCKS, LIT) + glowing({ size: 388, cx: 256, cy: 242 }, 15), radius);
-/** Für Android: Alles Wichtige bleibt im Kreis, auf den das Telefon zuschneiden darf. */
-const masked = () => svg(512, 512, () => sky(512, 512) + towers(512, BLOCKS.map(([x, w, h, c], i) => [x, w, h * (i === 2 ? 1 : 0.86), c]), [[30, 330], [58, 346], [128, 446], [376, 408], [376, 440], [456, 322], [484, 340]]) + glowing({ size: 344, cx: 256, cy: 250 }, 13));
-/** Bis 48 Pixel: breiteres Band, helleres Blau, keine Häuser. */
-const small = (radius) => svg(512, 512, () => sky(512, 512) + loop({ size: 424, cx: 256, cy: 244, wide: 176, edge: 0, rim: 9, blue: '#4A92FF' }), radius);
+/** Enger, wo sich schräge Buchstaben voneinander wegdrehen. */
+const KERN = { TY: -6, LO: -8, VE: -3, CI: 2 };
+function letters(text, gap) {
+  const rings = [];
+  let x = 0;
+  [...text].forEach((ch, i) => {
+    const [width, ...own] = LETTERS[ch];
+    rings.push(...own.map((r) => r.map(([a, b]) => [a + x, b])));
+    x += width + gap + (KERN[ch + text[i + 1]] ?? 0);
+  });
+  return { rings, width: x - gap };
+}
+const VELOCITY = letters('VELOCITY', 17);
+/** MAXIMUM ist gesperrt, bis beide Zeilen einen Block bilden. */
+const MAXIMUM = letters('MAXIMUM', 13 + (VELOCITY.width - 9 - letters('MAXIMUM', 13).width) / 6);
+const TEARS = [[[26, 0], [12, 8], [62, 0]], [[66, 0], [12, -8], [22, 0]]];
+const LINE = 120;
+const AIR = 12;
 /** Mit Breite und Höhe, sonst zeichnet Firefox vor 120 ihn nicht auf eine Leinwand. */
-const wordmark = (torn, ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="${WORD_BOX.width}" height="${WORD_BOX.height}" viewBox="${WORD_BOX.x} ${WORD_BOX.y} ${WORD_BOX.width} ${WORD_BOX.height}">${word(torn, ink)}</svg>\n`;
-const WIDE = [[-20, 120, 270, 24], [118, 70, 190, 0], [560, 84, 226, 0], [664, 110, 96, 0], [820, 74, 256, 0], [980, 132, 176, 24], [1160, 80, 226, 0], [1262, 110, 150, 0], [1420, 90, 232, -24], [1520, 120, 196, 0]];
-const WIDE_LIT = [[34, 304], [66, 304], [592, 430], [592, 462], [846, 326], [846, 354], [1012, 412], [1186, 356], [1186, 388], [1448, 366], [1476, 384], [1560, 388]];
-const banner = () => svg(1600, 560, () => sky(1600, 560) + towers(560, WIDE, WIDE_LIT) + glowing({ size: 356, cx: 350, cy: 226 }, 14) + placed(640, 140, 800));
-const share = () => svg(1200, 630, () => sky(1200, 630) + towers(630, [[-16, 110, 300, 26], [102, 66, 190, 0], [470, 80, 220, 0], [566, 104, 122, 0], [720, 72, 262, 0], [880, 124, 176, 24], [1040, 72, 300, 0], [1124, 100, 214, 0]], [[28, 370], [28, 410], [62, 390], [500, 428], [500, 560], [748, 396], [748, 440], [912, 480], [1062, 366], [1062, 420], [1156, 446]])
-  + glowing({ size: 470, cx: 290, cy: 292 }, 17) + placed(500, 190, 610));
+const WORD_BOX = { width: round(VELOCITY.width + (LINE + 100) * SLANT + 2 * AIR), height: LINE + 100 + 2 * AIR };
+function wordmark({ torn = true, ink = WHITE, defs = '' } = {}) {
+  const line = (word, i) => `<g transform="translate(${round((1 - i) * LINE * SLANT)} ${i * LINE})">${glitch([[ink, word.rings]], torn ? TEARS[i] : WHOLE, 5)}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WORD_BOX.width}" height="${WORD_BOX.height}" viewBox="${-AIR} ${-AIR} ${WORD_BOX.width} ${WORD_BOX.height}">${defs}${line(MAXIMUM, 0)}${line(VELOCITY, 1)}</svg>\n`;
+}
+/** Die Laufschrift am Starttor: jedes Wort in seiner Hälfte, hinten schließt sie vorn an. src/screens/title/sign.ts hält sie auf den Wortmitten an. */
+const BELT = 1860;
+const marquee = () => {
+  const put = (text, middle) => { const w = letters(text, 13); return `<g transform="translate(${round(middle - (w.width + 100 * SLANT) / 2)} 0)">${glitch([[WHITE, w.rings]], WHOLE, 0)}</g>`; };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BELT}" height="108" viewBox="0 -4 ${BELT} 108">${put('MAXIMUM', BELT / 4)}${put('VELOCITY', (3 * BELT) / 4)}</svg>\n`;
+};
+
+/** Das Zeichen: ein M, dessen Mitte ein V ist. */
+const V_SHAPE = [[26, 0], [32, 0], [63, 61], [97, 0], [104, 0], [104, 34], [78, 100], [54, 100], [26, 34]];
+const MARK = [[WHITE, [[[0, 0], [26, 0], [26, 100], [9, 100], [0, 91]], [[104, 0], [121, 0], [130, 9], [130, 100], [104, 100]]]], [CYAN, [V_SHAPE]]];
+const MARK_WIDTH = 130 + 100 * SLANT;
+const MARK_TEARS = { fine: [[22, 0], [7, 5.5], [43, 0], [5, -4.5], [23, 0]], one: [[24, 0], [10, 4.5], [66, 0]], none: WHOLE };
+const jpeg = (name) => `data:image/jpeg;base64,${readFileSync(`design/logo/scenes/${name}.jpg`, 'base64')}`;
+/**
+ * Ein Symbol von 512 Einheiten. `share` ist der Anteil des Zeichens an der Breite. Mit `scene` steht es auf der Strecke und spiegelt sich in ihr,
+ * wie es dort die Ringe tun: senkrecht verwischt.
+ */
+function icon({ share, tear, scene = false, radius = 0, wet = 0.72 }) {
+  const k = (512 * share) / MARK_WIDTH;
+  const top = scene ? 246 - 50 * k : 256 - 50 * k;
+  const place = (inner, more = '') => `<g transform="translate(${round((512 - MARK_WIDTH * k) / 2)} ${round(top)}) scale(${k.toFixed(4)})"${more}>${inner}</g>`;
+  const lit = MARK.map(([fill, rings], i) => [i ? fill : scene ? 'url(#steel)' : fill, rings]);
+  const back = scene ? `<defs>
+    <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="${WHITE}"/><stop offset="1" stop-color="#C9D3EC"/></linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="11"/></filter>
+    <filter id="shade" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#02030a" flood-opacity=".75"/></filter>
+    <filter id="wet" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3 15"/></filter>
+    <filter id="feet" x="-20%" y="-300%" width="140%" height="700%"><feGaussianBlur stdDeviation="4 2.5"/></filter>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#000"/></linearGradient>
+    <mask id="road" maskUnits="userSpaceOnUse" x="0" y="${round(top + 100 * k)}" width="512" height="200"><rect x="0" y="${round(top + 100 * k)}" width="512" height="${round(110 * k)}" fill="url(#fade)"/></mask></defs>
+    <image href="${jpeg('icon')}" width="512" height="512"/>
+    <g mask="url(#road)" opacity="${wet}" style="mix-blend-mode:screen"><g filter="url(#wet)"><g transform="translate(0 ${round(2 * (top + 100 * k))}) scale(1 -1)">${place(glitch(MARK, WHOLE, 0))}</g></g></g>
+    <g filter="url(#feet)" opacity=".85">${place(`<path fill="#03050e" d="${MARK.flatMap(([, rings]) => rings).map((r) => path(lean(slice(r, 97, 100).map(([x, y]) => [x, y + 3.5])))).join('')}"/>`)}</g>
+    <g filter="url(#glow)" opacity=".6">${place(glitch([MARK[1]], WHOLE, 0))}</g>` : '';
+  const body = `<rect width="512" height="512" fill="${NIGHT}"/>${back}${place(glitch(lit, tear, 3.6), scene ? ' filter="url(#shade)"' : '')}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${radius ? `<clipPath id="corner"><rect width="512" height="512" rx="${radius}"/></clipPath><g clip-path="url(#corner)">${body}</g>` : body}</svg>\n`;
+}
+/** Bis 48 Pixel: nur das Zeichen, ohne Glitch und ohne Strecke. */
+const small = icon({ share: 0.86, tear: MARK_TEARS.none, radius: 112 });
+
+/** Der Name auf einer Aufnahme aus dem Spiel. Er spiegelt sich auf der nassen Bahn, `tilt` ist ihre Neigung im Bild. */
+function poster({ scene, width, height, left, top, wide, tilt }) {
+  const tall = (wide * WORD_BOX.height) / WORD_BOX.width;
+  const area = `left:${left}px;top:${top}px;width:${wide}px`;
+  const lit = `<linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${LINE}" spreadMethod="repeat"><stop offset="0" stop-color="#DDF8FF"/><stop offset=".16" stop-color="${WHITE}"/><stop offset=".68" stop-color="${WHITE}"/><stop offset=".84" stop-color="#DDE5F8"/></linearGradient>`;
+  return `<style>body{margin:0;overflow:hidden;background:${NIGHT}}body>*{position:absolute}img,.dim{inset:0;width:100%;height:100%}.name svg{display:block;width:100%;height:auto}</style>
+  <svg width="0" height="0"><filter id="wet" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="${wide * 0.006} ${wide * 0.034}"/></filter></svg>
+  <img src="${jpeg(scene)}">
+  <div class="dim" style="background:radial-gradient(ellipse ${wide * 0.66}px ${wide * 0.36}px at ${left + wide * 0.56}px ${top + wide * 0.17}px,#050712b8,#05071280 45%,#05071200)"></div>
+  <div class="name" style="${area};top:${top + tall * 0.915}px;transform:skewY(${tilt}deg) scaleY(-.95);filter:url(#wet);opacity:.62;mix-blend-mode:screen;-webkit-mask:linear-gradient(0deg,#000 0,#0008 22%,#0002 42%,transparent 60%)">${wordmark({ ink: '#4fd8ff' })}</div>
+  <div class="name" style="${area};filter:blur(${wide * 0.026}px) saturate(1.6);opacity:.8">${wordmark({ ink: '#1c9dff' })}</div>
+  <div class="name" style="${area};filter:drop-shadow(0 3px 9px #000c)">${wordmark({ ink: 'url(#lit)', defs: lit })}</div>`;
+}
+const BANNER = { scene: 'banner', width: 1600, height: 640, left: 918, top: 388, wide: 616, tilt: 1.6 };
+const SHARE = { scene: 'share', width: 1200, height: 630, left: 668, top: 384, wide: 484, tilt: 1.8 };
 
 for (const dir of ['design/logo', 'public', '.shots/bilder']) mkdirSync(dir, { recursive: true });
-const files = { 'design/logo/icon.svg': icon(112), 'design/logo/icon-small.svg': small(112), 'design/logo/wordmark.svg': wordmark(true), 'design/logo/wordmark-plain.svg': wordmark(false), 'design/logo/wordmark-dark.svg': wordmark(true, SKY[0][1]), 'public/icon.svg': small(112), 'public/wordmark.svg': wordmark(true), 'public/wordmark-plain.svg': wordmark(false) };
+const files = { 'design/logo/icon-small.svg': small, 'design/logo/wordmark.svg': wordmark(), 'design/logo/wordmark-plain.svg': wordmark({ torn: false }), 'design/logo/wordmark-dark.svg': wordmark({ ink: NIGHT }), 'public/icon.svg': small, 'public/wordmark.svg': wordmark(), 'public/marquee.svg': marquee() };
 for (const [name, text] of Object.entries(files)) writeFileSync(name, text);
 
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  const page = await browser.newPage();
-  const shot = async (text, width, height, to, more = []) => {
-    await page.setViewportSize({ width, height });
-    await page.setContent(`<style>body{margin:0}svg{display:block;width:${width}px;height:${height}px}</style>${text}`);
-    const raw = '.shots/bilder/logo.png';
+  const shot = async (html, width, height, to, more = []) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.setContent(`<style>body{margin:0}body>svg:only-of-type{display:block;width:${width}px;height:${height}px}</style>${html}`);
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+    const raw = `.shots/bilder/logo-${to.replace(/\W/g, '-')}.png`;
     await page.screenshot({ path: raw, omitBackground: true });
+    await page.close();
     execFileSync('magick', [raw, '-strip', ...more, to]);
   };
-  await shot(small(112), 48, 48, 'public/icon-48.png');
-  await shot(icon(0), 180, 180, 'public/icon-180.png');
-  await shot(icon(112), 192, 192, 'public/icon-192.png');
-  await shot(icon(112), 512, 512, 'public/icon-512.png');
-  await shot(masked(), 512, 512, 'public/icon-mask-512.png');
-  await shot(share(), 1200, 630, 'public/share.jpg', ['-quality', '88']);
-  await shot(banner(), 1600, 560, 'docs/banner.jpg', ['-quality', '90']);
+  const { fine, one } = MARK_TEARS;
+  await Promise.all([
+    shot(small, 48, 48, 'public/icon-48.png'),
+    shot(icon({ share: 0.76, tear: one, scene: true, wet: 0.4 }), 180, 180, 'public/icon-180.png'),
+    shot(icon({ share: 0.76, tear: one, scene: true, radius: 112, wet: 0.4 }), 192, 192, 'public/icon-192.png'),
+    shot(icon({ share: 0.72, tear: fine, scene: true, radius: 112 }), 512, 512, 'public/icon-512.png'),
+    shot(icon({ share: 0.6, tear: fine, scene: true }), 512, 512, 'public/icon-mask-512.png'),
+    shot(icon({ share: 0.72, tear: fine, scene: true, radius: 112 }), 1024, 1024, 'design/logo/icon.png'),
+    shot(poster(SHARE), SHARE.width, SHARE.height, 'public/share.jpg', ['-quality', '88']),
+    shot(poster(BANNER), BANNER.width, BANNER.height, 'docs/banner.jpg', ['-quality', '90']),
+  ]);
 } finally {
   await browser.close();
 }

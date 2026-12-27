@@ -15,36 +15,36 @@ const open = async (query) => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`${base}/${query || '?'}${track}`);
-  await page.waitForFunction(() => window.vibeZero?.run, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 });
   await page.waitForTimeout(300);
   return page;
 };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 const read = (page) => page.evaluate(() => {
-  const { sim, race, me, field, scene } = window.vibeZero;
+  const { sim, race, me, field, scene } = window.velocity;
   const hud = document.querySelector('#game');
   const text = (n) => hud.querySelector(`[data-hud='${n}']`)?.textContent;
   return {
     phase: race.phase, racers: race.order.length, mode: text('mode'), clock: race.clock, lamps: race.lamps, place: me.place, finish: me.finish, out: me.out, safe: me.safe, energy: sim.energy, v: sim.speed * 3.6, s: sim.local.s,
     ahead: race.order.filter((r) => r !== me && r.sim.distance > sim.distance).length, moved: field.ships.filter((x) => x.speed > 1).length, fleet: scene.children.some((o) => o.visible && o === field.fleet?.object),
-    hud: { ...hud.dataset }, choice: window.vibeZero.game.session.choice, offers: [...document.querySelectorAll('#panel .choices span')].map((e) => e.textContent).join(), on: document.querySelector('#panel .choices .on')?.textContent, launch: me.launch, still: Boolean(window.vibeZero.game.screen.still), rank: text('place'), of: text('starters'), lap: text('lap'), time: text('time'), message: text('message'), result: text('result'), length: sim.track.length,
+    hud: { ...hud.dataset }, choice: window.velocity.game.session.choice, offers: [...document.querySelectorAll('#panel .choices span')].map((e) => e.textContent).join(), on: document.querySelector('#panel .choices .on')?.textContent, launch: me.launch, still: Boolean(window.velocity.game.screen.still), rank: text('place'), of: text('starters'), lap: text('lap'), time: text('time'), message: text('message'), result: text('result'), length: sim.track.length,
   };
 });
 const until = async (page, test, ms) => { const from = Date.now(); let now = await read(page); while (!test(now) && Date.now() - from < ms) { await page.waitForTimeout(12); now = await read(page); } return { ...now, after: Date.now() - from, ok: test(now) }; };
 
 /** Kurz vor das Ziel setzen, den Rest fährt der Gleiter selbst. */
-const finish = async (page, more = 0) => { await page.evaluate((m) => { const { sim, race } = window.vibeZero; sim.odometer += race.laps * sim.track.length + m; }, more); return until(page, (x) => x.finish > 0 && x.hud.done === 'true', 6000); };
+const finish = async (page, more = 0) => { await page.evaluate((m) => { const { sim, race } = window.velocity; sim.odometer += race.laps * sim.track.length + m; }, more); return until(page, (x) => x.finish > 0 && x.hud.done === 'true', 6000); };
 
 /** Von Hand: alles bis zum Unfall, dann das Ziel. */
 async function player() {
   const page = await open('');
   const a = await read(page);
   check('beginnt in der Aufstellung als Letzter von 20', a.phase === 'grid' && a.rank === '20' && a.of === '/20' && a.lap === '1/3' && a.choice === 'medium' && a.moved === 0, `${a.rank}${a.of}`);
-  await page.goto(`${base}/?class=solo${track}`); await page.waitForFunction(() => window.vibeZero?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
+  await page.goto(`${base}/?class=solo${track}`); await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
   const b = await read(page);
   check('im Zeitfahren steht er allein in der Aufstellung', b.hud.race === 'false' && b.choice === 'solo' && !b.fleet && b.phase === 'grid' && b.racers === 1 && b.mode === 'Time trial' && Math.abs(b.s - b.length + 20) < 1);
   await shot(page, 'frei');
-  await page.goto(`${base}/?class=easy${track}`); await page.waitForFunction(() => window.vibeZero?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
+  await page.goto(`${base}/?class=easy${track}`); await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 }); await page.waitForTimeout(300);
   const c = await read(page);
   check('im Rennen sind wieder alle da', c.hud.race === 'true' && c.fleet && c.rank === '20' && c.choice === 'easy');
   await page.keyboard.down('KeyW');
@@ -59,11 +59,11 @@ async function player() {
   await page.waitForTimeout(700);
   const front = await page.evaluate(() => ({ on: document.querySelector('#game').dataset.fore, name: document.querySelector("[data-hud='foreName']").textContent, gap: document.querySelector("[data-hud='foreGap']").textContent }));
   check('die Anzeige nennt den Vordermann', front.on === 'true' && front.name.length > 2 && /\d\.\d s/.test(front.gap), `${front.name}${front.gap}`);
-  check('Platz stimmt mit der Strecke überein', (await page.evaluate(() => { const { race } = window.vibeZero; return race.order.every((r, i) => r.place === i + 1 && (i === 0 || race.order[i - 1].sim.distance >= r.sim.distance)); })));
+  check('Platz stimmt mit der Strecke überein', (await page.evaluate(() => { const { race } = window.velocity; return race.order.every((r, i) => r.place === i + 1 && (i === 0 || race.order[i - 1].sim.distance >= r.sim.distance)); })));
 
   // am Start wird gerempelt, deshalb zählt nicht die Energie danach, sondern was der Sturz gekostet hat
-  const full = await page.evaluate(() => { const { sim } = window.vibeZero; const energy = sim.energy; sim.lose('fall'); return energy; }); await page.waitForTimeout(500);
-  const shown = () => page.evaluate(() => { const { blast, ship, field } = window.vibeZero; return { bang: blast.active, ship: ship.visible, wrecks: field.wrecks.filter((w) => w.blast.active).length }; });
+  const full = await page.evaluate(() => { const { sim } = window.velocity; const energy = sim.energy; sim.lose('fall'); return energy; }); await page.waitForTimeout(500);
+  const shown = () => page.evaluate(() => { const { blast, ship, field } = window.velocity; return { bang: blast.active, ship: ship.visible, wrecks: field.wrecks.filter((w) => w.blast.active).length }; });
   const boom = await shown();
   check('ein Sturz endet mit einem Knall', boom.bang && !boom.ship);
   const back = await until(page, (x) => x.safe > 0, 3000);
@@ -71,11 +71,11 @@ async function player() {
   await until(page, (x) => x.hud.fade === 'false', 1000);
   const whole = await shown();
   check('danach ist der Gleiter wieder ganz', !whole.bang && whole.ship);
-  await page.evaluate(() => { const { ships } = window.vibeZero.field; ships[3].lose('fall'); ships[7].lose('fall'); }); await page.waitForTimeout(300);
+  await page.evaluate(() => { const { ships } = window.velocity.field; ships[3].lose('fall'); ships[7].lose('fall'); }); await page.waitForTimeout(300);
   const pair = await shown();
   check('zwei gestürzte Gegner explodieren zugleich', pair.wrecks === 2 && !pair.bang && pair.ship);
 
-  await page.evaluate(() => window.vibeZero.sim.damage(1000)); await page.waitForTimeout(150);
+  await page.evaluate(() => window.velocity.sim.damage(1000)); await page.waitForTimeout(150);
   const bang = await read(page);
   check('ohne Energie ist das Rennen vorbei', bang.out && bang.place === 20 && bang.message === 'Eliminated');
   await page.keyboard.up('KeyW');
@@ -85,14 +85,14 @@ async function player() {
   // Neues Rennen: Ein Gegner platzt nebenan. Danach kurz vor das Ziel setzen, den Rest fährt der Gleiter selbst
   await page.keyboard.down('KeyW'); await until(page, (x) => x.v > 100, 6000);
   const near = await page.evaluate(() => {
-    const { sim, field } = window.vibeZero; const r = field.ships[5]; const s = sim.local.s + 10;
+    const { sim, field } = window.velocity; const r = field.ships[5]; const s = sim.local.s + 10;
     r.placeAt(sim.track.wrap(s), sim.local.u / (sim.local.frame.width / 2) + (sim.local.u > 0 ? -0.3 : 0.3), sim.speed); r.energy = 9; sim.energy = 80;
     return { smoke: field.fleet.object.getObjectByName('smoke').visible };
   });
   await page.waitForTimeout(120);
-  const smoke = await page.evaluate(() => window.vibeZero.field.fleet.object.getObjectByName('smoke').visible);
+  const smoke = await page.evaluate(() => window.velocity.field.fleet.object.getObjectByName('smoke').visible);
   check('ein Gegner mit wenig Energie zieht Rauch hinter sich her', smoke && !near.smoke);
-  await page.evaluate(() => { const { sim, field } = window.vibeZero; sim.energy = 80; field.ships[5].damage(1000); }); await page.waitForTimeout(200);
+  await page.evaluate(() => { const { sim, field } = window.velocity; sim.energy = 80; field.ships[5].damage(1000); }); await page.waitForTimeout(200);
   const wave = await read(page);
   check('platzt er, trifft die Druckwelle auch den Spieler', wave.energy > 60 && wave.energy < 78 && !wave.out, `Energie ${wave.energy.toFixed(0)}`);
   const done = await finish(page);
@@ -103,7 +103,7 @@ async function player() {
   check('im Ziel bleibt die Uhr stehen und der Autopilot fährt weiter', roll.time === done.time && roll.v > 100, roll.time);
   check('darunter steht, wie es weitergeht', roll.offers === 'Race again,Change glider,Tracks' && roll.on === 'Race again' && roll.phase === 'green', roll.offers);
   await shot(page, 'ziel');
-  await page.waitForFunction(() => window.vibeZero.game.panel.ready, null, { timeout: 5000 }); // so lange zählt noch kein Druck, auf einem langsamen Rechner dauert das länger
+  await page.waitForFunction(() => window.velocity.game.panel.ready, null, { timeout: 5000 }); // so lange zählt noch kein Druck, auf einem langsamen Rechner dauert das länger
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(120);
   const pick = await read(page);
   check('rechts wählt das nächste Wort, sonst ändert sich nichts', pick.on === 'Change glider' && pick.hud.done === 'true');
@@ -119,7 +119,7 @@ async function player() {
   const early = await read(page); await until(page, (x) => x.clock > 0.5, 4000); const flooded = await read(page);
   check('Boost an der Ampel ist zu früh, der Motor säuft ab', early.launch === 'early' && early.message === 'Too early' && flooded.v < 1 && flooded.moved > 10 && flooded.energy === 100, `${early.message}, ${flooded.v.toFixed(0)} km/h`);
   await page.keyboard.press('KeyR'); await until(page, (x) => x.phase === 'lights', 2000);
-  await page.evaluate(() => new Promise((done) => { const { race } = window.vibeZero; const look = () => (race.clock > -0.1 ? done() : requestAnimationFrame(look)); look(); })); await page.keyboard.press('Space');
+  await page.evaluate(() => new Promise((done) => { const { race } = window.velocity; const look = () => (race.clock > -0.1 ? done() : requestAnimationFrame(look)); look(); })); await page.keyboard.press('Space');
   const rocket = await until(page, (x) => x.v > 300, 3000);
   check('dicht an Grün ist es ein Raketenstart, geschenkt', rocket.ok && rocket.launch === 'rocket' && rocket.message === 'Rocket start' && rocket.energy > 90 && rocket.clock < 1.2, `${rocket.v.toFixed(0)} km/h nach ${rocket.clock.toFixed(2)} s, Energie ${rocket.energy.toFixed(0)}`);
 
@@ -131,9 +131,9 @@ async function player() {
   await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.waitForTimeout(150); const away = await read(page);
   check('ein anderes Fenster hält auch an', away.still && away.hud.panel === 'pause'); await page.keyboard.press('Escape'); await until(page, (x) => !x.still, 3000); await page.keyboard.up('KeyW'); await page.keyboard.down('KeyW');
 
-  await page.evaluate(() => window.vibeZero.sim['lose']('fall')); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await page.waitForTimeout(150); const falling = await read(page); const caught = await until(page, (x) => x.still, 4000);
+  await page.evaluate(() => window.velocity.sim['lose']('fall')); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await page.waitForTimeout(150); const falling = await read(page); const caught = await until(page, (x) => x.still, 4000);
   check('beim Sturz wartet die Pause, bis er wieder fährt', !falling.still && caught.ok && caught.hud.panel === 'pause' && caught.hud.fade !== 'true' && caught.energy > 0);
-  const frames = () => page.evaluate(() => window.vibeZero.game.display.renderer.info.render.frame); const size = page.viewportSize();
+  const frames = () => page.evaluate(() => window.velocity.game.display.renderer.info.render.frame); const size = page.viewportSize();
   await page.waitForTimeout(100); const drawn = await frames(); await page.setViewportSize({ width: size.width - 80, height: size.height }); await page.waitForTimeout(250); const redrawn = await frames(); await page.setViewportSize(size);
   check('eine neue Größe zeichnet auch das stehende Bild neu', redrawn > drawn, `${drawn}, danach ${redrawn}`);
   await page.keyboard.press('Escape'); await until(page, (x) => !x.still, 3000); await page.keyboard.up('KeyW'); await page.keyboard.down('KeyW');
@@ -158,7 +158,7 @@ async function player() {
 async function whole() {
   const page = await open('?auto=calm&rivals=19&freeze');
   const r = await page.evaluate(() => {
-    const k = window.vibeZero; const laps = []; let lap = 1;
+    const k = window.velocity; const laps = []; let lap = 1;
     // Scheidet der Autopilot aus, beginnt das Rennen von vorn, dann zählt auch die Prüfung von vorn
     for (let i = 0; !k.me.finish && i < 120 * 900; i++) { k.run(1 / 120); if (k.sim.lap < lap) { lap = 1; laps.length = 0; } if (k.sim.lap > lap) { lap = k.sim.lap; laps.push(k.sim.lastLap); } }
     for (let t = 0; t < 400 && k.race.order.some((x) => !x.finish && !x.out); t++) k.run(0.5);

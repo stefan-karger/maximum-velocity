@@ -25,11 +25,11 @@ describe('Spielart', () => {
     expect([first.mode, first.level]).toEqual(['cup', 'medium']);
     first.choose('race', 'hard');
     expect(new Session(plain)).toMatchObject({ mode: 'race', level: 'hard', choice: 'hard' });
-    expect(kept['vibe-zero.choice.v1']).toBe('hard');
+    expect(kept['maximum-velocity.choice.v1']).toBe('hard');
   });
 
   it('versteht, was bis 0.21.1 gespeichert wurde: Zeitfahren war eine Klasse', () => {
-    store({ 'vibe-zero.choice.v1': 'solo' });
+    store({ 'maximum-velocity.choice.v1': 'solo' });
     expect(new Session(plain)).toMatchObject({ mode: 'time', level: 'medium', choice: 'solo' });
   });
 
@@ -61,7 +61,7 @@ describe('Cup', () => {
     session.count(race(1));
     expect(session.raced).toBe(4); // ein fünftes gibt es nicht
     session.close();
-    expect([session.cup, kept['vibe-zero.cup.v1']]).toEqual([null, '']);
+    expect([session.cup, kept['maximum-velocity.cup.v1']]).toEqual([null, '']);
   });
 
   it.each(['offenem', 'gesperrtem'])('der alte ist erst weg, wenn im neuen ein Rennen gefahren ist, auch bei %s Speicher', (kind) => {

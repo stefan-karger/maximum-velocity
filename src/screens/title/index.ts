@@ -181,6 +181,7 @@ export class TitleScreen implements Screen {
     this.dealt = true;
     this.stillFor = 0;
     this.frozen = this.game.time;
+    this.sign?.settle();
     this.game.openSound();
     audio.startMusic();
     if (!this.straight) audio.play('pick');
@@ -272,7 +273,7 @@ export class TitleScreen implements Screen {
     chase.update(craft.target, dt, time);
     this.blend(chase.camera, 1 - pulled);
 
-    this.sign?.update(this.age, time, this.calm.matches);
+    this.sign?.update(this.age, this.dealt ? 0 : dt, time, this.calm.matches);
     if (waiting) air.rest(chase.camera, venue.environment.weather, dt);
     else air.update(chase.camera, craft.target.vel, craft.target.speed, venue.environment.weather, dt);
     sparks.update(time);

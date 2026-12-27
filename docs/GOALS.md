@@ -2,7 +2,7 @@
 
 How this game is measured. Every topic is worth 100 points and is judged by two independent reviews. **A topic is done when both give at least 90 points and no knockout criterion is violated.** Where possible a script does the measuring, the rest is judgement based on fixed test pictures.
 
-The benchmark is a genre, the futuristic high-speed glider on an arcade console of the early 2000s, not a particular game. Vibe Zero is its own work: if something gets too close to a well-known original, that is a defect and not a bonus.
+The benchmark is a genre, the futuristic high-speed glider on an arcade console of the early 2000s, not a particular game. Maximum Velocity is its own work: if something gets too close to a well-known original, that is a defect and not a bonus.
 
 ## A. Glider
 

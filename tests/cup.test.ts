@@ -81,7 +81,7 @@ describe('Angefangener Cup', () => {
     saveTrophy('easy', 3, 88); saveTrophy('easy', 1, 84); saveTrophy('easy', 2, 80); saveTrophy('hard', 7, 41);
     expect(loadTrophies()).toEqual({ easy: 1, hard: 7 });
     expect(loadPoints()).toEqual({ easy: 88, hard: 41 });
-    kept.set('vibe-zero.trophies.v1', '{"easy":"gold","hard":0,"medium":2}');
+    kept.set('maximum-velocity.trophies.v1', '{"easy":"gold","hard":0,"medium":2}');
     expect(loadTrophies()).toEqual({ medium: 2 });
   });
 });

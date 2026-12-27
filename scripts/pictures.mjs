@@ -45,11 +45,11 @@ try {
   /** Hält ein Rennen zu den genannten Zeiten an und liefert die Bilder. */
   const stops = async (on, query, times, name) => {
     await on.goto(new URL(`${query}&skip=${times[0]}&freeze&level=0`, base).href, { waitUntil: 'load', timeout: 60000 });
-    await on.waitForFunction(() => window.vibeZero?.step, null, { timeout: 60000 });
+    await on.waitForFunction(() => window.velocity?.step, null, { timeout: 60000 });
     let now = times[0];
     const files = [];
     for (const t of times) {
-      await on.evaluate((d) => { window.vibeZero.run(Math.max(0, d - 1.5)); window.vibeZero.step(Math.min(d, 1.5)); }, t - now);
+      await on.evaluate((d) => { window.velocity.run(Math.max(0, d - 1.5)); window.velocity.step(Math.min(d, 1.5)); }, t - now);
       now = t;
       await on.waitForTimeout(200);
       files.push(`${dir}/${name}-${t}.png`);
@@ -59,21 +59,21 @@ try {
   };
   const four = (files, to) => magick('montage', ...files, '-tile', files.length === 3 ? '3x' : '2x', '-geometry', '800x450+3+3', '-background', '#0a1020', '-quality', '84', to);
   await page.setViewportSize({ width: 1600, height: 900 });
-  if (want('titel')) magick(...(await stops(page, `${FIELD}&glider=longshot`, [TITLE], 'titel')), '-quality', '88', 'docs/vibe-zero.jpg');
+  if (want('titel')) magick(...(await stops(page, `${FIELD}&glider=longshot`, [TITLE], 'titel')), '-quality', '88', 'docs/title.jpg');
   if (want('rennen')) four([...(await stops(page, FIELD, RACE, 'rennen')), ...(await stops(page, FAST, [WIN], 'ziel'))], 'docs/race.jpg');
   if (want('cup')) {
     const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });
     const on = await own.newPage();
     const files = [];
     const shot = async (name, wait) => { await on.waitForTimeout(wait); files.push(`${dir}/cup-${name}.png`); await on.screenshot({ path: files.at(-1) }); };
-    await on.addInitScript((trophies) => localStorage.setItem('vibe-zero.trophies.v1', trophies), '{"easy":1}');
+    await on.addInitScript((trophies) => localStorage.setItem('maximum-velocity.trophies.v1', trophies), '{"easy":1}');
     await on.goto(new URL('?level=0', base).href, { waitUntil: 'load', timeout: 60000 });
     await toCards(on);
     await shot('karten', 900);
     await on.goto(new URL('?track=nightpour&class=medium&glider=limelight&level=0', base).href, { waitUntil: 'load', timeout: 60000 });
     await on.waitForFunction(() => document.querySelector('#game').dataset.loading === 'false', null, { timeout: 60000 });
     await on.waitForTimeout(1500);
-    const play = (races, screen) => on.evaluate(([races, screen]) => { const { game } = window.vibeZero; const { session } = game; session.mode = 'cup'; session.cup = { level: 'medium', glider: 'limelight', races }; game.show(game.race); if (screen === 'ceremony') game.race.tidy(); game.show(game[screen]); }, [races, screen]);
+    const play = (races, screen) => on.evaluate(([races, screen]) => { const { game } = window.velocity; const { session } = game; session.mode = 'cup'; session.cup = { level: 'medium', glider: 'limelight', races }; game.show(game.race); if (screen === 'ceremony') game.race.tidy(); game.show(game[screen]); }, [races, screen]);
     await play(CUP, 'standings');
     await shot('stand', 900);
     await play([...CUP, ...END], 'ceremony');
@@ -86,8 +86,8 @@ try {
     const on = await own.newPage();
     await on.addInitScript(({ trial, race, lap }) => {
       const entry = ([time, glider, ago]) => ({ time, glider, on: Date.now() - ago * 86400000 });
-      localStorage.setItem('vibe-zero.times.saltglass-barrage.v1', JSON.stringify({ trial: trial.map(entry), race: Object.fromEntries(Object.entries(race).map(([level, e]) => [level, entry(e)])) }));
-      localStorage.setItem('vibe-zero.best.saltglass-barrage.v1', String(lap));
+      localStorage.setItem('maximum-velocity.times.saltglass-barrage.v1', JSON.stringify({ trial: trial.map(entry), race: Object.fromEntries(Object.entries(race).map(([level, e]) => [level, entry(e)])) }));
+      localStorage.setItem('maximum-velocity.best.saltglass-barrage.v1', String(lap));
     }, TIMES);
     await on.goto(new URL('?level=0', base).href, { waitUntil: 'load', timeout: 60000 });
     await toCards(on);
@@ -109,11 +109,11 @@ try {
     const files = [];
     for (const chase of [false, true]) {
       await on.goto(new URL('?track=saltglass&class=solo&glider=limelight&freeze&level=0', base).href, { waitUntil: 'load', timeout: 60000 });
-      await on.waitForFunction(() => window.vibeZero?.step, null, { timeout: 60000 });
+      await on.waitForFunction(() => window.velocity?.step, null, { timeout: 60000 });
       await on.evaluate(async ({ chase, at, late, aside }) => {
         const { InputReader } = await import('/src/game/input.ts');
         const { Driver, courseOf } = await import('/src/sim/driver.ts');
-        const { sim, race, run } = window.vibeZero;
+        const { sim, race, run } = window.velocity;
         const course = courseOf(sim.track, sim.params);
         const drivers = { fast: new Driver(sim, course, { boost: true }), calm: new Driver(sim, course, { boost: false }) };
         InputReader.prototype.drive = function (out) {
@@ -127,12 +127,12 @@ try {
       }, { chase, ...TRIAL });
       const shot = async (name) => { await on.waitForTimeout(200); files.push(`${dir}/zeitfahren-${name}.png`); await on.screenshot({ path: files.at(-1) }); };
       if (chase) {
-        await on.evaluate((at) => { window.vibeZero.run(at - 1.5); window.vibeZero.step(1.5); }, TRIAL.at);
+        await on.evaluate((at) => { window.velocity.run(at - 1.5); window.velocity.step(1.5); }, TRIAL.at);
         await shot('jagd');
       }
-      for (let i = 0; i < 40 && !(await on.evaluate(() => { window.vibeZero.run(2); return window.vibeZero.me.finish; })); i++);
+      for (let i = 0; i < 40 && !(await on.evaluate(() => { window.velocity.run(2); return window.velocity.me.finish; })); i++);
       if (chase) {
-        await on.evaluate(() => window.vibeZero.step(0.5));
+        await on.evaluate(() => window.velocity.step(0.5));
         await shot('ziel');
       }
     }
@@ -146,7 +146,7 @@ try {
     await page.goto(new URL('?level=0', base).href, { waitUntil: 'load', timeout: 60000 });
     await toTracks(page);
     for (const world of ['saltglass', 'moondog', 'mirage', 'nightpour']) {
-      await page.waitForFunction((w) => window.vibeZero.choosing && window.vibeZero.world === w && !window.vibeZero.dark, world, { timeout: 60000 });
+      await page.waitForFunction((w) => window.velocity.choosing && window.velocity.world === w && !window.velocity.dark, world, { timeout: 60000 });
       await page.waitForTimeout(1500);
       files.push(`${dir}/auswahl-${world}.png`);
       await page.screenshot({ path: files.at(-1) });
@@ -158,7 +158,7 @@ try {
     const files = await Promise.all(GLIDERS.map(async (glider, i) => {
       const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });
       const on = await own.newPage();
-      await on.addInitScript(([track, id]) => { localStorage.setItem('vibe-zero.track.v1', track); localStorage.setItem('vibe-zero.glider.v1', id); }, [i % 2 ? 'mirage' : 'saltglass', glider]);
+      await on.addInitScript(([track, id]) => { localStorage.setItem('maximum-velocity.track.v1', track); localStorage.setItem('maximum-velocity.glider.v1', id); }, [i % 2 ? 'mirage' : 'saltglass', glider]);
       await last(on, 'race');
       await on.goto(new URL('?level=0', base).href, { waitUntil: 'load', timeout: 60000 });
       await toTracks(on);
@@ -176,9 +176,9 @@ try {
     const [start, bend, loop] = await stops(page, DESERT, DUNES, 'wueste');
     const pipe = `${dir}/wueste-roehre.png`;
     await page.goto(new URL('?track=mirage&rivals=0&freeze&level=0', base).href, { waitUntil: 'load', timeout: 60000 });
-    await page.waitForFunction(() => window.vibeZero?.step, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.velocity?.step, null, { timeout: 60000 });
     for (const key of ['KeyW', 'KeyD']) await page.keyboard.down(key);
-    await page.evaluate(({ s, after }) => { const { sim, race, run, step } = window.vibeZero; while (race.phase !== 'green') run(1 / 120); run(3); sim.placeAt(s, 0, 270); step(after); }, PIPE);
+    await page.evaluate(({ s, after }) => { const { sim, race, run, step } = window.velocity; while (race.phase !== 'green') run(1 / 120); run(3); sim.placeAt(s, 0, 270); step(after); }, PIPE);
     for (const key of ['KeyW', 'KeyD']) await page.keyboard.up(key);
     await page.waitForTimeout(200);
     await page.screenshot({ path: pipe });

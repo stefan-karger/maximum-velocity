@@ -33,7 +33,7 @@ try {
       const raf = window.requestAnimationFrame.bind(window);
       const open = []; let ext; window.__log = null;
       window.requestAnimationFrame = (cb) => raf((now) => {
-        const log = window.__log; const k = window.vibeZero;
+        const log = window.__log; const k = window.velocity;
         if (!log || cb.name !== 'onAnimationFrame') return void cb(now);
         const gl = k.renderer.getContext(); ext ??= gl.getExtension('EXT_disjoint_timer_query_webgl2');
         while (open.length && gl.getQueryParameter(open[0].q, gl.QUERY_RESULT_AVAILABLE)) { const o = open.shift(); o.f.gpu = gl.getQueryParameter(o.q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(o.q); }
@@ -44,12 +44,12 @@ try {
       });
     });
     await page.goto(`${base}/?${boost ? 'auto' : 'auto=calm'}&rivals=${rivals}${level ? `&level=${level}` : ''}${extra ? `&${extra}` : ''}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.vibeZero, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.velocity, null, { timeout: 60000 });
     await page.waitForTimeout(500);
     const heap0 = await page.evaluate(() => { window.gc?.(); window.__log = []; return performance.memory?.usedJSHeapSize ?? 0; });
     await page.waitForTimeout(seconds * 1000);
     const { log, heap, length, lv, size } = await page.evaluate(() => {
-      const log = window.__log; const k = window.vibeZero; const packed = log.map((f) => [f.t, f.js, f.gpu, f.s]);
+      const log = window.__log; const k = window.velocity; const packed = log.map((f) => [f.t, f.js, f.gpu, f.s]);
       window.__log = null; log.length = 0; window.gc?.();
       return { log: packed, heap: performance.memory?.usedJSHeapSize ?? 0, length: k.sim.track.length, lv: k.quality.level, size: `${k.renderer.domElement.width}x${k.renderer.domElement.height}` };
     });

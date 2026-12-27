@@ -2,6 +2,19 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.25.0] - 2026-12-27
+
+A new name: Vibe Zero is now **Maximum Velocity**.
+
+### Changed
+
+- **The game is called Maximum Velocity.** It has moved to [stefan-karger.github.io/maximum-velocity](https://stefan-karger.github.io/maximum-velocity/). Your best times, ghosts, cup results and settings come along, there is nothing to do.
+- **New logo.** An M with a V inside it, in front of the first track. The app icon, the banner and the preview image are made from pictures of the game itself.
+- **New lettering**, in two lines and with the glitch it always had. On the start gate the name now runs word by word: each word slides in, stops with a short glitch and makes room for the next. If your system asks for less motion, the words simply change.
+- A sign in the city of Saltglass carries the new name.
+
+The two trailers were made before the change and still show the old name.
+
 ## [0.24.0] - 2026-12-27
 
 Weather in the air, settings, German, and best times for every track.
@@ -29,7 +42,7 @@ Every glider casts a shadow on the road.
 ### Added
 
 - **Shadows.** A soft shadow sits on the road below every glider, in the shape of that glider. It follows the road through pipes, loops and over crests, fades as the glider rises, and lies on boost pads and recharge strips too. On Mirage Meridian the sun adds a second one to the side, on Moondog Ridge the moon does. You see it in the race, on the grid, while choosing a glider and at the ceremony. It costs about one percent of the time for a picture.
-- A second [trailer](https://stefan-karger.github.io/vibe-zero/trailer-titles.mp4), with titles: four gliders, four tracks, three modes, one cup. It is 23 seconds long and loops.
+- A second [trailer](https://stefan-karger.github.io/maximum-velocity/trailer-titles.mp4), with titles: four gliders, four tracks, three modes, one cup. It is 23 seconds long and loops.
 
 ### Changed
 
@@ -41,7 +54,7 @@ A new trailer with the Arclight Cup.
 
 ### Changed
 
-- The [trailer](https://stefan-karger.github.io/vibe-zero/trailer.mp4) has a new scene: the winners glide under the light arch and it fills with gold. It also shows the rocket starts, the ribbons of light and the new display. It is 17 seconds long.
+- The [trailer](https://stefan-karger.github.io/maximum-velocity/trailer.mp4) has a new scene: the winners glide under the light arch and it fills with gold. It also shows the rocket starts, the ribbons of light and the new display. It is 17 seconds long.
 
 ### Fixed
 
@@ -425,7 +438,7 @@ Vibe Zero now runs on phones and tablets too.
 
 ## [0.4.0] - 2026-12-23
 
-The game is now called **Vibe Zero** (Keelburn up to 0.3.0) and runs at https://stefan-karger.github.io/vibe-zero/. Old best laps are kept.
+The game is now called **Vibe Zero** (Keelburn up to 0.3.0) and runs at https://stefan-karger.github.io/maximum-velocity/. Old best laps are kept.
 
 ### Added
 

@@ -1,8 +1,8 @@
-<h1><img src="docs/banner.jpg" alt="Vibe Zero" /></h1>
+<h1><img src="docs/banner.jpg" alt="Maximum Velocity" /></h1>
 
-![10th of 20: yellow Longshot number 47 enters the barrel roll right behind a black and yellow rival, its shadow on the wet road](docs/vibe-zero.jpg)
+![10th of 20: yellow Longshot number 47 enters the barrel roll right behind a black and yellow rival, its shadow on the wet road](docs/title.jpg)
 
-### ▶ [Play in your browser](https://stefan-karger.github.io/vibe-zero/)
+### ▶ [Play in your browser](https://stefan-karger.github.io/maximum-velocity/)
 
 Race at 1000 km/h through a neon megacity at blue hour, over a glacier under the northern lights, across the dunes of Neo Dubai or through a steelworks that wakes up as you race. Four gliders, 19 rivals, four tracks, a loop, a barrel roll, a pipe you circle on the outside and a long jump across a deep plaza. Win a cup across all of them, enter a single race, or hunt the ghost of your own best run. Boosting draws on the same energy that every scrape against the wall costs you. Run dry and your race ends with a bang.
 
@@ -151,7 +151,7 @@ At the start the game picks the sharpest resolution your graphics chip can handl
 
 - **Laptops with two graphics chips:** on Windows, Chrome and Edge usually take the slower one. Go to Settings › System › Display › Graphics, set your browser to High performance and restart it.
 - **Phones:** battery saver halves the frame rate on many devices.
-- **What is going on?** Add [`?info`](https://stefan-karger.github.io/vibe-zero/?info) to the address to see screen, rendered resolution, frame rate and graphics chip. A photo of that line is the most useful feedback you can send.
+- **What is going on?** Add [`?info`](https://stefan-karger.github.io/maximum-velocity/?info) to the address to see screen, rendered resolution, frame rate and graphics chip. A photo of that line is the most useful feedback you can send.
 
 ## The tracks
 
@@ -331,6 +331,6 @@ A few URL parameters help with development. You need none of them to play: `?tra
 
 ## Rights
 
-Vibe Zero is an independent game. Name, gliders, tracks, worlds and graphics are original work, tracks and worlds are generated in code at runtime, and there are no third-party images or models. The music track "Neon Velocity" was made with Suno Pro, the recorded sounds and the announcer were made for this game. Vibe Zero is not affiliated with any other game or manufacturer.
+Maximum Velocity is an independent game. Name, gliders, tracks, worlds and graphics are original work, tracks and worlds are generated in code at runtime, and there are no third-party images or models. The music track "Neon Velocity" was made with Suno Pro, the recorded sounds and the announcer were made for this game. Maximum Velocity is not affiliated with any other game or manufacturer.
 
 The source code is public for you to read, but it is not licensed for reuse: all rights reserved. Three.js is available under the MIT License, see [licenses.txt](public/licenses.txt).

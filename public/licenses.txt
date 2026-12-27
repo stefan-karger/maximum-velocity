@@ -1,4 +1,4 @@
-Vibe Zero uses Three.js (https://threejs.org) under the MIT License:
+Maximum Velocity uses Three.js (https://threejs.org) under the MIT License:
 
 The MIT License
 

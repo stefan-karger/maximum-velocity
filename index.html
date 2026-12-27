@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Vibe Zero</title>
+    <title>Maximum Velocity</title>
     <meta name="description" content="Anti-grav racing in your browser: 1000 km/h through a neon megacity, over a glacier under the northern lights, across the dunes of Neo Dubai and around a furnace that wakes up as you race." />
     <link rel="license" href="licenses.txt" />
     <!-- Vom Startbildschirm eines Handys läuft das Spiel ohne Browserleiste -->
@@ -12,20 +12,20 @@
     <meta name="theme-color" content="#070a18" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Vibe Zero" />
+    <meta name="apple-mobile-web-app-title" content="Max Velocity" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- Logo: alles aus scripts/logo.mjs. Safari kennt kein SVG im Reiter und nimmt das PNG -->
     <link rel="icon" href="icon-48.png" sizes="48x48" type="image/png" />
     <link rel="icon" href="icon.svg" sizes="any" type="image/svg+xml" />
     <!-- Vorschau, wenn jemand den Link teilt. Diese Bilder brauchen die volle Adresse -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://stefan-karger.github.io/vibe-zero/" />
-    <meta property="og:title" content="Vibe Zero" />
+    <meta property="og:url" content="https://stefan-karger.github.io/maximum-velocity/" />
+    <meta property="og:title" content="Maximum Velocity" />
     <meta property="og:description" content="Anti-grav racing in your browser: 1000 km/h through a neon megacity, over a glacier under the northern lights, across the dunes of Neo Dubai and around a furnace that wakes up as you race." />
-    <meta property="og:image" content="https://stefan-karger.github.io/vibe-zero/share.jpg" />
+    <meta property="og:image" content="https://stefan-karger.github.io/maximum-velocity/share.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Vibe Zero: a glowing track loops in front of a neon skyline" />
+    <meta property="og:image:alt" content="Maximum Velocity: glider number 25 dives into a tunnel of neon rings, high above a city at night" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
@@ -110,7 +110,7 @@
         <ellipse fill="url(#soft)" />
         <text class="name"></text><text class="where"></text><path class="turn under" /><path class="turn" />
       </svg>
-      <img class="pick brand" src="wordmark.svg" alt="Vibe Zero" fetchpriority="high" />
+      <img class="pick brand" src="wordmark.svg" alt="Maximum Velocity" fetchpriority="high" />
       <p class="prompt"><span></span></p>
       <svg class="pick plan" data-corner="rb 46 30" data-corner-flat="rb 40 24" data-corner-tall="rb 34 26" role="img" aria-label="Track map" data-label="pick.plan"><path class="casing" /><path class="road" /><path class="finish" /></svg>
       <svg class="pick rates" data-corner="rb 46 20" data-corner-flat="rb 40 20" data-corner-tall="rb 44 20" role="group" aria-label="Handling" data-label="pick.rates" hidden><path class="bed" /><path class="empty" /><path class="full" /><g></g></svg>
@@ -118,8 +118,8 @@
     </div>
     </div>
     <div id="deck"></div>
-    <!-- Nicht zu sehen: So ist der Schriftzug für das Schild am Starttor schon geladen, wenn ihn das Spiel braucht -->
-    <img src="wordmark-plain.svg" alt="" hidden />
+    <!-- Nicht zu sehen: So ist die Laufschrift für das Schild am Starttor schon geladen, wenn das Spiel sie braucht -->
+    <img src="marquee.svg" alt="" hidden />
     <!-- Steuerung mit den Daumen, siehe src/game/touch.ts -->
     <div id="pads">
       <div class="steer" data-pad="steer" data-lean="0" role="group" aria-label="Steer, strafe at the far ends" data-label="pads.steerLabel">

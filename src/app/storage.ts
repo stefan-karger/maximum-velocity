@@ -4,19 +4,20 @@ import type { Run } from '../sim/ghost';
  * Was sich der Browser merkt. Gesperrter Speicher (eingebettete Seite, strenger Datenschutz) wirft Fehler, dann gilt alles nur
  * für diesen Besuch. Wer einen Schlüssel umbenennt, verliert die Bestzeiten der Spieler.
  */
-const TRACK = 'vibe-zero.track.v1';
-const GLIDER = 'vibe-zero.glider.v1';
-const CHOICE = 'vibe-zero.choice.v1';
-const MODE = 'vibe-zero.mode.v1';
-const CUP = 'vibe-zero.cup.v1';
-const TROPHIES = 'vibe-zero.trophies.v1';
-const POINTS = 'vibe-zero.cup-points.v1';
-const ROCKET = 'vibe-zero.rocket';
-const MUTED = 'vibe-zero.muted';
-const SETTINGS = 'vibe-zero.settings.v1';
-const RELOADED = 'vibe-zero.reloaded';
-/** Bis 0.3.0 hieß das Spiel anders. Wer damals gefahren ist, behält seine Bestzeit. */
-const FORMER: Record<string, string> = { 'vibe-zero.best.saltglass-barrage.v1': 'keelburn.best.saltglass-barrage.v1' };
+const TRACK = 'maximum-velocity.track.v1';
+const GLIDER = 'maximum-velocity.glider.v1';
+const CHOICE = 'maximum-velocity.choice.v1';
+const MODE = 'maximum-velocity.mode.v1';
+const CUP = 'maximum-velocity.cup.v1';
+const TROPHIES = 'maximum-velocity.trophies.v1';
+const POINTS = 'maximum-velocity.cup-points.v1';
+const ROCKET = 'maximum-velocity.rocket';
+const MUTED = 'maximum-velocity.muted';
+const SETTINGS = 'maximum-velocity.settings.v1';
+const RELOADED = 'maximum-velocity.reloaded';
+/** Das Spiel hieß schon anders: bis 0.24.0 und, da gab es erst eine Bestzeit, bis 0.3.0. Wer damals gefahren ist, findet alles wieder. */
+const FORMER = (key: string): string => key.replace(/^maximum-velocity/, 'vibe-zero');
+const FIRST: Record<string, string> = { 'maximum-velocity.best.saltglass-barrage.v1': 'keelburn.best.saltglass-barrage.v1' };
 
 /** Was der Browser nicht speichern wollte, weil er gesperrt oder voll ist. Es gilt bis zum Neuladen und geht dem alten Stand vor. */
 const unsaved = new Map<string, string>();
@@ -25,7 +26,7 @@ function read(key: string): string | null {
   const own = unsaved.get(key);
   if (own !== undefined) return own;
   try {
-    return localStorage.getItem(key);
+    return localStorage.getItem(key) ?? localStorage.getItem(FORMER(key));
   } catch {
     return null;
   }
@@ -78,7 +79,7 @@ export const loadChoice = (): string | null => read(CHOICE);
 export const saveChoice = (choice: string): void => write(CHOICE, choice);
 
 /** Bestzeit in Sekunden, 0 = noch keine. Der Schlüssel steht bei der Strecke. */
-export const loadBest = (key: string): number => Number(read(key) ?? (FORMER[key] ? read(FORMER[key]) : null)) || 0;
+export const loadBest = (key: string): number => Number(read(key) ?? (FIRST[key] ? read(FIRST[key]) : null)) || 0;
 /** In einem zweiten Tab fuhr jemand vielleicht schon schneller. */
 export function saveBest(key: string, seconds: number): void {
   const before = loadBest(key);
@@ -91,7 +92,7 @@ export const loadBoard = (bestKey: string): string | null => read(BOARD(bestKey)
 export const saveBoard = (bestKey: string, board: object): void => write(BOARD(bestKey), JSON.stringify(board));
 
 /** Beste Runde im Zeitfahren mit der ganzen Fahrt, je Strecke. Gut 1 KB je Sekunde, bei schnellen Runden 50 bis 65. */
-const RUN = (world: string): string => `vibe-zero.trial.${world}.v1`;
+const RUN = (world: string): string => `maximum-velocity.trial.${world}.v1`;
 export function saveRun(world: string, { data, ...run }: Run): void {
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   let text = '';

@@ -12,7 +12,7 @@ const errors = [];
 const watch = (page) => { page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); };
 /** Was gerade zu sehen ist. */
 const read = (page) => page.evaluate(() => {
-  const z = window.vibeZero;
+  const z = window.velocity;
   const seen = (q) => { const e = document.querySelector(q); return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 0; };
   const at = (q) => document.querySelector(q).getBoundingClientRect().toJSON();
   return {
@@ -21,8 +21,8 @@ const read = (page) => page.evaluate(() => {
     shown: ['.brand', '.prompt span', '.curtain', '.lap', '.time', '.speed', '.mirror', '.map .road', '.help .key', '.message', '.results', '.title .name', '.plan .road'].filter(seen), pads: [...document.querySelectorAll('#pads [data-pad], #pads .steer, #pads .brake')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0).map((e) => e.dataset.pad ?? e.className),
   };
 });
-const waits = (page) => page.waitForFunction(() => window.vibeZero?.titled && !window.vibeZero.dark && document.querySelector('#game').dataset.title === 'wait', null, { timeout: 60000 });
-const chosen = (page, timeout = 10000) => page.waitForFunction(() => window.vibeZero.choosing && !window.vibeZero.dark, null, { timeout });
+const waits = (page) => page.waitForFunction(() => window.velocity?.titled && !window.velocity.dark && document.querySelector('#game').dataset.title === 'wait', null, { timeout: 60000 });
+const chosen = (page, timeout = 10000) => page.waitForFunction(() => window.velocity.choosing && !window.velocity.dark, null, { timeout });
 
 async function tasten() {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } }); watch(page); await last(page, 'race');
@@ -48,13 +48,13 @@ async function tasten() {
   await chosen(page); const took = Date.now() - t; const c = await read(page);
   check('und die Auswahl kommt', c.shown.includes('.title .name') && c.flags.title === 'none' && !c.sign && took < 2500, `nach ${took} ms`);
 
-  await page.keyboard.press('KeyD'); await page.waitForFunction(() => window.vibeZero.world === 'moondog' && !window.vibeZero.dark, null, { timeout: 30000 });
+  await page.keyboard.press('KeyD'); await page.waitForFunction(() => window.velocity.world === 'moondog' && !window.velocity.dark, null, { timeout: 30000 });
   await page.keyboard.press('Escape'); await inCards(page); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await waits(page); await page.waitForTimeout(1200); const d = await read(page);
   check('Esc führt zu den Karten zurück und von dort vor das Tor der anderen Strecke', d.world === 'moondog' && d.sign && d.shown.join() === '.prompt span' && d.speed === 0, d.shown.join(' '));
   await page.keyboard.press('KeyR'); await inCards(page); await page.waitForTimeout(200); t = Date.now(); await page.keyboard.press('Space'); await page.waitForTimeout(120); await page.keyboard.press('KeyR'); await chosen(page); const quick = Date.now() - t;
   check('ein zweiter Druck kürzt ab', quick < took - 300, `${quick} statt ${took} ms`);
   await next(page); await inHangar(page); await next(page); await inGrid(page); await page.waitForTimeout(400);
-  const e = await read(page); const start = await page.evaluate(() => { const { sim, race } = window.vibeZero; return { s: Math.abs(sim.track.delta(sim.track.startS, sim.local.s)), v: sim.speed, lap: sim.lapTime, best: sim.bestLap, phase: race.phase, energy: sim.energy }; });
+  const e = await read(page); const start = await page.evaluate(() => { const { sim, race } = window.velocity; return { s: Math.abs(sim.track.delta(sim.track.startS, sim.local.s)), v: sim.speed, lap: sim.lapTime, best: sim.bestLap, phase: race.phase, energy: sim.energy }; });
   check('das Rennen beginnt davon unberührt', e.shown.includes('.speed') && e.shown.includes('.lap') && start.s < 130 && start.v === 0 && start.lap === 0 && start.best === 0 && start.phase === 'grid' && start.energy === 100, JSON.stringify(start));
 
   await page.reload({ waitUntil: 'commit' }); await page.waitForFunction(() => document.querySelector('#game')?.dataset.device); await page.keyboard.press('Space'); await waits(page); const early = await read(page); await inCards(page);
@@ -63,7 +63,7 @@ async function tasten() {
   await page.mouse.click(300, 300); check('ein Klick gilt auch', await page.waitForFunction(() => document.querySelector('#game').dataset.title === 'cards', null, { timeout: 3000 }).then(() => true, () => false));
   await page.waitForTimeout(300); await page.locator("[data-mode='time'] .card").click(); await page.waitForTimeout(200); const m = await read(page); await page.locator("[data-mode='time'] .card").click(); await chosen(page);
   check('mit der Maus: ein Klick wählt die Karte, ein zweiter nimmt sie', m.on === 'Time trial' && m.flags.title === 'cards');
-  await page.goto(`${base}/?level=4&track=saltglass`, { waitUntil: 'load' }); await page.waitForFunction(() => window.vibeZero); const f = await read(page);
+  await page.goto(`${base}/?level=4&track=saltglass`, { waitUntil: 'load' }); await page.waitForFunction(() => window.velocity); const f = await read(page);
   check('?track= geht daran vorbei, der Schriftzug vom Laden ist weg', !f.titled && !f.choosing && f.flags.loading === 'false' && f.shown.includes('.speed'));
 
   const pad = await browser.newPage({ viewport: { width: 960, height: 540 } }); watch(pad); await last(pad, 'race');
@@ -96,7 +96,7 @@ async function finger() {
     check(`${name}: danach ist das Bedienfeld da`, c.choosing && c.flags.deck === String(name === 'hochkant') && c.pads.some((p) => p === 'go'), c.pads.join(' '));
     await next(page); await inHangar(page); await next(page); await inGrid(page); await page.waitForTimeout(400);
     const places = () => page.evaluate(() => ['.lap', '.time', '.speed', '.map .road', '.go', '.sound'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' '));
-    const after = await places(); const race = await canvas(); check(`${name}: er zeichnet nicht mehr Bildpunkte als das Rennen`, tw * th <= race[0] * race[1] * 1.01, `${tw} × ${th}, im Rennen ${race.join(' × ')}`); await page.goto(`${base}/?level=4&track=saltglass`, { waitUntil: 'load' }); await page.waitForFunction(() => window.vibeZero); await page.waitForTimeout(500);
+    const after = await places(); const race = await canvas(); check(`${name}: er zeichnet nicht mehr Bildpunkte als das Rennen`, tw * th <= race[0] * race[1] * 1.01, `${tw} × ${th}, im Rennen ${race.join(' × ')}`); await page.goto(`${base}/?level=4&track=saltglass`, { waitUntil: 'load' }); await page.waitForFunction(() => window.velocity); await page.waitForTimeout(500);
     check(`${name}: im Rennen sitzt jede Anzeige wie ohne Startbildschirm`, after === await places() && race.join() === (await canvas()).join(), after);
     await context.close();
   }

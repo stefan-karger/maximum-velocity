@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core';
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:5188';
 const world = process.env.TRACK ?? 'saltglass';
 const other = world === 'mirage' ? 'saltglass' : 'mirage';
-const KEY = `vibe-zero.trial.${world}.v1`;
+const KEY = `maximum-velocity.trial.${world}.v1`;
 const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FEHL'} ${name} ${detail}`); };
@@ -19,22 +19,22 @@ try {
   /** `share` = Tempo als Anteil der Spitze. */
   const open = async (glider, share, track = world, choice = 'solo') => {
     await page.goto(`${base}/?track=${track}&class=${choice}&glider=${glider}&freeze&level=4`, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.vibeZero?.run, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 });
     await page.evaluate(async (share) => {
       const { InputReader } = await import('/src/game/input.ts');
       const { Driver, courseOf } = await import('/src/sim/driver.ts');
-      const { sim, race } = window.vibeZero;
+      const { sim, race } = window.velocity;
       const options = { boost: true };
       const driver = new Driver(sim, courseOf(sim.track, sim.params), options);
       window.pace = (share) => { options.speedLimit = sim.params.maxSpeed * share; options.boost = share > 0.97; };
       window.pace(share);
       InputReader.prototype.drive = (out) => { if (race.phase === 'grid') driver.reset(); driver.read(out); out.throttle = window.idle ? 0 : race.phase === 'grid' ? 1 : out.throttle; };
       window.idle = true;
-      window.vibeZero.step(0.1);
+      window.velocity.step(0.1);
     }, share);
   };
   const read = () => page.evaluate((key) => {
-    const { race, me, ghost, sim, field, ship } = window.vibeZero;
+    const { race, me, ghost, sim, field, ship } = window.velocity;
     const text = (n) => document.querySelector(`[data-hud='${n}']`).textContent;
     const shown = (q) => getComputedStyle(document.querySelector(q)).visibility === 'visible';
     let saved = null;
@@ -46,13 +46,13 @@ try {
       versus: document.querySelector('#game').dataset.versus, done: shown('.results .call'), rows: [...document.querySelectorAll('.results g > g')].filter((r) => r.style.display !== 'none').length, place: shown('.rank'), gapShown: shown('.versus .rank'),
     };
   }, KEY);
-  const run = (seconds) => page.evaluate((s) => { window.vibeZero.run(s); window.vibeZero.step(0.1); }, seconds);
+  const run = (seconds) => page.evaluate((s) => { window.velocity.run(s); window.velocity.step(0.1); }, seconds);
   /** Von der Aufstellung bis eine Sekunde hinter das Ziel. */
   const lap = async () => {
-    await page.evaluate(() => { window.idle = false; for (let i = 0; i < 1000 && !window.vibeZero.me.finish; i++) window.vibeZero.run(0.1); window.vibeZero.step(1); });
+    await page.evaluate(() => { window.idle = false; for (let i = 0; i < 1000 && !window.velocity.me.finish; i++) window.velocity.run(0.1); window.velocity.step(1); });
     return read();
   };
-  const restart = () => page.evaluate(() => { window.idle = true; window.vibeZero.restart(); window.vibeZero.step(0.1); });
+  const restart = () => page.evaluate(() => { window.idle = true; window.velocity.restart(); window.velocity.step(0.1); });
 
   await open('limelight', 0.93);
   const a = await read();
@@ -80,7 +80,7 @@ try {
   check('Vorzeichen und Farbe des Abstands passen zusammen', /^[+\u2212]\d+\.\d\d$/.test(c.gap) && (Number(sum) > 0 ? c.versus === 'behind' : c.versus === 'ahead'), c.gap);
   // Von Hand nachgerechnet: Wann war der Geist dort, wo der Spieler jetzt ist?
   const real = await page.evaluate(async () => {
-    const { ghost, race, sim } = window.vibeZero; const { data } = ghost.best; const WAY = 11; const SIZE = 12;
+    const { ghost, race, sim } = window.velocity; const { data } = ghost.best; const WAY = 11; const SIZE = 12;
     let i = 0; while (data[(i + 1) * SIZE + WAY] <= sim.distance) i++;
     const [p, q] = [data[i * SIZE + WAY], data[(i + 1) * SIZE + WAY]];
     return { hand: race.clock - (i + (sim.distance - p) / (q - p)) * 0.05, said: ghost.gap(sim, race.clock) };
@@ -100,10 +100,10 @@ try {
 
   // Sturz: Die Uhr läuft weiter, es geht hinter der Stelle weiter
   await restart(); await page.evaluate(() => { window.idle = false; }); await run(8);
-  await page.evaluate(() => window.vibeZero.sim.lose('fall')); await run(2.2);
+  await page.evaluate(() => window.velocity.sim.lose('fall')); await run(2.2);
   const e = await read();
   check('nach einem Sturz geht es weiter, die Uhr läuft mit', e.phase === 'green' && e.v > 300 && e.clock > 6, `${e.v.toFixed(0)} km/h`);
-  await page.evaluate(() => window.vibeZero.sim.damage(1000)); await run(3);
+  await page.evaluate(() => window.velocity.sim.damage(1000)); await run(3);
   check('ohne Energie steht er wieder in der Aufstellung', ['grid', 'lights'].includes((await read()).phase));
 
   await open('undertow', 0.99, world, 'medium');

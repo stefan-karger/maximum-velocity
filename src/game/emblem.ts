@@ -7,7 +7,7 @@ export const METALS = ['#ffcf4a', '#b9cedd', '#d9824a'] as const;
 const NIGHT = '#0b1226';
 const DARK = '#2b4760';
 
-/** Die Null aus dem Schriftzug: außen und innen, Ecken reihum ab links oben. */
+/** Das O aus dem Schriftzug: außen und innen, Ecken reihum ab links oben. */
 const OUTER: readonly Point[] = [[-30.6, -100], [73.4, -100], [101.6, -64], [74.4, 64], [30.8, 100], [-73.2, 100], [-101.6, 64], [-74.4, -64]];
 const INNER: readonly Point[] = [[-8, -56], [32, -56], [43, -42], [25.2, 42], [8.2, 56], [-31.8, 56], [-42.8, 42], [-25, -42]];
 
