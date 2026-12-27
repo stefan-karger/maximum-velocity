@@ -2,6 +2,26 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.24.0] - 2026-12-27
+
+Weather in the air, settings, German, and best times for every track.
+
+### Added
+
+- **Weather.** Fine rain falls over Saltglass, sand drifts across the dunes of Neo Dubai, embers rise from the steelworks and ice crystals glint in the polar night. You see it on the start screen, on the grid and at low speed. Once you race, the sky is clear again and only the rain leaves short, faint streaks.
+- **Settings**, with O, Y on a gamepad or the slider icon, and from the pause too:
+  - **Graphics** Auto, Low, Medium or High. Auto still finds the sharpest picture your graphics chip can handle, Low keeps a laptop cool.
+  - Music and sounds each have their own volume, and the announcer, the motion blur and the rear mirror can be turned off.
+- **German.** The game starts in the language of your browser, and you can change it in the settings. The announcer stays English.
+- **Best times**, with B, X on a gamepad or the podium icon. For each track: your five best time trials with glider and date, the best race in each class and the best lap. They stay in your browser.
+- At the finish of a time trial you see where the run lands on that list. A race tells you when it was your fastest in that class.
+- The cup card shows the most points you have scored in each class.
+
+### Fixed
+
+- Laps the autopilot flies after the finish no longer count as your best lap.
+- If your last energy goes in the very moment you touch the finish line, that is a wreck and no longer a finish.
+
 ## [0.23.0] - 2026-12-26
 
 Every glider casts a shadow on the road.
