@@ -4,9 +4,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-27
+
+The gliders look drawn now.
+
 ### Added
 
-- **Cel-shaded gliders.** All 30 gliders now look drawn: a dark outline and three clear tones instead of soft reflections. The outline gets thinner with distance, so far rivals stay crisp. Sky, weather, city and road look exactly as before, and it runs as fast as before.
+- **Cel-shaded gliders.** All 30 gliders now look drawn: a dark outline and three clear tones instead of soft reflections. The outline gets thinner with distance, so far rivals stay crisp. Sky, weather, city and road look exactly as before.
 - **A switch for it in the settings.** Turn “Cel shading” off to get the old look back.
 
 ### Removed
@@ -16,6 +20,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Fixed
 
 - Brake lights no longer glow at drivers in front of a glider, only at those behind it.
+- A few hairline gaps in the hulls that showed up as rows of dots are closed.
 
 ## [0.26.0] - 2026-12-27
 

@@ -22,7 +22,7 @@ export const unit = (a: P3): P3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1
 export const key = (p: P3): number => ((Math.round(p[0] * 1e4) + 65536) * 131072 + Math.round(p[1] * 1e4) + 65536) * 131072 + Math.round(p[2] * 1e4) + 65536;
 
 /** Lacke, zwischen denen Farbkanten geglättet werden: der Farbplatz, 0 für alles andere. */
-export const coat = (s: Skin): number => (s.glow ? 0 : s.slot);
+export const coat = (s: Skin): number => (s.glow && s.glow !== 7 ? 0 : s.slot);
 /** So weit darf ein Punkt neben einer Kante liegen, um sie noch zu teilen, in Metern. Bleibt eine Ritze offen, scheint der schwarze Strich durch. */
 const SEAM = 6e-4;
 /** Größter gespeicherter Abstand zu einer Farbkante in Metern. */

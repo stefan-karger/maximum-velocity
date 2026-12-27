@@ -147,6 +147,12 @@ const HULL_VERTEX = /* glsl */ `
     vN = uFrame * (mat3(world) * n);
     vV = uFrame * (cameraPosition - w.xyz);
     int kind = int(aId.z + 0.5);
+    if (kind == 7) {
+      kind = 0;
+      #ifdef CEL
+        base = vec3(0.030, 0.032, 0.037);
+      #endif
+    }
     #ifdef USE_INSTANCING
       float heat = base.b; // vor dem Färben: Manche Strahlfarbe hat kaum Blau
       if (kind == 1 && base.r < 0.5) base = TINT[int(aShip.x + 0.5)] * heat;
@@ -384,7 +390,7 @@ const LINE_VERTEX = /* glsl */ `
     // Leuchtende Teile bekommen keinen Strich
     if (aId.z > 0.5 && aId.z < 4.5) w = vec4(0.0, 0.0, 0.0, 0.0);
     vec3 dim = base * 0.35; dim *= min(1.0, 0.045 / max(dot(dim, vec3(0.3, 0.6, 0.1)), 1e-4)); // auch heller Lack behält eine dunkle Kante
-    vLine = vec4(mix(dim, vec3(0.003, 0.004, 0.010), full), 1.0); // ohne Dunst: Weiter als 60 m weg hat kein Gleiter einen Strich
+    vLine = vec4(mix(dim, vec3(0.003, 0.004, 0.010), full), 1.0); // ohne Dunst: Weiter als 80 m weg hat kein Gleiter einen Strich
     vec4 v = viewMatrix * w; gl_Position = projectionMatrix * v;
     // In der Tiefe ein Stück zurück, sonst blitzt er an jeder Fuge als schwarzer Punkt durch den Lack
     float gap = 0.16;

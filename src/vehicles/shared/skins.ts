@@ -8,7 +8,7 @@ export interface Skin {
   gloss: number;
   /** Unschärfe der Spiegelung in Mip-Stufen, 0..8 */
   rough: number;
-  /** 0 keins, 1 Düse, 2 Positionslicht, 3 Bremslicht, 4 Schwebefeld, 5 Kanzelglas, 6 Lichtband in Strahlfarbe */
+  /** 0 keins, 1 Düse, 2 Positionslicht, 3 Bremslicht, 4 Schwebefeld, 5 Kanzelglas, 6 Lichtband in Strahlfarbe. 7 leuchtet nicht: Lack, der im Zeichenlook so dunkel ist wie der Strich daneben */
   glow: number;
   /** Farbe, die vom Ort abhängt, statt `rgb`. */
   at?: (p: P3) => P3;

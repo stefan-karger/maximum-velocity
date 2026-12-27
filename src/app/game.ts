@@ -250,7 +250,7 @@ export class Game {
     this.hudIn = 0;
   }
 
-  /** Richtet sich nach den Einstellungen. Das Bild ändert sich erst mit tuning.resize(). True, wenn vorher tuning.compile() nötig ist. */
+  /** Richtet sich nach den Einstellungen. Das Bild ändert sich erst mit tuning.resize(). True, wenn danach noch tuning.compile() nötig ist. */
   private heed(): boolean {
     const { audio, config, display, root, settings: { detail, music, sounds, voice, cel, blur, mirror }, tuning } = this;
     audio.balance(loudness(music), loudness(sounds), voice);

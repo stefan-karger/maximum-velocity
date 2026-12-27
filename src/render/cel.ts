@@ -33,9 +33,10 @@ export const PEN_GLSL = /* glsl */ `
 /** Richtung nach außen je Punkt, über alle Flächen gemittelt, die sich dort treffen. Mit den Normalen des Netzes risse die Kontur an jeder harten Kante auf. */
 export function outward(g: BufferGeometry): BufferGeometry {
   if (g.hasAttribute('aOut')) return g;
-  const p = g.getAttribute('position'); const n = g.getAttribute('normal'); const spots = new Map<string, { at: number[]; all: [number, number, number][] }>();
+  const p = g.getAttribute('position'); const n = g.getAttribute('normal'); const spots = new Map<number, { at: number[]; all: [number, number, number][] }>();
+  const near = (x: number): number => Math.round(x * 2000) + 32768; // auf einen halben Millimeter genau, bis 16 m weit
   for (let i = 0; i < p.count; i++) {
-    const k = [p.getX(i), p.getY(i), p.getZ(i)].map((x) => Math.round(x * 2000)).join(); let s = spots.get(k); if (!s) spots.set(k, s = { at: [], all: [] });
+    const k = (near(p.getX(i)) * 65536 + near(p.getY(i))) * 65536 + near(p.getZ(i)); let s = spots.get(k); if (!s) spots.set(k, s = { at: [], all: [] });
     s.at.push(i); const [x, y, z] = [n.getX(i), n.getY(i), n.getZ(i)]; if (!s.all.some((a) => a[0] * x + a[1] * y + a[2] * z > 0.98)) s.all.push([x, y, z]);
   }
   const out = new Int8Array(p.count * 4);

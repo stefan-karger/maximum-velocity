@@ -142,7 +142,7 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 .help text { font-size: 1.35rem; }
 .help .fine { font-size: 1.1rem; fill: #c4e6ee; }
 
-/* Auswahl der Strecke und des Gleiters: Nur Name, Ort oder Eigenart und die Karte oder die Balken stehen auf der Scheibe, dazu die Linien in den Ecken */
+/* Auswahl der Strecke und des Gleiters: Nur Name, Ort und die Karte oder die Balken stehen auf der Scheibe, dazu die Linien in den Ecken */
 .pick { visibility: hidden; z-index: 1; }
 [data-choosing='true'] .pick { visibility: visible; }
 :is([data-choosing='true'], [data-title='cards'], [data-panel='pause'], [data-panel='settings'], [data-panel='times'], [data-panel='table'], [data-panel='honor']) #hud > svg:not(.pick) > :not(.visor, linearGradient), :is([data-choosing='true'], [data-title='cards'], [data-panel='pause'], [data-panel='settings'], [data-panel='times'], [data-panel='table'], [data-panel='honor']) :is(.marker, .dots) { display: none; }

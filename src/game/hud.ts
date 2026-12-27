@@ -255,7 +255,7 @@ export class Hud {
     this.flag('choosing', world !== null);
   }
 
-  /** Auswahl des Gleiters: zeigt Name, Eigenart und seine Balken. Null beendet sie. */
+  /** Auswahl des Gleiters: zeigt Name und seine Balken. Null beendet sie. */
   pick(vehicle: Vehicle | null): void {
     if (vehicle) this.chooser.show(vehicle);
     this.flag('choosing', vehicle !== null);
