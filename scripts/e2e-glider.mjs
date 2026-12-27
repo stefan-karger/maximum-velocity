@@ -13,13 +13,13 @@ const errors = [];
 const watch = (page) => { page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); };
 const until = (page, what, arg, timeout = 30000) => page.waitForFunction(what, arg, { timeout });
 /** Der genannte Gleiter ist da und an seinem Platz. */
-const parked = async (page, name) => { await until(page, (id) => window.vibeZero.glider === id, name.toLowerCase()); await page.waitForTimeout(900); };
+const parked = async (page, name) => { await until(page, (id) => window.velocity.glider === id, name.toLowerCase()); await page.waitForTimeout(900); };
 const read = (page) => page.evaluate(() => {
-  const z = window.vibeZero; const seen = (q) => { const e = document.querySelector(q); return Boolean(e) && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0; };
+  const z = window.velocity; const seen = (q) => { const e = document.querySelector(q); return Boolean(e) && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0; };
   return { hangar: z.hangar, glider: z.glider, model: z.ship.children.map((c) => c.name).filter((n) => n !== 'schatten').join(), shown: z.ship.visible, name: document.querySelector('.title .name').textContent, trait: document.querySelector('.title .where').textContent,
     bars: document.querySelector('.rates .full').getAttribute('d') ?? '', rates: [...document.querySelectorAll('.rates text')].map((t) => t.textContent), keys: [...document.querySelectorAll('.pickkeys text')].map((t) => t.textContent).join(' '),
     pick: ['.title .name', '.rates .full', '.turn', '.plan .road'].filter(seen), race: ['.lap', '.time', '.speed', '.marker', '.dots', '.mirror', '.map .road', '.help .key'].filter(seen),
-    top: z.sim.params.maxSpeed, me: document.querySelector('#game').style.getPropertyValue('--me'), kept: localStorage.getItem('vibe-zero.glider.v1'), phase: z.race.phase, v: z.sim.speed, memory: [z.renderer.info.memory.geometries, z.renderer.info.memory.textures] };
+    top: z.sim.params.maxSpeed, me: document.querySelector('#game').style.getPropertyValue('--me'), kept: localStorage.getItem('maximum-velocity.glider.v1'), phase: z.race.phase, v: z.sim.speed, memory: [z.renderer.info.memory.geometries, z.renderer.info.memory.textures] };
 });
 /** Längster Abstand zwischen zwei Bildern, während `act` läuft. */
 async function worst(page, act) {
@@ -46,21 +46,21 @@ async function tasten() {
   for (let i = 0; i < 3; i++) { await page.keyboard.press('KeyD'); await page.waitForTimeout(70); }
   await page.keyboard.press('Enter'); await inGrid(page); await page.waitForTimeout(300); const c = await read(page);
   check('schnell geblättert und bestätigt: es fährt der zuletzt genannte', c.glider === 'longshot' && c.model === 'Longshot' && c.shown && c.race.includes('.speed') && c.pick.length === 0 && c.phase === 'grid', `${c.glider}, ${c.race.length} Anzeigen`);
-  const field = await page.evaluate(() => { const { field, scene, sim } = window.vibeZero; const tops = field.ships.map((s) => s.params); const drawn = []; scene.traverse((o) => { if (o.isInstancedMesh && o.count && o.name) drawn.push(`${o.name} ${o.count}`); }); return { kinds: new Set(tops).size, own: tops.filter((t) => t === sim.params).length, count: tops.length, drawn }; });
+  const field = await page.evaluate(() => { const { field, scene, sim } = window.velocity; const tops = field.ships.map((s) => s.params); const drawn = []; scene.traverse((o) => { if (o.isInstancedMesh && o.count && o.name) drawn.push(`${o.name} ${o.count}`); }); return { kinds: new Set(tops).size, own: tops.filter((t) => t === sim.params).length, count: tops.length, drawn }; });
   check('das Feld fährt vier verschiedene Gleiter', field.kinds === 4 && field.count === 19, `${field.own} davon wie der Spieler, ${field.drawn.join(', ')}`);
-  await page.keyboard.down('KeyW'); await until(page, () => window.vibeZero.sim.speed > 120); await page.keyboard.up('KeyW');
+  await page.keyboard.down('KeyW'); await until(page, () => window.velocity.sim.speed > 120); await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyR'); await page.waitForTimeout(300); const d = await read(page); check('R stellt ihn wieder an den Start', d.phase === 'grid' && d.v === 0 && d.glider === 'longshot');
   await page.keyboard.press('Escape'); await inTracks(page); await page.keyboard.press('Enter'); await inHangar(page); await page.waitForTimeout(300); check('beim nächsten Mal steht er wieder da', (await read(page)).name === 'Longshot');
   await page.keyboard.press('Escape'); await inTracks(page); await page.waitForTimeout(300); const e = await read(page); check('Esc führt zur Strecke zurück', !e.hangar && !e.shown && e.pick.join() === '.title .name,.turn,.plan .road', e.pick.join(' '));
   await page.keyboard.press('Escape'); await inCards(page); await page.waitForTimeout(300); check('auch hinter den Karten steht der gewählte', (await read(page)).model === 'Longshot');
   await page.reload({ waitUntil: 'load' }); await inTitle(page); check('und nach dem Neuladen', (await read(page)).model === 'Longshot');
-  await page.goto(`${base}/?level=4&rivals=0&track=mirage`, { waitUntil: 'load' }); await until(page, () => window.vibeZero, null, 60000); check('ein direkter Aufruf fährt den Limelight', (await read(page)).model === 'Limelight');
-  await page.goto(`${base}/?level=4&rivals=0&track=mirage&glider=undertow`, { waitUntil: 'load' }); await until(page, () => window.vibeZero, null, 60000); const f = await read(page); check('?glider= legt ihn fest', f.model === 'Undertow' && f.phase === 'grid');
+  await page.goto(`${base}/?level=4&rivals=0&track=mirage`, { waitUntil: 'load' }); await until(page, () => window.velocity, null, 60000); check('ein direkter Aufruf fährt den Limelight', (await read(page)).model === 'Limelight');
+  await page.goto(`${base}/?level=4&rivals=0&track=mirage&glider=undertow`, { waitUntil: 'load' }); await until(page, () => window.velocity, null, 60000); const f = await read(page); check('?glider= legt ihn fest', f.model === 'Undertow' && f.phase === 'grid');
   await page.close();
 
   // Ohne Netz: Der gemerkte fehlt, und einer aus der Auswahl lässt sich nicht laden
   const lone = await browser.newPage({ viewport: { width: 1280, height: 720 } }); lone.on('pageerror', (x) => errors.push(x.message));
-  await last(lone, 'race'); await lone.addInitScript(() => localStorage.setItem('vibe-zero.glider.v1', 'parallax')); await lone.route(/parallax\/.*\.bin/, (r) => r.abort());
+  await last(lone, 'race'); await lone.addInitScript(() => localStorage.setItem('maximum-velocity.glider.v1', 'parallax')); await lone.route(/parallax\/.*\.bin/, (r) => r.abort());
   await lone.goto(`${base}/?level=4`, { waitUntil: 'load' }); await inTitle(lone); check('fehlt der gemerkte, steht der Limelight da', (await read(lone)).model === 'Limelight');
   await toTracks(lone); await lone.keyboard.press('Enter'); await inHangar(lone); await lone.keyboard.press('KeyD'); await lone.waitForTimeout(1500); const g = await read(lone);
   check('lässt sich einer nicht laden, bleibt der bisherige', g.name === 'Limelight' && g.glider === 'limelight' && g.shown, g.name);

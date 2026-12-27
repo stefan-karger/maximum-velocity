@@ -2,7 +2,7 @@
 
 How this game is measured. Every topic is worth 100 points and is judged by two independent reviews. **A topic is done when both give at least 90 points and no knockout criterion is violated.** Where possible a script does the measuring, the rest is judgement based on fixed test pictures.
 
-The benchmark is a genre, the futuristic high-speed glider on an arcade console of the early 2000s, not a particular game. Vibe Zero is its own work: if something gets too close to a well-known original, that is a defect and not a bonus.
+The benchmark is a genre, the futuristic high-speed glider on an arcade console of the early 2000s, not a particular game. Maximum Velocity is its own work: if something gets too close to a well-known original, that is a defect and not a bonus.
 
 ## A. Glider
 
@@ -132,7 +132,7 @@ Frame rate is a knockout for all race topics: at most 3% less than the last vers
 | J2 | Classes fit | Times of the best rival at least 5 s apart; a simulated beginner reaches the podium on Easy, a strong driver has to fight on Hard | 25 |
 | J3 | Exciting without tricks | Positions 1 to 10 within 10 s after three laps, no rubber band | 20 |
 | J4 | Recognisable | Names and colours in the results and subtly during the race, no real people or brands | 15 |
-| J5 | Easy to choose | On the card before the race, by keyboard, gamepad, mouse and touch, saved automatically, explained in the README | 15 |
+| J5 | Easy to choose | On the card before the race, by keyboard, gamepad, mouse and touch, saved automatically, explained in the player's guide | 15 |
 
 ## K. Phone
 
@@ -152,7 +152,7 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | P3.1 | Smooth | Three times the pixel density, CPU throttled 4×, 19 rivals, portrait and landscape: median 60 fps, p95 ≤ 25 ms | 45 |
 | P3.2 | No extra effort | The controls cost no layout work per frame, desktops stay just as fast | 20 |
 | P3.3 | Robust | Lost graphics, tab change, address bar, missing full screen, missing HDR formats | 20 |
-| P3.4 | Home screen | Icon, full screen without the browser bar, explained in the README | 15 |
+| P3.4 | Home screen | Icon, full screen without the browser bar, explained in the player's guide | 15 |
 
 ## L. Crash after flying off the track
 

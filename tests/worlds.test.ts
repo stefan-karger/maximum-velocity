@@ -41,7 +41,7 @@ function openAir(world: World): (at: Vector3) => boolean {
 
 describe('Auswahl der Strecke', () => {
   it('behält Kurznamen und Schlüssel der Bestzeiten, sonst verlieren alle ihre Zeiten', () => {
-    expect(Object.fromEntries(WORLDS.map((w) => [w.id, w.bestKey]))).toEqual({ saltglass: 'vibe-zero.best.saltglass-barrage.v1', moondog: 'vibe-zero.best.moondog-ridge.v2', mirage: 'vibe-zero.best.mirage-meridian.v1', nightpour: 'vibe-zero.best.nightpour-foundry.v1' });
+    expect(Object.fromEntries(WORLDS.map((w) => [w.id, w.bestKey]))).toEqual({ saltglass: 'maximum-velocity.best.saltglass-barrage.v1', moondog: 'maximum-velocity.best.moondog-ridge.v2', mirage: 'maximum-velocity.best.mirage-meridian.v1', nightpour: 'maximum-velocity.best.nightpour-foundry.v1' });
   });
 
   it('kennt jede Welt mit eigenem Namen, Ort und eigener Bestzeit', () => {

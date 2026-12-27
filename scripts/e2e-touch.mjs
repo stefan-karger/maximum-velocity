@@ -21,7 +21,7 @@ try {
   const cdp = await context.newCDPSession(page);
   const enter = async (choice) => {
     await page.goto(`${base}/?level=4&class=${choice}${track}`);
-    await page.waitForFunction(() => window.vibeZero?.renderer.info.render.frame > 3, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.velocity?.renderer.info.render.frame > 3, null, { timeout: 30000 });
   };
   await enter('solo');
 
@@ -35,7 +35,7 @@ try {
   const at = (name) => page.evaluate((n) => { const r = document.querySelector(`[data-pad='${n}']`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; }, name);
   const tap = async (name, ms = 60) => { const p = await at(name); await down(9, p.x, p.y); await page.waitForTimeout(ms); await up(9); await page.waitForTimeout(60); };
   const read = () => page.evaluate(() => {
-    const { sim, race } = window.vibeZero; const g = document.querySelector('#game').dataset;
+    const { sim, race } = window.velocity; const g = document.querySelector('#game').dataset;
     return { v: sim.speed * 3.6, e: sim.energy, steer: sim.steer, lean: sim.lean, drift: sim.drift, boost: sim.boosting, lap: sim.lap, lastLap: sim.lastLap, lost: sim.lost, laps: sim.lapTime, phase: race.phase, clock: race.clock, flags: { ...g }, scale: visualViewport.scale, scroll: scrollY };
   });
   const shot = async (name) => { if (process.env.SCHOTT) await page.screenshot({ path: `${process.env.SCHOTT}/${upright ? 'portrait' : 'landscape'}-${name}.png`, scale: 'css' }); };
@@ -54,7 +54,7 @@ try {
   check('Abstand Boost und Bremse', gap >= 12, `${gap.toFixed(0)} px`);
 
   await shot('start');
-  const green = () => page.waitForFunction(() => window.vibeZero.race.phase === 'green', null, { timeout: 8000 });
+  const green = () => page.waitForFunction(() => window.velocity.race.phase === 'green', null, { timeout: 8000 });
   const launch = async () => { await tap('go'); await green(); };
   await launch();
   await page.waitForTimeout(700);
@@ -68,7 +68,7 @@ try {
   await page.evaluate(async () => {
     // Er schaut ein Drittel einer Sekunde voraus und hält sich in der Mitte, wie jemand, der das Spiel gerade kennenlernt
     const { Autopilot } = await import('/src/sim/autopilot.ts');
-    const { sim } = window.vibeZero;
+    const { sim } = window.velocity;
     const mind = new Autopilot(sim, { boost: true });
     const out = { steer: 0, throttle: 0, brake: 0, leanLeft: false, leanRight: false, drift: false, boost: false };
     const wish = () => { mind.read(out); return { steer: out.steer, lean: Number(out.leanRight) - Number(out.leanLeft), boost: out.boost, lap: sim.lap, lost: Boolean(sim.lost), brake: out.brake, s: sim.local.s }; };
@@ -107,11 +107,11 @@ try {
   }
   if (part !== 'runde') {
   // Nach einer Runde ist das Zeitfahren im Ziel, für die Griffe braucht es eine neue Fahrt
-  if (!part) { await up(1); await page.evaluate(() => window.vibeZero.restart(true)); await page.waitForTimeout(200); await launch(); await down(1, x0, y0); }
+  if (!part) { await up(1); await page.evaluate(() => window.velocity.restart(true)); await page.waitForTimeout(200); await launch(); await down(1, x0, y0); }
   await page.waitForTimeout(1500);
   // Vom Finger bis zur Zündung, im Bildtakt gemessen
-  await page.waitForFunction(() => !window.vibeZero.sim.boosting && window.vibeZero.sim.energy > 20, null, { timeout: 5000 }).catch(() => {});
-  await page.evaluate(() => { const { sim } = window.vibeZero; window.lag = new Promise((done) => window.addEventListener('pointerdown', () => { const from = performance.now(); const look = () => (sim.boosting ? done(performance.now() - from) : performance.now() - from > 1000 ? done(-1) : requestAnimationFrame(look)); look(); }, { once: true })); });
+  await page.waitForFunction(() => !window.velocity.sim.boosting && window.velocity.sim.energy > 20, null, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => { const { sim } = window.velocity; window.lag = new Promise((done) => window.addEventListener('pointerdown', () => { const from = performance.now(); const look = () => (sim.boosting ? done(performance.now() - from) : performance.now() - from > 1000 ? done(-1) : requestAnimationFrame(look)); look(); }, { once: true })); });
   await down(2, go.x, go.y);
   const lag = await page.evaluate(() => window.lag);
   await up(2);
@@ -141,7 +141,7 @@ try {
   await up(1);
   await launch(); await page.waitForTimeout(2600);
   const brake = await at('brake');
-  await page.evaluate(() => { const { sim } = window.vibeZero; sim.placeAt(sim.local.s, 0, sim.speed); }); // aus der Mitte, sonst bremst die Bande
+  await page.evaluate(() => { const { sim } = window.velocity; sim.placeAt(sim.local.s, 0, sim.speed); }); // aus der Mitte, sonst bremst die Bande
   await down(1, x0, y0); await move(1, x0 + 0.7 * REACH); await page.waitForTimeout(50);
   const v0 = (await read()).v;
   await down(3, brake.x, brake.y); await page.waitForTimeout(300);
@@ -155,7 +155,7 @@ try {
   // In der Luft: Drift halten darf nicht nach unten drücken, sondern gleitet
   await up(3); await move(1, x0 + 0.7 * REACH); await page.waitForTimeout(60); await down(3, brake.x, brake.y); await page.waitForTimeout(150);
   const flight = await page.evaluate(async () => {
-    const { sim } = window.vibeZero; const wait = () => new Promise((done) => setTimeout(done, 100));
+    const { sim } = window.velocity; const wait = () => new Promise((done) => setTimeout(done, 100));
     let seen; sim.step = (input) => { seen = { drift: input.drift, brake: input.brake }; }; // die Physik steht so lange
     await wait(); const ground = seen;
     Object.defineProperty(sim, 'grounded', { get: () => false, set() {}, configurable: true });
@@ -199,7 +199,7 @@ try {
   check('Drehen in der Fahrt', turned >= 0 && turned < 500 && after.clock > before.clock && after.flags.layout !== before.flags.layout, `${turned.toFixed(0)} ms, ${before.flags.layout} -> ${after.flags.layout}, Uhr ${before.clock.toFixed(1)} -> ${after.clock.toFixed(1)}`);
   await shot('gedreht');
   // Ziel: kurz davor setzen, dann zurück in die Aufstellung
-  await page.evaluate(() => { const { sim, race } = window.vibeZero; sim.odometer += race.laps * sim.track.length; });
+  await page.evaluate(() => { const { sim, race } = window.velocity; sim.odometer += race.laps * sim.track.length; });
   await page.waitForFunction(() => document.querySelector('#game').dataset.stand === 'menu', null, { timeout: 6000 }); await page.waitForTimeout(1100);
   const idle = await page.evaluate(() => ['.steer', '.brake'].every((s) => getComputedStyle(document.querySelector(s)).visibility === 'hidden'));
   await shot('ziel');
@@ -225,12 +225,12 @@ try {
   const on = await read();
   check('Von der Tastatur zum Finger: Gas bleibt', mid.flags.device === 'touch' && on.v > mid.v * 1.1, `${mid.v.toFixed(0)} -> ${on.v.toFixed(0)} km/h`);
   // Explosion im Zeitfahren: danach wartet Start. Nach einem Sturz geht es gleich weiter
-  await page.evaluate(() => { const { sim } = window.vibeZero; sim.energy = 0; sim.lose('energy'); });
-  await page.waitForFunction(() => window.vibeZero.sim.speed < 1 && !window.vibeZero.blast.active, null, { timeout: 4000 }); await page.waitForTimeout(500);
+  await page.evaluate(() => { const { sim } = window.velocity; sim.energy = 0; sim.lose('energy'); });
+  await page.waitForFunction(() => window.velocity.sim.speed < 1 && !window.velocity.blast.active, null, { timeout: 4000 }); await page.waitForTimeout(500);
   const wreck = await read();
   check('Nach der Explosion wartet Start', wreck.v < 1 && wreck.flags.stand === 'wait', wreck.flags.stand);
   await launch(); await page.waitForTimeout(800);
-  await page.evaluate(() => window.vibeZero.sim.lose('fall')); await page.waitForTimeout(2300);
+  await page.evaluate(() => window.velocity.sim.lose('fall')); await page.waitForTimeout(2300);
   const fell = await read();
   check('Nach einem Sturz geht es gleich weiter', fell.flags.stand === 'run' && fell.v > 60, `${fell.v.toFixed(0)} km/h`);
   for (let i = 0; i < 4; i++) { await down(5, 60, 60); await up(5); }

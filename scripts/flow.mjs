@@ -3,14 +3,14 @@
 const until = (page, test, timeout = 60000) => page.waitForFunction(test, null, { timeout });
 
 /** Der Startbildschirm wartet auf einen Druck. */
-export const inTitle = (page) => until(page, () => window.vibeZero?.titled && !window.vibeZero.dark && document.querySelector('#game').dataset.title === 'wait');
+export const inTitle = (page) => until(page, () => window.velocity?.titled && !window.velocity.dark && document.querySelector('#game').dataset.title === 'wait');
 /** Die drei Karten liegen da. */
-export const inCards = (page) => until(page, () => window.vibeZero?.titled && !window.vibeZero.dark && document.querySelector('#game').dataset.title === 'cards');
-export const inTracks = (page) => until(page, () => window.vibeZero?.choosing && !window.vibeZero.dark);
-export const inHangar = (page) => until(page, () => window.vibeZero?.hangar && !window.vibeZero.dark);
+export const inCards = (page) => until(page, () => window.velocity?.titled && !window.velocity.dark && document.querySelector('#game').dataset.title === 'cards');
+export const inTracks = (page) => until(page, () => window.velocity?.choosing && !window.velocity.dark);
+export const inHangar = (page) => until(page, () => window.velocity?.hangar && !window.velocity.dark);
 /** In der Aufstellung. Den Flug darüber überspringt eine Taste, die sonst nichts tut. */
 export async function inGrid(page) {
-  await until(page, () => window.vibeZero?.racing && !window.vibeZero.dark);
+  await until(page, () => window.velocity?.racing && !window.velocity.dark);
   await skipFlight(page);
 }
 export async function skipFlight(page) {
@@ -30,7 +30,7 @@ export async function next(page) {
 }
 
 /** Beim ersten Besuch liegt der Cup vorn. Diese Seite hat zuletzt etwas anderes gespielt: `time` oder `race`. */
-export const last = (page, mode) => page.addInitScript((m) => { try { localStorage.getItem('vibe-zero.mode.v1') ?? localStorage.setItem('vibe-zero.mode.v1', m); } catch { /* gesperrt */ } }, mode);
+export const last = (page, mode) => page.addInitScript((m) => { try { localStorage.getItem('maximum-velocity.mode.v1') ?? localStorage.setItem('maximum-velocity.mode.v1', m); } catch { /* gesperrt */ } }, mode);
 
 /** Vom Startbildschirm zu den Karten. */
 export async function toCards(page) {

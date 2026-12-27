@@ -32,20 +32,20 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${BASE}/?track=saltglass&auto&rivals=19&skip=9&freeze&level=4`);
-await page.waitForFunction(() => window.vibeZero?.run, null, { timeout: 60000 });
+await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 });
 const cdp = await context.newCDPSession(page);
 const bad = [];
 for (const [name, [width, height, top = 0, right = 0, bottom = 0, left = 0]] of Object.entries(SIZES)) {
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } });
   await page.setViewportSize({ width, height });
-  await page.waitForFunction((w) => innerWidth === w && window.vibeZero.stage.width === w && !window.vibeZero.stage.stale, width);
+  await page.waitForFunction((w) => innerWidth === w && window.velocity.stage.width === w && !window.velocity.stage.stale, width);
   await page.waitForTimeout(100);
   let least = 99; let count = 0;
   for (const [state, { flags, text, rows = true, panel }] of Object.entries(STATES)) {
     const found = await page.evaluate(({ flags, text, table, panel, safe: [T, R, B, L] }) => {
       const game = document.querySelector('#game');
       const [html = '', ...options] = panel ?? [];
-      window.vibeZero.game.panel.show(flags.panel ?? game.dataset.panel, html, options.map((o) => ({ id: o, text: o })));
+      window.velocity.game.panel.show(flags.panel ?? game.dataset.panel, html, options.map((o) => ({ id: o, text: o })));
       Object.assign(game.dataset, flags);
       for (const [k, v] of Object.entries(text)) game.querySelector(`[data-hud='${k}']`).textContent = v;
       const word = game.querySelector('.go b');
@@ -95,7 +95,7 @@ for (const [name, [width, height, top = 0, right = 0, bottom = 0, left = 0]] of 
     least = Math.min(least, found.least); count = Math.max(count, found.count);
     if (dir) await page.screenshot({ path: `${dir}/${name.replaceAll(' ', '-')}-${state}.png`, scale: 'css' });
   }
-  const view = await page.evaluate(() => { const c = window.vibeZero.chase.camera; const t = Math.tan((62 * Math.PI) / 360) * (c.aspect < 1.6 ? (1.6 / c.aspect) ** 0.55 : 1); const { width, height } = document.querySelector('#view').getBoundingClientRect(); return { least: (2 * Math.atan(t * c.aspect) * 180) / Math.PI, now: c.fov, stretch: (width / height) / c.aspect }; });
+  const view = await page.evaluate(() => { const c = window.velocity.chase.camera; const t = Math.tan((62 * Math.PI) / 360) * (c.aspect < 1.6 ? (1.6 / c.aspect) ** 0.55 : 1); const { width, height } = document.querySelector('#view').getBoundingClientRect(); return { least: (2 * Math.atan(t * c.aspect) * 180) / Math.PI, now: c.fov, stretch: (width / height) / c.aspect }; });
   if (view.least < 60) bad.push(`${name}: nur ${view.least.toFixed(0)} Grad breit`);
   if (Math.abs(view.stretch - 1) > 0.01) bad.push(`${name}: Bild verzerrt um ${view.stretch.toFixed(3)}`);
   console.log(`${name}: ${count} Felder, kleinste Schrift ${least.toFixed(1)} px, waagerecht mindestens ${view.least.toFixed(0)} Grad, senkrecht jetzt ${view.now.toFixed(0)} Grad`);

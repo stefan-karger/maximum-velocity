@@ -9,18 +9,18 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US'
 let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FEHL'} ${name} ${detail}`); };
 const errors = [];
-const ready = async (page, what = () => window.vibeZero?.choosing) => { await page.waitForFunction(what, null, { timeout: 60000 }); await page.waitForTimeout(400); };
+const ready = async (page, what = () => window.velocity?.choosing) => { await page.waitForFunction(what, null, { timeout: 60000 }); await page.waitForTimeout(400); };
 /** Durch Startbildschirm und Karten hindurch. */
 const pass = async (page) => { await toTracks(page); await page.waitForTimeout(400); };
 const watch = (page) => { page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); };
 /** Was gerade zu sehen ist. */
 const read = (page) => page.evaluate(() => {
-  const z = window.vibeZero; const { flags } = { flags: { ...document.querySelector('#game').dataset } };
+  const z = window.velocity; const { flags } = { flags: { ...document.querySelector('#game').dataset } };
   const seen = (q) => { const e = document.querySelector(q); return Boolean(e) && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0; };
   return { choosing: z.choosing, hangar: z.hangar, dark: z.dark, world: z.world, flags, name: document.querySelector('.title .name').textContent, where: document.querySelector('.title .where').textContent, map: document.querySelector('.plan .road').getAttribute('d') ?? '', mapAt: document.querySelector('.plan .road').getBoundingClientRect().toJSON(),
-    race: ['.lap', '.time', '.speed', '.marker', '.dots', '.mirror', '.map .road', '.help .key'].filter(seen), pick: ['.title .name', '.title .where', '.plan .road', '.turn'].filter(seen), v: z.sim.speed * 3.6, phase: z.race.phase, kept: localStorage.getItem('vibe-zero.track.v1'), memory: { ...z.renderer.info.memory } };
+    race: ['.lap', '.time', '.speed', '.marker', '.dots', '.mirror', '.map .road', '.help .key'].filter(seen), pick: ['.title .name', '.title .where', '.plan .road', '.turn'].filter(seen), v: z.sim.speed * 3.6, phase: z.race.phase, kept: localStorage.getItem('maximum-velocity.track.v1'), memory: { ...z.renderer.info.memory } };
 });
-const settled = (page, world) => page.waitForFunction((w) => window.vibeZero.world === w && !window.vibeZero.dark && document.querySelector('#game').dataset.fade !== 'true', world, { timeout: 30000 });
+const settled = (page, world) => page.waitForFunction((w) => window.velocity.world === w && !window.velocity.dark && document.querySelector('#game').dataset.fade !== 'true', world, { timeout: 30000 });
 
 async function ablauf() {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } }); watch(page); await last(page, 'race');
@@ -30,8 +30,8 @@ async function ablauf() {
   check('zeigt Name, Ort, Pfeile und Karte', a.pick.length === 4 && a.map.length > 500, a.pick.join(' '));
   check('zeigt keine Anzeige aus dem Rennen', a.race.length === 0, a.race.join(' '));
   check('Karte steht unten rechts', a.mapAt.x > 1200 && a.mapAt.y > 500 && a.mapAt.right < 1590 && a.mapAt.bottom < 890, `${a.mapAt.x.toFixed(0)}, ${a.mapAt.y.toFixed(0)}`);
-  const s0 = await page.evaluate(() => window.vibeZero.field.ships.map((s) => s.local.s)); await page.waitForTimeout(500);
-  const s1 = await page.evaluate(() => window.vibeZero.field.ships.map((s) => s.local.s));
+  const s0 = await page.evaluate(() => window.velocity.field.ships.map((s) => s.local.s)); await page.waitForTimeout(500);
+  const s1 = await page.evaluate(() => window.velocity.field.ships.map((s) => s.local.s));
   check('dahinter fahren die Gegner', s1.filter((s, i) => Math.abs(s - s0[i]) > 50).length >= 17);
 
   const t0 = Date.now(); await page.keyboard.press('KeyD');
@@ -54,14 +54,14 @@ async function ablauf() {
   check('festgehalten startet es noch nicht', d.phase === 'grid');
   await page.keyboard.up('KeyW'); await page.waitForTimeout(80); await page.keyboard.down('KeyW'); await page.waitForTimeout(300);
   check('neu gedrückt läuft die Ampel', (await read(page)).phase === 'lights');
-  await page.waitForFunction(() => window.vibeZero.sim.speed > 60, null, { timeout: 10000 }); await page.keyboard.up('KeyW');
+  await page.waitForFunction(() => window.velocity.sim.speed > 60, null, { timeout: 10000 }); await page.keyboard.up('KeyW');
   // Abbruch mitten im Boost und mit fast leerer Energie: Die Farben am Visier dürfen nicht stehen bleiben
   // Festgehalten, weil der Gleiter mit dem Rest sonst an der nächsten Bande ausscheidet, bevor die Prüfung hinsieht
-  await page.evaluate(() => { window.hold = setInterval(() => { const { sim } = window.vibeZero; sim.energy = sim.boosting ? 3 : 16; }, 4); }); await page.keyboard.press('Space');
+  await page.evaluate(() => { window.hold = setInterval(() => { const { sim } = window.velocity; sim.energy = sim.boosting ? 3 : 16; }, 4); }); await page.keyboard.press('Space');
   await page.waitForFunction(() => { const { boosting, alarm } = document.querySelector('#game').dataset; return boosting === 'true' && (alarm ?? '0') !== '0'; }, null, { timeout: 5000 }).catch(() => {}); const hot = await read(page);
   await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.evaluate(() => clearInterval(window.hold));
-  const held = await page.evaluate(() => { const { game, race } = window.vibeZero; return { still: game.screen.still, clock: race.clock, words: [...document.querySelectorAll('#panel .choices span')].map((e) => e.textContent).join() }; }); await page.waitForTimeout(300);
-  check('Esc hält das Rennen an', held.still && held.words === 'Resume,Restart,Settings,Leave race' && held.clock === await page.evaluate(() => window.vibeZero.race.clock), held.words);
+  const held = await page.evaluate(() => { const { game, race } = window.velocity; return { still: game.screen.still, clock: race.clock, words: [...document.querySelectorAll('#panel .choices span')].map((e) => e.textContent).join() }; }); await page.waitForTimeout(300);
+  check('Esc hält das Rennen an', held.still && held.words === 'Resume,Restart,Settings,Leave race' && held.clock === await page.evaluate(() => window.velocity.race.clock), held.words);
   for (const key of ['KeyS', 'KeyS', 'KeyS', 'Enter']) { await page.keyboard.press(key); await page.waitForTimeout(80); } await ready(page);
   const e = await read(page); check('und räumt Boost und Warnung ab', hot.flags.boosting === 'true' && hot.flags.alarm !== '0' && e.flags.boosting !== 'true' && e.flags.alarm === '0', `${hot.flags.boosting}/${hot.flags.alarm} → ${e.flags.boosting}/${e.flags.alarm}`);
   check('und „Leave race“ führt zur Auswahl zurück', e.choosing && e.world === 'moondog' && e.race.length === 0 && e.pick.length === 4);
@@ -77,7 +77,7 @@ async function ablauf() {
   }
   check('Speicher wächst nicht', String(sizes[0]) === String(sizes[2]) && String(sizes[1]) === String(sizes[3]), JSON.stringify(sizes));
   await page.reload({ waitUntil: 'load' }); await pass(page); check('merkt sich die letzte Strecke', (await read(page)).name === 'Saltglass Barrage');
-  await page.goto(`${base}/?level=4&track=mirage`, { waitUntil: 'load' }); await ready(page, () => window.vibeZero); const f = await read(page);
+  await page.goto(`${base}/?level=4&track=mirage`, { waitUntil: 'load' }); await ready(page, () => window.velocity); const f = await read(page);
   check('?track= geht an der Auswahl vorbei', !f.choosing && f.world === 'mirage');
   await page.close();
 }
@@ -104,7 +104,7 @@ async function finger() {
     const b = await read(page); check(`${name}: „Race“ führt in die Aufstellung`, b.flags.stand === 'wait' && b.phase === 'grid' && (await page.textContent('.go b')) === 'Start');
     const [tracks, sound] = [await box('.tracks'), await box('.sound')]; check(`${name}: Taste für die Auswahl ist da`, tracks.w >= 48 && tracks.h >= 48 && apart(tracks, sound), `${tracks.x.toFixed(0)}, ${tracks.y.toFixed(0)}`);
     await tap('.go'); await page.waitForTimeout(400); const c = await read(page); check(`${name}: „Start“ zündet die Ampel, die Taste verschwindet`, c.phase === 'lights' && (await box('.tracks')).w === 0);
-    await page.waitForTimeout(3200); await tap('.hold'); await page.waitForTimeout(400); const held = await page.evaluate(() => [window.vibeZero.game.screen.still, document.querySelector('.go b').textContent, ...[...document.querySelectorAll('#pads .choices button')].filter((e) => e.checkVisibility()).map((e) => { const r = e.getBoundingClientRect(); return r.height >= 48 && r.right <= innerWidth && r.bottom <= innerHeight ? e.textContent : `${e.textContent} liegt falsch`; })].join());
+    await page.waitForTimeout(3200); await tap('.hold'); await page.waitForTimeout(400); const held = await page.evaluate(() => [window.velocity.game.screen.still, document.querySelector('.go b').textContent, ...[...document.querySelectorAll('#pads .choices button')].filter((e) => e.checkVisibility()).map((e) => { const r = e.getBoundingClientRect(); return r.height >= 48 && r.right <= innerWidth && r.bottom <= innerHeight ? e.textContent : `${e.textContent} liegt falsch`; })].join());
     check(`${name}: die Pausentaste hält an, die Worte liegen bei den Daumen`, held === 'true,Resume,Restart,Settings,Leave race', held);
     await page.locator('#pads .choices button').nth(3).tap(); await ready(page); check(`${name}: zurück zur Auswahl`, (await read(page)).choosing);
     await context.close();
@@ -114,12 +114,12 @@ async function finger() {
 /** Nach dem Wechsel sieht eine Strecke genauso aus wie nach dem direkten Aufruf. */
 async function bild() {
   const shot = async (query, moves) => {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(page); await last(page, 'race'); await page.goto(`${base}/?rivals=0&freeze&level=0&mirror=0${query}`, { waitUntil: 'load' }); await ready(page, () => window.vibeZero?.step);
-    await page.evaluate(() => { const z = window.vibeZero; z.clockTo = (t) => { z.passed ??= 0; z.step(t - z.passed); z.passed = t; }; z.clockTo(0.5); });
-    for (const [key, t] of moves) { await page.keyboard.press(key); await page.evaluate((s) => window.vibeZero.clockTo(s), t); }
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(page); await last(page, 'race'); await page.goto(`${base}/?rivals=0&freeze&level=0&mirror=0${query}`, { waitUntil: 'load' }); await ready(page, () => window.velocity?.step);
+    await page.evaluate(() => { const z = window.velocity; z.clockTo = (t) => { z.passed ??= 0; z.step(t - z.passed); z.passed = t; }; z.clockTo(0.5); });
+    for (const [key, t] of moves) { await page.keyboard.press(key); await page.evaluate((s) => window.velocity.clockTo(s), t); }
     const out = [];
     for (const [i, s] of [0, 3000, 7000, 11000].entries()) {
-      await page.evaluate(([at, t]) => { const z = window.vibeZero; z.clockTo(t); z.sim.placeAt(at, 0, 0); z.clockTo(t + 1 / 60); }, [s, 5 + i]);
+      await page.evaluate(([at, t]) => { const z = window.velocity; z.clockTo(t); z.sim.placeAt(at, 0, 0); z.clockTo(t + 1 / 60); }, [s, 5 + i]);
       await page.addStyleTag({ content: '#hud, #pads { visibility: hidden !important } #hud * { visibility: hidden !important }' }); await page.waitForTimeout(120); out.push((await page.screenshot()).toString('base64'));
     }
     await page.close(); return out;

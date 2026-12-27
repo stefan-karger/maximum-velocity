@@ -143,7 +143,7 @@ describe('Bestzeit im Zeitfahren', () => {
     open();
     expect(loadRun('probe')).toBeNull();
     for (const text of ['', '{', '{}', '{"time":1}', '{"time":40,"glider":"x","length":9,"data":"***"}', '{"time":40,"glider":"x","length":9,"data":"AAA="}', 'null']) {
-      store.set('vibe-zero.trial.probe.v1', text);
+      store.set('maximum-velocity.trial.probe.v1', text);
       expect(loadRun('probe')).toBeNull();
     }
   });

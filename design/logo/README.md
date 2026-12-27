@@ -1,25 +1,15 @@
 # Logo
 
-A track that loops in front of the city of the first circuit, in the white, blue and cyan of glider number 25. The ring reads as a zero.
+An M with a V inside it, for Maximum Velocity: white like the lettering, cyan like the lights along the track. Thin strips have slipped sideways, as if the picture could not keep up. Behind it is the first track, Saltglass Barrage.
 
 | File | Use |
 | --- | --- |
-| `icon.svg` | larger than 48 px |
-| `icon-small.svg` | up to 48 px: wider ribbon, brighter blue, no buildings |
+| `icon.png` | larger than 48 px, on the track |
+| `icon-small.svg` | up to 48 px: the sign alone, without the glitch |
 | `wordmark.svg` | on dark or busy backgrounds |
 | `wordmark-plain.svg` | the same letters without the glitch |
 | `wordmark-dark.svg` | on light backgrounds |
 
-`node scripts/logo.mjs` draws all of these, the app icons and preview image in `public/` and the banner in `docs/`. Change shapes and colours there, not in the files.
+`scenes/` holds the pictures behind the logo. They are frames from the game itself, taken with a camera next to glider number 25.
 
-## Ideas
-
-`ideas/` keeps everything that was on the table, as SVG.
-
-![First round: loop, tail that looks back, cut, above zero, last drop, upside down, bang, split-flap, interference](ideas/round-1.jpg)
-
-**Round 1** explores seven directions, plus two that failed at small sizes (8 and 9). Every idea has an icon and a wordmark for dark and light backgrounds.
-
-![Second round: eleven cyberpunk variants, seven of them loops](ideas/round-2.jpg)
-
-**Round 2** takes the loop into the neon city and adds four other motifs. J became the logo. K, the glider seen from behind, lives on in the start screen. Every idea has an icon, a small icon and a wordmark.
+`node scripts/logo.mjs` draws all of these, the app icons and preview image in `public/`, the lettering on the start gate and the banner in `docs/`. Change shapes and colours there, not in the files.

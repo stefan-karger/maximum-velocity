@@ -39,13 +39,13 @@ async function open(options, before = () => {}, search = '?track=saltglass') {
   page.on('console', (m) => { if (m.type() === 'error') seen.errors.push(m.text()); });
   if (search === BARE) await page.route('**/bare', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
   await page.goto(`${base}/${search ?? 'bare'}`, { waitUntil: 'load' });
-  if (search !== BARE) await page.waitForFunction(() => window.vibeZero);
+  if (search !== BARE) await page.waitForFunction(() => window.velocity);
   return { page, seen };
 }
 /** Bis alle Klänge ausgerechnet sind. Sonst dauert das keine halbe Sekunde, neben den anderen Prüfungen auch zwei. */
 const cooked = (page) => page.waitForFunction(async () => window.cooked >= (await import('/src/audio/sounds.ts')).SOUNDS.length);
 /** Bis auch die Aufnahmen da sind, die der Spieler selbst braucht: sein Gleiter und der Ansager. */
-const packed = (page) => page.waitForFunction(() => window.vibeZero.stock.ready.has('place-8') && window.vibeZero.stock.loops.has(`engine-${window.vibeZero.glider}`), null, { timeout: 20000 });
+const packed = (page) => page.waitForFunction(() => window.velocity.stock.ready.has('place-8') && window.velocity.stock.loops.has(`engine-${window.velocity.glider}`), null, { timeout: 20000 });
 /** Lautstärke am Ausgang. Angehalten: null. */
 const level = (page, what = 'ear') => page.evaluate((what) => {
   const ear = window[what];
@@ -91,7 +91,7 @@ async function keys() {
   await page.keyboard.press('KeyM');
   await page.keyboard.up('KeyW');
   await page.reload();
-  await page.waitForFunction(() => window.vibeZero);
+  await page.waitForFunction(() => window.velocity);
   const before = seen.songs + seen.packs;
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(1500);
@@ -105,7 +105,7 @@ async function keys() {
 /** Der erste Druck auf dem Startbildschirm öffnet den Ton: Klänge, Musik, und sie spielt in der Auswahl und im Rennen weiter. */
 async function title(name, options, press) {
   const { page, seen } = await open(options, undefined, '?rivals=3');
-  await page.waitForFunction(() => window.vibeZero.titled);
+  await page.waitForFunction(() => window.velocity.titled);
   await record(page);
   await cooked(page);
   check(`${name}: vor dem ersten Druck ist Ruhe`, seen.songs === 0 && (await level(page)) === null);
@@ -116,7 +116,7 @@ async function title(name, options, press) {
   await next(page);
   const [loud, all] = await heard(page, 'go', 'boost');
   check(`${name}: er schießt hörbar los`, loud, all);
-  await page.waitForFunction(() => window.vibeZero.choosing || window.vibeZero.hangar);
+  await page.waitForFunction(() => window.velocity.choosing || window.velocity.hangar);
   check(`${name}: in der Auswahl spielt die Musik`, await plays(page) && seen.songs === 1);
   check(`${name}: keine Fehler`, seen.errors.length === 0, seen.errors.join(' | '));
   await page.context().close();
@@ -143,7 +143,7 @@ async function gamepad() {
   await cooked(page);
   await page.evaluate(() => { window.pad.buttons[0] = { pressed: true, value: 1 }; });
   // Erst wenn „Go“ wieder weg ist, sonst löst es die Meldung zum Ton gleich ab
-  await page.waitForFunction(() => window.vibeZero.race.phase === 'green' && window.vibeZero.race.clock > 1.2);
+  await page.waitForFunction(() => window.velocity.race.phase === 'green' && window.velocity.race.clock > 1.2);
   await page.evaluate(() => { window.devices = []; new MutationObserver(() => window.devices.push(document.querySelector('#game').dataset.device)).observe(document.querySelector('#game'), { attributeFilter: ['data-device'] }); });
   check('Gamepad: die Datei ist da', seen.songs === 1);
   await page.keyboard.press('KeyM');
@@ -184,7 +184,7 @@ async function direct(left = 3) {
   const [x, y] = await middle(page, '.go');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await page.waitForFunction(() => { const lit = window.vibeZero.race.lamps > 0; if (lit) { window.shut = window.started === 0 && window.vibeZero.race.lamps === 1; const at = performance.now(); window.addEventListener('pointerup', () => { window.held = performance.now() - at; }, true); } return lit; });
+  await page.waitForFunction(() => { const lit = window.velocity.race.lamps > 0; if (lit) { window.shut = window.started === 0 && window.velocity.race.lamps === 1; const at = performance.now(); window.addEventListener('pointerup', () => { window.held = performance.now() - at; }, true); } return lit; });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const [, order] = await heard(page, 'go');
   // Nach 0,4 s holt das Spiel die erste Lampe mit Absicht nicht mehr nach. War der Rechner so langsam, sagt der Versuch nichts
@@ -228,7 +228,7 @@ async function early(name, first) {
   await cooked(page);
   await first(page);
   const before = await page.evaluate(() => window.started);
-  await until(page, () => page.evaluate(() => window.vibeZero.race.phase === 'green'), 10000);
+  await until(page, () => page.evaluate(() => window.velocity.race.phase === 'green'), 10000);
   await page.keyboard.press('Space');
   await page.waitForTimeout(700);
   const during = await page.evaluate(() => window.started);
@@ -245,7 +245,7 @@ async function early(name, first) {
 async function silent() {
   const { page, seen } = await open({ viewport: { width: 640, height: 360 } }, () => { delete window.AudioContext; delete window.OfflineAudioContext; }, '?track=saltglass&rivals=0');
   await page.keyboard.down('KeyW');
-  const drives = await until(page, () => page.evaluate(() => window.vibeZero.sim.speed > 50), 6000);
+  const drives = await until(page, () => page.evaluate(() => window.velocity.sim.speed > 50), 6000);
   await page.keyboard.press('KeyM'); await page.keyboard.press('KeyM');
   check('Ohne Web Audio: es fährt sich trotzdem, ohne Fehler', drives && seen.errors.length === 0, seen.errors.join(' | '));
   await page.context().close();
@@ -263,24 +263,24 @@ async function effects() {
   check('Klänge: das Triebwerk läuft', (await level(page, 'noises')) > 0.005);
   await page.keyboard.press('Space');
   check('Klänge: Boost', ...(await heard(page, 'boost')));
-  await page.evaluate(() => { const { sim, field } = window.vibeZero; const gap = sim.track.zones.find((z) => z.kind === 'gap'); sim.placeAt(gap.s0 - 40, 0, 900 / 3.6); field.ships[0].placeAt(gap.s0 - 14, 0.5, 600 / 3.6); });
+  await page.evaluate(() => { const { sim, field } = window.velocity; const gap = sim.track.zones.find((z) => z.kind === 'gap'); sim.placeAt(gap.s0 - 40, 0, 900 / 3.6); field.ships[0].placeAt(gap.s0 - 14, 0.5, 600 / 3.6); });
   check('Klänge: Landung, und ein Gegner explodiert', ...(await heard(page, 'land', 'bang')));
-  await page.evaluate(() => { const { sim } = window.vibeZero; sim.placeAt(150, 0.6, 700 / 3.6); sim.push(0, 60); });
+  await page.evaluate(() => { const { sim } = window.velocity; sim.placeAt(150, 0.6, 700 / 3.6); sim.push(0, 60); });
   check('Klänge: Bande', ...(await heard(page, 'wall')));
-  await page.evaluate(() => { const { sim } = window.vibeZero; sim.placeAt(700, 0, 100); sim.hit(1, 30, 1); sim.energy = 20; });
+  await page.evaluate(() => { const { sim } = window.velocity; sim.placeAt(700, 0, 100); sim.hit(1, 30, 1); sim.energy = 20; });
   check('Klänge: Rempler und Warnung', ...(await heard(page, 'hit', 'warn')));
   check('Ansager: wenig Energie', ...(await said(page, 'low')));
-  await page.evaluate(() => { const { sim } = window.vibeZero; sim.placeAt(700, 0, 100); sim.energy = 5; });
+  await page.evaluate(() => { const { sim } = window.velocity; sim.placeAt(700, 0, 100); sim.energy = 5; });
   check('Klänge: letzte Warnung', ...(await heard(page, 'danger')));
   check('Ansager: er sagt es nicht gleich noch einmal', (await page.evaluate(() => window.said.join())) === '');
-  await page.evaluate(() => { const { sim } = window.vibeZero; sim.energy = 90; sim.lose('fall'); });
+  await page.evaluate(() => { const { sim } = window.velocity; sim.energy = 90; sim.lose('fall'); });
   check('Klänge: Explosion', ...(await heard(page, 'blast')));
-  await until(page, () => page.evaluate(() => !window.vibeZero.sim.lost), 6000);
-  await page.evaluate(() => { const { sim } = window.vibeZero; const pad = sim.track.zones.find((z) => z.kind === 'dash'); sim.placeAt(pad.s0 - 20, (pad.u0 + pad.u1) / 2, 150); });
+  await until(page, () => page.evaluate(() => !window.velocity.sim.lost), 6000);
+  await page.evaluate(() => { const { sim } = window.velocity; const pad = sim.track.zones.find((z) => z.kind === 'dash'); sim.placeAt(pad.s0 - 20, (pad.u0 + pad.u1) / 2, 150); });
   check('Klänge: Schubplatte', ...(await heard(page, 'dash')));
   // Drei Runden im Zeitraffer: immer kurz vor die Linie
-  const line = () => page.evaluate(() => { const { sim } = window.vibeZero; window.played.length = 0; sim.energy = 90; sim.odometer = sim.nextLine - 60; sim.placeAt(sim.track.length - 60, 0, 200); sim.odometer = sim.nextLine - 60; });
-  await page.evaluate(() => { const { sim, game } = window.vibeZero; sim.bestLap = game.race.bestBefore = 1; });
+  const line = () => page.evaluate(() => { const { sim } = window.velocity; window.played.length = 0; sim.energy = 90; sim.odometer = sim.nextLine - 60; sim.placeAt(sim.track.length - 60, 0, 200); sim.odometer = sim.nextLine - 60; });
+  await page.evaluate(() => { const { sim, game } = window.velocity; sim.bestLap = game.race.bestBefore = 1; });
   await line();
   check('Klänge: Runde', ...(await heard(page, 'lap')));
   await line();
@@ -288,11 +288,11 @@ async function effects() {
   check('Ansager: letzte Runde', ...(await said(page, 'final')));
   await line();
   check('Klänge: Ziel, und die Menge jubelt', ...(await heard(page, 'finish', 'crowd-saltglass')));
-  const place = await page.evaluate(() => window.vibeZero.me.place);
+  const place = await page.evaluate(() => window.velocity.me.place);
   check('Ansager: nennt den Platz', ...(await said(page, `place-${place}`)));
   // Was bei ausgeschaltetem Ton geschieht, darf beim Einschalten nicht auf einmal losbrechen
   await page.keyboard.press('KeyM'); await quiet(page);
-  const late = await page.evaluate(async () => { const n = window.started; const { sim } = window.vibeZero; for (let i = 0; i < 6; i++) { sim.hit(1, 30, 1); await new Promise((r) => setTimeout(r, 60)); } return [window.played.splice(0).length, window.started - n]; });
+  const late = await page.evaluate(async () => { const n = window.started; const { sim } = window.velocity; for (let i = 0; i < 6; i++) { sim.hit(1, 30, 1); await new Promise((r) => setTimeout(r, 60)); } return [window.played.splice(0).length, window.started - n]; });
   check('Klänge: ausgeschaltet sammelt sich nichts an', late[0] >= 5 && late[1] === 0, `${late[0]} verlangt, ${late[1]} begonnen`);
   check('Klänge: keine Fehler', seen.errors.length === 0, seen.errors.join(' | '));
   await page.context().close();
@@ -304,9 +304,9 @@ async function wake() {
   await record(page);
   const line = async (stage) => {
     await page.keyboard.down('KeyW');
-    await page.waitForFunction(() => window.vibeZero.race.phase === 'green' && window.vibeZero.race.clock > 0.5 && window.vibeZero.stock.ready.has('wake-nightpour'), null, { timeout: 20000 });
-    await page.evaluate(() => { const { sim } = window.vibeZero; window.said.length = 0; sim.energy = 100; sim.placeAt(sim.track.length - 60, 0, 230); sim.odometer = sim.nextLine - 60; });
-    await page.waitForFunction((stage) => window.vibeZero.race.stage === stage, stage, { timeout: 8000 });
+    await page.waitForFunction(() => window.velocity.race.phase === 'green' && window.velocity.race.clock > 0.5 && window.velocity.stock.ready.has('wake-nightpour'), null, { timeout: 20000 });
+    await page.evaluate(() => { const { sim } = window.velocity; window.said.length = 0; sim.energy = 100; sim.placeAt(sim.track.length - 60, 0, 230); sim.odometer = sim.nextLine - 60; });
+    await page.waitForFunction((stage) => window.velocity.race.stage === stage, stage, { timeout: 8000 });
     await page.waitForTimeout(700);
     return page.evaluate(() => { const at = window.stopped; return [window.said.filter((n) => n.startsWith('wake')).join(), at]; });
   };
@@ -330,14 +330,14 @@ async function passing(world) {
   const { page, seen } = await open({ viewport: { width: 640, height: 360 } }, undefined, `?track=${world}&rivals=3&class=medium`);
   await record(page);
   await page.keyboard.down('KeyW');
-  await page.waitForFunction(() => window.vibeZero.race.phase === 'green' && window.vibeZero.race.clock > 5.5, null, { timeout: 20000 });
-  await page.evaluate(() => { const { sim, field } = window.vibeZero; window.played.length = 0; sim.energy = 100; const s = sim.local.s; sim.placeAt(s, 0, 220); field.ships[0].placeAt(s + 30, 0.4, 120); });
+  await page.waitForFunction(() => window.velocity.race.phase === 'green' && window.velocity.race.clock > 5.5, null, { timeout: 20000 });
+  await page.evaluate(() => { const { sim, field } = window.velocity; window.played.length = 0; sim.energy = 100; const s = sim.local.s; sim.placeAt(s, 0, 220); field.ships[0].placeAt(s + 30, 0.4, 120); });
   check(`${world}: ein Gegner zischt vorbei`, ...(await heard(page, 'pass')));
   // In einer dichten Reihe zischt nur der erste, darum einer, vor dem lange keiner steht
-  const near = await page.evaluate(() => { const { sim, arches } = window.vibeZero; window.played.length = 0; const s = arches.find((a, i) => i && a - arches[i - 1] > 600); sim.energy = 100; sim.placeAt(s - 400, 0, 220); return arches.length; });
+  const near = await page.evaluate(() => { const { sim, arches } = window.velocity; window.played.length = 0; const s = arches.find((a, i) => i && a - arches[i - 1] > 600); sim.energy = 100; sim.placeAt(s - 400, 0, 220); return arches.length; });
   check(`${world}: ein Bogen zischt vorbei`, near > 2 && (await heard(page, 'ring'))[0], `${near} Bögen`);
   // Hinter alle anderen, vor sie und wieder dahinter
-  const jump = (way) => page.evaluate((way) => { const { sim, field } = window.vibeZero; window.played.length = 0; const all = field.ships.map((s) => s.odometer); const o = way > 0 ? Math.max(...all) + way : Math.min(...all) + way; sim.energy = 100; sim.placeAt(sim.track.wrap(o), 0, 200); sim.odometer = o; }, way);
+  const jump = (way) => page.evaluate((way) => { const { sim, field } = window.velocity; window.played.length = 0; const all = field.ships.map((s) => s.odometer); const o = way > 0 ? Math.max(...all) + way : Math.min(...all) + way; sim.energy = 100; sim.placeAt(sim.track.wrap(o), 0, 200); sim.odometer = o; }, way);
   await jump(-150);
   await page.waitForTimeout(2500);
   await jump(400);
@@ -351,18 +351,18 @@ async function passing(world) {
 /** Ein Rennen auf einer Strecke mit Eis oder Hitze, während in der Auswahl gerade noch die Stadt und ein anderer Gleiter zu hören waren. */
 async function travel(name, [key, world, kind], options) {
   const { page, seen } = await open(options, undefined, '?rivals=19&class=medium');
-  await page.waitForFunction(() => window.vibeZero.titled);
+  await page.waitForFunction(() => window.velocity.titled);
   await record(page);
   await cooked(page);
   await toTracks(page);
   await page.keyboard.press(key);
-  await page.waitForFunction((w) => window.vibeZero.world === w && !window.vibeZero.dark, world, { timeout: 20000 });
-  check(`${name}: die neue Strecke bringt ihre Klänge mit`, await until(page, () => page.evaluate((w) => { const { loops } = window.vibeZero.stock; return loops.has(`air-${w}`) && loops.has(`hazard-${w}`); }, world), 10000));
-  if (options.isMobile) check(`${name}: die der alten sind aus dem Speicher`, await page.evaluate(() => !window.vibeZero.stock.loops.has('air-saltglass')));
+  await page.waitForFunction((w) => window.velocity.world === w && !window.velocity.dark, world, { timeout: 20000 });
+  check(`${name}: die neue Strecke bringt ihre Klänge mit`, await until(page, () => page.evaluate((w) => { const { loops } = window.velocity.stock; return loops.has(`air-${w}`) && loops.has(`hazard-${w}`); }, world), 10000));
+  if (options.isMobile) check(`${name}: die der alten sind aus dem Speicher`, await page.evaluate(() => !window.velocity.stock.loops.has('air-saltglass')));
   await page.waitForTimeout(400);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.vibeZero.hangar && !window.vibeZero.dark);
-  await until(page, () => page.evaluate(() => ['limelight', 'parallax', 'undertow', 'longshot'].every((id) => window.vibeZero.stock.loops.has(`engine-${id}`))), 10000);
+  await page.waitForFunction(() => window.velocity.hangar && !window.velocity.dark);
+  await until(page, () => page.evaluate(() => ['limelight', 'parallax', 'undertow', 'longshot'].every((id) => window.velocity.stock.loops.has(`engine-${id}`))), 10000);
   await page.evaluate(() => { window.said.length = 0; window.started = 0; });
   await page.keyboard.press('ArrowRight');
   const [rolled, all] = await said(page, 'roll-parallax');
@@ -383,11 +383,11 @@ async function travel(name, [key, world, kind], options) {
   await page.keyboard.down('KeyW');
   const [counted, order] = await said(page, 'start');
   check(`${name}: Neustart mitten in der Ansage zählt von vorn`, counted && order === 'three,two,one,start', order);
-  await page.waitForFunction(() => window.vibeZero.race.clock > 7, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.velocity.race.clock > 7, null, { timeout: 20000 });
   const [same, total] = await page.evaluate(() => window.match);
   check(`${name}: die Gegner klingen nach ihren eigenen Gleitern`, total > 60 && same / total > 0.7, `${same} von ${total}`);
   // Das Eis reicht von Bande zu Bande, also zum Vergleich davor. Der heiße Stahl liegt in der letzten Runde auf der rechten Hälfte
-  const [on, beside] = await page.evaluate(async (kind) => { const out = []; const { sim } = window.vibeZero; const zone = sim.track.zones.findLast((z) => z.kind === kind); for (const [ahead, u] of kind === 'ice' ? [[60, 0], [-300, 0]] : [[60, 0.5], [60, -0.5]]) { sim.stage = 2; sim.energy = 100; sim.placeAt(zone.s0 + ahead, u, 200); await new Promise((r) => setTimeout(r, 250)); out.push(window.hazard); } return out; }, kind);
+  const [on, beside] = await page.evaluate(async (kind) => { const out = []; const { sim } = window.velocity; const zone = sim.track.zones.findLast((z) => z.kind === kind); for (const [ahead, u] of kind === 'ice' ? [[60, 0], [-300, 0]] : [[60, 0.5], [60, -0.5]]) { sim.stage = 2; sim.energy = 100; sim.placeAt(zone.s0 + ahead, u, 200); await new Promise((r) => setTimeout(r, 250)); out.push(window.hazard); } return out; }, kind);
   check(`${name}: auf dem ${kind === 'ice' ? 'Eis' : 'heißen Stahl'} klingt es anders als daneben`, on > 0.5 && beside === 0, `${on}, ${beside}`);
   check(`${name}: keine Fehler`, seen.errors.length === 0, seen.errors.join(' | '));
   await page.context().close();
@@ -397,10 +397,10 @@ async function travel(name, [key, world, kind], options) {
 async function missing() {
   const { page, seen } = await open({ viewport: { width: 640, height: 360 } }, undefined, BARE);
   await page.route('**/packs/*.mp3*', (route) => (route.request().resourceType() === 'fetch' ? route.abort() : route.continue()));
-  await page.goto(`${base}/?track=saltglass&rivals=3&class=medium`); await page.waitForFunction(() => window.vibeZero);
+  await page.goto(`${base}/?track=saltglass&rivals=3&class=medium`); await page.waitForFunction(() => window.velocity);
   await record(page); await cooked(page);
   await page.keyboard.down('KeyW');
-  await page.waitForFunction(() => window.vibeZero.race.phase === 'green' && window.vibeZero.race.clock > 1);
+  await page.waitForFunction(() => window.velocity.race.phase === 'green' && window.velocity.race.clock > 1);
   const before = await page.evaluate(() => window.started);
   await page.keyboard.press('Space');
   const [boost, all] = await heard(page, 'boost');

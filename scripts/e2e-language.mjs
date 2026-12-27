@@ -46,13 +46,13 @@ async function run(name) {
   await next(page); await inTracks(page); await page.waitForTimeout(700); await look('strecke');
   await next(page); await inHangar(page); await page.waitForTimeout(700); await look('gleiter');
   // Alle vier, danach steht wieder der erste da. Die Eigenart darf nicht an den Rand stoßen
-  const wide = []; for (let i = 0; i < 4; i++) { if (touch) await page.touchscreen.tap(VIEWS[name].viewport.width * 0.92, VIEWS[name].viewport.height * 0.3); else await press('KeyD'); await page.waitForTimeout(350); await page.waitForFunction(() => !window.vibeZero.dark); wide.push(await page.evaluate(() => { const r = document.querySelector('.title .where').getBoundingClientRect(); return [document.querySelector('.title .name').textContent, Math.round(r.left), Math.round(innerWidth - r.right)]; })); if (i === 0) await look('gleiter-anderer'); }
+  const wide = []; for (let i = 0; i < 4; i++) { if (touch) await page.touchscreen.tap(VIEWS[name].viewport.width * 0.92, VIEWS[name].viewport.height * 0.3); else await press('KeyD'); await page.waitForTimeout(350); await page.waitForFunction(() => !window.velocity.dark); wide.push(await page.evaluate(() => { const r = document.querySelector('.title .where').getBoundingClientRect(); return [document.querySelector('.title .name').textContent, Math.round(r.left), Math.round(innerWidth - r.right)]; })); if (i === 0) await look('gleiter-anderer'); }
   check('jede Eigenart passt ins Bild', new Set(wide.map((w) => w[0])).size === 4 && wide.every((w) => w[1] > 8 && w[2] > 8), JSON.stringify(wide));
   await next(page); await inGrid(page); await page.waitForTimeout(400); await look('aufstellung');
   if (touch) await next(page); else await page.keyboard.down('KeyW');
-  await page.waitForFunction(() => window.vibeZero.race.clock > 3.5, null, { timeout: 20000 }); await page.waitForTimeout(100); await look('fahrt');
-  for (const [where, change] of [['warnung', (z) => { z.sim.energy = 8; }], ['falsche-richtung', (z) => { z.sim.energy = 90; Object.defineProperty(z.game.race, 'wrongWayFor', { configurable: true, get: () => 9, set() {} }); }]]) { await page.evaluate(`(${change})(window.vibeZero)`); await page.waitForTimeout(150); await look(where); }
-  check('die Warnung ist wirklich zu sehen', await page.evaluate(() => { const seen = document.querySelector('[data-hud=message]').textContent === 'Falsche Richtung'; delete window.vibeZero.game.race.wrongWayFor; window.vibeZero.game.race.wrongWayFor = 0; return seen; }));
+  await page.waitForFunction(() => window.velocity.race.clock > 3.5, null, { timeout: 20000 }); await page.waitForTimeout(100); await look('fahrt');
+  for (const [where, change] of [['warnung', (z) => { z.sim.energy = 8; }], ['falsche-richtung', (z) => { z.sim.energy = 90; Object.defineProperty(z.game.race, 'wrongWayFor', { configurable: true, get: () => 9, set() {} }); }]]) { await page.evaluate(`(${change})(window.velocity)`); await page.waitForTimeout(150); await look(where); }
+  check('die Warnung ist wirklich zu sehen', await page.evaluate(() => { const seen = document.querySelector('[data-hud=message]').textContent === 'Falsche Richtung'; delete window.velocity.game.race.wrongWayFor; window.velocity.game.race.wrongWayFor = 0; return seen; }));
   if (!touch) await page.keyboard.up('KeyW');
   if (touch) await tap('.hold'); else await press('Escape'); await panel('pause'); await page.waitForTimeout(500); await look('pause');
   if (touch) await tap('.go'); else await press('Enter'); await page.waitForFunction(() => document.querySelector('#game').dataset.panel === 'none', null, { timeout: 8000 });
@@ -61,11 +61,11 @@ async function run(name) {
   const again = async (mode, races = 0) => {
     await page.evaluate(([mode, races]) => {
       const race = (k) => [...Array(20)].map((_, i) => i - 1).sort((a, b) => ((a * 7 + k + 20) % 20) - ((b * 7 + k + 20) % 20));
-      localStorage.setItem('vibe-zero.mode.v1', mode); if (races) localStorage.setItem('vibe-zero.cup.v1', JSON.stringify({ level: 'medium', glider: 'limelight', races: [7, 8, 9].slice(0, races).map(race) }));
+      localStorage.setItem('maximum-velocity.mode.v1', mode); if (races) localStorage.setItem('maximum-velocity.cup.v1', JSON.stringify({ level: 'medium', glider: 'limelight', races: [7, 8, 9].slice(0, races).map(race) }));
     }, [mode, races]);
     await page.reload(); await inTitle(page); if (touch) await page.touchscreen.tap(190, 200); else await press('Space'); await inCards(page); await page.waitForTimeout(400);
   };
-  const drive = async (place) => { if (touch) await next(page); else await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.vibeZero.race.clock > 0.6, null, { timeout: 20000 }); if (!touch) await page.keyboard.up('KeyW'); await finish(page, place); };
+  const drive = async (place) => { if (touch) await next(page); else await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.velocity.race.clock > 0.6, null, { timeout: 20000 }); if (!touch) await page.keyboard.up('KeyW'); await finish(page, place); };
   await again('time'); await next(page); await inTracks(page); await next(page); await inHangar(page); await next(page); await inGrid(page); await page.waitForTimeout(300); await look('aufstellung-zeit'); await drive(1); await look('ziel-zeit');
   // Im Cup: Zwischenstand und Siegerehrung aus einem gespeicherten Lauf
   await again('cup', 1); await next(page); await inGrid(page); await drive(2); await next(page); await panel('table'); await page.waitForTimeout(400); await look('zwischenstand');
@@ -75,9 +75,9 @@ async function run(name) {
   if (process.env.WORDS) console.log([...all].join('\n')); await context.close();
 }
 async function finish(page, place) {
-  await page.evaluate((place) => { const { race, me } = window.vibeZero; const goal = race.laps * me.sim.track.length; race.racers.filter((r) => r !== me).forEach((r, i) => { r.sim.energy = 90; r.sim.odometer = i < place - 1 ? goal - 5 - i * 3 : goal - 900 - 30 * i; r.sim.lap = race.laps; r.sim.nextLine = goal; }); me.sim.energy = 90; me.sim.odometer = goal - 100; me.sim.lap = race.laps; me.sim.nextLine = goal; }, place);
+  await page.evaluate((place) => { const { race, me } = window.velocity; const goal = race.laps * me.sim.track.length; race.racers.filter((r) => r !== me).forEach((r, i) => { r.sim.energy = 90; r.sim.odometer = i < place - 1 ? goal - 5 - i * 3 : goal - 900 - 30 * i; r.sim.lap = race.laps; r.sim.nextLine = goal; }); me.sim.energy = 90; me.sim.odometer = goal - 100; me.sim.lap = race.laps; me.sim.nextLine = goal; }, place);
   const touch = await page.evaluate(() => document.querySelector('#game').dataset.device === 'touch'); if (!touch) await page.keyboard.down('KeyW');
-  await page.waitForFunction(() => window.vibeZero.me.finish > 0 && document.querySelector('#game').dataset.panel === 'result', null, { timeout: 20000 }); if (!touch) await page.keyboard.up('KeyW'); await page.waitForTimeout(1200);
+  await page.waitForFunction(() => window.velocity.me.finish > 0 && document.querySelector('#game').dataset.panel === 'result', null, { timeout: 20000 }); if (!touch) await page.keyboard.up('KeyW'); await page.waitForTimeout(1200);
 }
 
 for (const part of parts) await run(part);

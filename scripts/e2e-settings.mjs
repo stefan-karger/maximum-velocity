@@ -11,11 +11,11 @@ const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok 
 const errors = [];
 const watch = (page) => { page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); };
 const read = (page) => page.evaluate(() => {
-  const z = window.vibeZero; const g = z.game; const root = document.querySelector('#game');
+  const z = window.velocity; const g = z.game; const root = document.querySelector('#game');
   const seen = (q) => { const e = document.querySelector(q); return Boolean(e?.checkVisibility({ visibilityProperty: true, opacityProperty: true })); };
   return {
     panel: root.dataset.panel, title: root.dataset.title, rows: [...document.querySelectorAll('.dial')].map((d) => `${d.querySelector('b').textContent} ${d.querySelector('.meter') ? d.querySelectorAll('.lit').length : d.querySelector('.value').textContent}`),
-    on: document.querySelector('.dial.on b')?.textContent, about: document.querySelector('.about')?.textContent, settings: { ...g.settings }, kept: localStorage.getItem('vibe-zero.settings.v1'),
+    on: document.querySelector('.dial.on b')?.textContent, about: document.querySelector('.about')?.textContent, settings: { ...g.settings }, kept: localStorage.getItem('maximum-velocity.settings.v1'),
     scale: g.tuning.quality.current.scale, wide: document.querySelector('#view').width, blurs: z.fx.blurs, mirror: seen('.mirror'), shown: z.rear.shown, cards: seen('#modes .card'), music: g.audio.music.level, sounds: g.audio.level, speaks: g.audio.speaks, muted: g.audio.muted, held: g.audio.speaker.held,
   };
 });
@@ -52,7 +52,7 @@ async function tasten() {
   check('der Regler folgt dem Ziehen und bleibt beim Loslassen', pulled.join() === '9,2,2', pulled.join());
   await page.locator('.choices button').click(); await panel(page, 'none');
   await press(page, 'KeyO'); await opened(page); await press(page, 'Escape'); await panel(page, 'none'); check('Esc schließt sie, die Karten bleiben', (await read(page)).title === 'cards'); await press(page, 'KeyO', 'KeyO'); await page.waitForTimeout(100); check('O schließt sie auch', (await read(page)).panel === 'none');
-  const auto = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(auto); await auto.addInitScript(() => localStorage.setItem('vibe-zero.settings.v1', JSON.stringify({ detail: 'low', blur: false, mirror: false }))); await auto.goto(`${base}/?auto=calm`); await auto.waitForFunction(() => window.vibeZero?.racing); const m = await read(auto);
+  const auto = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(auto); await auto.addInitScript(() => localStorage.setItem('maximum-velocity.settings.v1', JSON.stringify({ detail: 'low', blur: false, mirror: false }))); await auto.goto(`${base}/?auto=calm`); await auto.waitForFunction(() => window.velocity?.racing); const m = await read(auto);
   check('Messfahrten fahren immer mit vollem Bild', m.settings.detail === 'auto' && m.blurs && m.shown); await auto.close();
 
   const pad = await browser.newPage({ viewport: { width: 1600, height: 900 } }); watch(pad); await last(pad, 'race');
@@ -65,8 +65,8 @@ async function tasten() {
 async function pause() {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } }); watch(page); await last(page, 'race');
   await page.goto(`${base}/`); await toTracks(page); await next(page); await inHangar(page); await next(page); await inGrid(page);
-  await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.vibeZero.race.phase === 'green' && window.vibeZero.sim.speed > 60, null, { timeout: 20000 }); await page.keyboard.up('KeyW');
-  await press(page, 'Escape'); await panel(page, 'pause'); const words = await page.evaluate(() => [...document.querySelectorAll('.choices button')].map((x) => x.textContent)); const before = await page.evaluate(() => window.vibeZero.race.clock);
+  await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.velocity.race.phase === 'green' && window.velocity.sim.speed > 60, null, { timeout: 20000 }); await page.keyboard.up('KeyW');
+  await press(page, 'Escape'); await panel(page, 'pause'); const words = await page.evaluate(() => [...document.querySelectorAll('.choices button')].map((x) => x.textContent)); const before = await page.evaluate(() => window.velocity.race.clock);
   check('in der Pause stehen die Einstellungen zur Wahl', words.join() === 'Resume,Restart,Settings,Leave race', words.join(', '));
   await press(page, 'KeyS', 'KeyS', 'Enter'); await opened(page); const a = await read(page);
   check('dort ist der Ton wieder an, damit man den Regler hört', !a.held && a.on === 'Language');
@@ -74,7 +74,7 @@ async function pause() {
   check('R und ein anderes Fenster ändern daran nichts', b.panel === 'settings' && b.settings.detail === 'high' && b.wide === 1600, `${b.panel}, ${b.settings.detail}, ${b.wide}`);
   await press(page, 'KeyS', 'KeyS', 'KeyA', 'Escape'); await panel(page, 'pause'); const c = await read(page); const on = await page.evaluate(() => document.querySelector('.choices .on').textContent);
   check('Esc führt zurück in die Pause, es ist wieder still und „Settings“ ist noch an der Reihe', c.held && !c.shown && on === 'Settings', on);
-  await press(page, 'KeyW', 'KeyW', 'Enter'); await page.waitForFunction(() => document.querySelector('#game').dataset.panel === 'none', null, { timeout: 10000 }); await page.waitForTimeout(200); const d = await read(page); const after = await page.evaluate(() => window.vibeZero.race.clock);
+  await press(page, 'KeyW', 'KeyW', 'Enter'); await page.waitForFunction(() => document.querySelector('#game').dataset.panel === 'none', null, { timeout: 10000 }); await page.waitForTimeout(200); const d = await read(page); const after = await page.evaluate(() => window.velocity.race.clock);
   check('danach geht das Rennen an derselben Stelle weiter, ohne Spiegel', after > before && after < before + 1.5 && !d.mirror && !d.held, `${before.toFixed(2)} zu ${after.toFixed(2)} s`);
   await press(page, 'Escape'); await panel(page, 'pause'); await press(page, 'KeyO'); await opened(page); await press(page, 'KeyS', 'KeyD', 'Enter'); await panel(page, 'pause'); const e = await read(page);
   check('zurück auf Auto misst das Spiel neu', e.settings.detail === 'auto' && e.scale < 1, `${b.scale} zu ${e.scale}`); await page.close();
@@ -90,7 +90,7 @@ async function finger() {
     await tap('.dial .less', 1); await tap('.meter', 1, 0.45); await tap('.dial .value', 6); const a = await read(page);
     check(`${name}: Pfeil, Regler und Wort lassen sich antippen`, a.settings.detail === 'high' && a.settings.sounds === 5 && !a.settings.voice, a.rows.join(', '));
     await tap('.go'); await panel(page, 'none'); await page.waitForTimeout(150); const b = await read(page); check(`${name}: „Done“ führt zu den Karten zurück`, b.title === 'cards' && b.cards);
-    await next(page); await page.waitForFunction(() => window.vibeZero.choosing && !window.vibeZero.dark); await next(page); await inHangar(page); await next(page); await inGrid(page); await next(page); await page.waitForFunction(() => window.vibeZero.race.clock > 0.5, null, { timeout: 20000 });
+    await next(page); await page.waitForFunction(() => window.velocity.choosing && !window.velocity.dark); await next(page); await inHangar(page); await next(page); await inGrid(page); await next(page); await page.waitForFunction(() => window.velocity.race.clock > 0.5, null, { timeout: 20000 });
     await tap('.hold'); await panel(page, 'pause'); await tap('#pads .choices button', 2); await opened(page); await page.waitForTimeout(150);
     const hit = await page.evaluate(() => [...document.querySelectorAll('.dial .value, .about')].filter((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.bottom > innerHeight || (!e.matches('.about') && !(top && e.contains(top))); }).length);
     check(`${name}: auch aus der Pause ist jede Zeile zu sehen und zu treffen`, hit === 0, `${hit} verdeckt`); await tap('.dial .value', 6); await tap('.go'); await panel(page, 'pause'); check(`${name}: und „Done“ führt dorthin zurück`, (await read(page)).settings.voice); await context.close();

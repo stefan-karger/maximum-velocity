@@ -1,9 +1,9 @@
 import type { Game } from './game';
 
-/** Legt das Spiel als window.vibeZero offen, für die Prüfungen in scripts/ und zum Nachsehen in der Konsole. Nur in der Entwicklung. */
+/** Legt das Spiel als window.velocity offen, für die Prüfungen in scripts/ und zum Nachsehen in der Konsole. Nur in der Entwicklung. */
 export function expose(game: Game): void {
   const { display: { renderer, chase, fx, scene, rear }, tuning, race, stage, venues, curtain, audio: { stock } } = game;
-  Object.assign(window, { vibeZero: {
+  Object.assign(window, { velocity: {
     game, renderer, chase, fx, scene, rear, stage, stock,
     quality: tuning.quality, levels: tuning.quality.last + 1, bench: (level: number, rounds?: number) => tuning.bench(level, rounds),
     alarm: race.alarm, ship: race.craft.object, ghost: race.ghost, restart: (fresh?: boolean) => race.restart(fresh),

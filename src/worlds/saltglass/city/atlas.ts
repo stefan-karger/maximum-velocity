@@ -448,10 +448,10 @@ function signs(all: Uint8Array): void {
       ink(0, (c) => { c.fillRect(0, k * 128 + 10, 512, 5); c.fillRect(0, k * 128 + 113, 512, 5); for (let i = 0; i < 3; i++) { minis(c, k + i * 4, 2, i * 170.67 + 126, k * 128 + 46, 36, 34); dashes(c, i * 2 + k, i * 170.67 + 92, k * 128 + 86, 68, 11); } });
     }
   });
-  // Wörter, vier Zeilen von oben: SALTGLASS, BARRAGE, VIBE ZERO, Zeichenband
+  // Wörter, vier Zeilen von oben: SALTGLASS, BARRAGE, VELOCITY, Zeichenband
   const w = new Layer(all, L.Words);
   for (let k = 0; k < 4; k++) w.rect(2, 0, k * 128 + 6, N, 116, 60);
-  P.paint(w, 0, 0.5, (c) => { word(c, 'SALTGLASS', 256, 64, 480, 74); word(c, 'BARRAGE', 256, 192, 470, 74); word(c, 'VIBE ZERO', 256, 320, 480, 74); for (let i = 0; i < 6; i++) glyph(c, 1 + i * 4, i * 80 + 56, 448, 76); });
+  P.paint(w, 0, 0.5, (c) => { word(c, 'SALTGLASS', 256, 64, 480, 74); word(c, 'BARRAGE', 256, 192, 470, 74); word(c, 'VELOCITY', 256, 320, 470, 74); for (let i = 0; i < 6; i++) glyph(c, 1 + i * 4, i * 80 + 56, 448, 76); });
   P.paint(w, 1, 0.4, (c) => { for (let k = 0; k < 4; k++) { c.fillRect(8, k * 128 + 10, 496, 5); c.fillRect(8, k * 128 + 113, 496, 5); } });
 
   // Schildwände: 2 x 2 Bilder einer kurzen Bewegung
