@@ -7,7 +7,7 @@ import { BLOCK, buildCity } from './city/build';
 import { farGlow, gatherGlow, glowTexture } from './city/glow';
 import { CraftLight } from './city/light';
 import { cityMaterial, groundMaterial, hologramMaterial, skyMaterial, streakMaterial } from './city/materials';
-import { DRIZZLE, DUSK, SPRAY } from './city/air';
+import { DRIZZLE, DUSK } from './city/air';
 import { setAir } from '../../render/shading';
 import { nightRoad } from './road';
 
@@ -43,7 +43,7 @@ export function createEnvironment(scene: Object3D, track: Track): Environment {
   enter();
   return {
     enter,
-    weather: DRIZZLE, loose: SPRAY,
+    weather: DRIZZLE,
     road: nightRoad(near, far),
     light(at, dt) { craft.update(at, dt); },
     update(camera) { city.cull(camera.position.x, camera.position.z, DUSK.end); },

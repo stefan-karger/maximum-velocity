@@ -34,7 +34,6 @@ const VIEW: Record<'wide' | 'flat' | 'tall', View> = {
 };
 /** Die Tabelle liegt über dem stehenden Bild. So oft wird es trotzdem erneuert, in Sekunden. */
 const REFRESH = 1;
-const STILL = new Vector3();
 const UP = new Vector3(0, 1, 0);
 
 const OFFERS: readonly Option[] = [{ id: 'done', text: 'Done' }, { id: 'again', text: 'New cup' }, { id: 'all', text: 'All standings' }];
@@ -186,7 +185,7 @@ export class CeremonyScreen implements Screen {
     const sway = this.calm.matches ? 0 : time;
     this.at(base + away, 0.5 * Math.sin(sway * 0.21), up + 0.12 * Math.sin(sway * 0.17), this.eye);
     chase.watch(this.eye, this.at(base - back, 0, high, this.spot), fov);
-    air.update(chase.camera, STILL, 0, 0, venue.environment.weather, dt);
+    air.rest(chase.camera, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, -1);
     field.show(chase.camera, time);

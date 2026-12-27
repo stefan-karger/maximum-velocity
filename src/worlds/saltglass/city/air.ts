@@ -1,5 +1,4 @@
 import type { Air } from '../../../render/shading';
-import type { Loose } from '../../../render/wake';
 import type { Weather } from '../../../render/weather';
 
 /**
@@ -25,5 +24,3 @@ export const DUSK = {
 
 /** Feiner Regen, in dem hier und da ein Tropfen die Farbe eines Schilds trägt. */
 export const DRIZZLE: Weather = { count: 2400, share: 0.15, wind: [1.6, -13, 0.8], sway: 0, size: 0.010, still: [0.95, 1.15, 1.45], dash: [0.80, 0.95, 1.20], twinkle: 0, neon: 0.22, rain: true, amount: 1 };
-/** Gischt von der nassen Straße. */
-export const SPRAY: Loose = { tint: [0.62, 0.68, 0.90], amount: 0.42 };

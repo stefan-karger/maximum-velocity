@@ -1,17 +1,16 @@
-import { Vector3, type BufferGeometry } from 'three';
+import { PerspectiveCamera, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { shared } from '../src/render/shading';
-import { SPOT } from '../src/render/shadows';
-import { stirred, Wake } from '../src/render/wake';
+import { shared, SHUT } from '../src/render/shading';
 import { Air, type Weather } from '../src/render/weather';
-import { DUST, SAND } from '../src/worlds/mirage/desert/air';
-import { DIAMONDS, POWDER } from '../src/worlds/moondog/polar/air';
+import { SAND } from '../src/worlds/mirage/desert/air';
+import { DIAMONDS } from '../src/worlds/moondog/polar/air';
 import { EMBERS } from '../src/worlds/nightpour/works/air';
-import { DRIZZLE, SPRAY } from '../src/worlds/saltglass/city/air';
-import { wisps } from '../src/worlds/shared/blown';
+import { DRIZZLE } from '../src/worlds/saltglass/city/air';
+import { trackOf, WORLDS } from '../src/worlds';
+import { turns, wisps } from '../src/worlds/shared/blown';
 
 const ALL: Record<string, Weather> = { DRIZZLE, SAND, EMBERS, DIAMONDS };
-const cam = { position: new Vector3(0, 5, 0), getWorldDirection: (to: Vector3) => to.set(0, 0, -1) };
+const cam = new PerspectiveCamera();
 const drawn = (g: BufferGeometry): number => g.drawRange.count / 6;
 
 describe('Luft', () => {
@@ -25,25 +24,17 @@ describe('Luft', () => {
     const air = new Air(); expect(w.count).toBeLessThanOrEqual(air.object.geometry.getAttribute('position').count / 4);
     air.update(cam, new Vector3(), 0, 0, w, 1 / 60); expect(drawn(air.object.geometry)).toBe(w.count);
     air.update(cam, new Vector3(0, 0, -300), 1, 0, w, 1 / 60); expect(Math.abs(drawn(air.object.geometry) - w.count * w.share)).toBeLessThanOrEqual(1); expect(w.share).toBeLessThan(0.35);
+    if (w.layer) expect(78 / w.layer.tall).toBeCloseTo(Math.round(78 / w.layer.tall), 6);
   });
 
   it('zeigt Tropfen auf der Fahrbahn nur im Stand, im Freien und bei Regen', () => {
     const air = new Air(); const run = (w: Weather, speed: number): number => { for (let i = 0; i < 180; i++) air.update(cam, new Vector3(), speed, 0, w, 1 / 60); return shared.uRain.value; };
     shared.uOpen.value = 1; expect(run(DRIZZLE, 0)).toBeCloseTo(1, 2); expect(run(DRIZZLE, 1)).toBe(0); expect(run(SAND, 0)).toBe(0);
-    shared.uOpen.value = 0; expect(run(DRIZZLE, 0)).toBeCloseTo(0, 2); shared.uOpen.value = 1;
+    shared.uOpen.value = SHUT; expect(run(DRIZZLE, 0)).toBeCloseTo(0, 2); shared.uOpen.value = 1;
   });
 });
 
-describe('Gischt', () => {
-  const spot = (z: number): Float32Array => { const s = new Float32Array(SPOT); s[2] = z; return s; }; const from = new Vector3();
-  it('kommt erst mit dem Tempo', () => { expect(stirred(30)).toBe(0); expect(stirred(130)).toBeGreaterThan(0.3); expect(stirred(130)).toBeLessThan(0.7); expect(stirred(300)).toBe(1); });
-
-  it('nimmt die sechs nächsten und ist ohne Gleiter aus', () => {
-    const wake = new Wake(); wake.begin(SPRAY); for (const z of [90, 20, 150, 60, 30, 110, 40, 10, 500]) wake.add(spot(z), 0, 1, from);
-    const spots = wake.object.material.uniforms.uSpot!.value as Float32Array; expect(Array.from({ length: 6 }, (_, k) => spots[k * SPOT + 2]!).sort((a, b) => a - b)).toEqual([10, 20, 30, 40, 60, 90]); expect(wake.object.visible).toBe(true);
-    wake.begin(undefined); expect(wake.object.visible).toBe(false); for (const l of [SPRAY, DUST, POWDER]) expect(l.amount).toBeLessThanOrEqual(0.5);
-  });
-});
+it.each(WORLDS.map((w) => trackOf(w)))('verwehter Sand geht in der Runde auf: $name', ({ length }) => { for (const per of [14.77, 110.2, 121.5, 129.8, 404.3]) { const n = turns(length, per) * length; expect(n).toBeCloseTo(Math.round(n), 6); expect(length / n / per).toBeCloseTo(1, 1); } });
 
 it('verwehter Sand setzt sich ohne Naht fort', () => {
   const m = wisps(); const n = Math.sqrt(m.length); let inside = 0; let seam = 0;

@@ -1,6 +1,5 @@
 import { Vector3 } from 'three';
 import type { Air } from '../../../render/shading';
-import type { Loose } from '../../../render/wake';
 import type { Weather } from '../../../render/weather';
 import type { Shine } from '../../shared/craft-light';
 import type { Lamp } from '../../shared/sunmap';
@@ -28,6 +27,4 @@ export const CLEAR = {
 } as const satisfies Air;
 
 /** Eiskristalle in klarer Luft: Sie schweben fast und blitzen auf, wenn das Mondlicht sie trifft. Von ihnen kommt auch der Hof um den Mond. */
-export const DIAMONDS: Weather = { count: 1500, share: 0.22, wind: [2.2, -0.8, 1.2], sway: 0.6, size: 0.024, still: [2.4, 3.1, 3.8], dash: [0.82, 1.00, 1.25], twinkle: 1, neon: 0, rain: false, amount: 1 };
-/** Schneestaub hinter den Gleitern. */
-export const POWDER: Loose = { tint: [0.40, 0.52, 0.68], amount: 0.42 };
+export const DIAMONDS: Weather = { count: 1100, share: 0.30, wind: [2.2, -0.8, 1.2], sway: 0.6, size: 0.024, still: [2.4, 3.1, 3.8], dash: [0.82, 1.00, 1.25], twinkle: 1, neon: 0, layer: { tall: 26, top: 9 }, rain: false, amount: 1 };

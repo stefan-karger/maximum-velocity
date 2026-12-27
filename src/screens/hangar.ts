@@ -24,7 +24,6 @@ const LANE = -0.27;
 const AWAY = { thrust: 420, gone: 24 } as const;
 /** Der andere rollt durch das Tor heran: von wo, in Metern, und wie schnell er ausrollt. */
 const NEAR = { from: -44, rate: 7.5 } as const;
-const STILL = new Vector3();
 
 /** Auswahl des Gleiters: Er steht am Start der gewählten Strecke, dazu sein Name, was ihn ausmacht und vier Balken. */
 export class HangarScreen implements Screen {
@@ -195,7 +194,7 @@ export class HangarScreen implements Screen {
     craft.object.visible = along < AWAY.gone;
     craft.ground(venue);
     this.aim(still * time);
-    air.update(chase.camera, STILL, 0, 0, venue.environment.weather, dt);
+    air.rest(chase.camera, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, -1);
     if (game.hudDue(dt)) {

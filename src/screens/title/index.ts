@@ -27,7 +27,6 @@ const LAUNCH = 1.05;
 const OPEN = 0.65;
 /** Hinter den Karten steht das Bild still und unscharf. So oft wird es trotzdem erneuert, in Sekunden: Der Browser könnte es verloren haben. */
 const REFRESH = 1;
-const STILL = new Vector3();
 
 const smooth = (x: number): number => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
 
@@ -263,7 +262,8 @@ export class TitleScreen implements Screen {
     this.blend(chase.camera, 1 - pulled);
 
     this.sign?.update(this.age, time, this.calm.matches);
-    air.update(chase.camera, STILL, 0, 0, venue.environment.weather, dt);
+    if (waiting) air.rest(chase.camera, venue.environment.weather, this.dealt ? 0 : dt);
+    else air.update(chase.camera, craft.target.vel, craft.target.speed, craft.glow, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, waiting ? -1 : since);
     look.blur = 0.16 * pulled;

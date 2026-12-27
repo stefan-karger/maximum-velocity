@@ -4,7 +4,6 @@ import { Sparks } from '../render/effects';
 import { chooseHdr, Pipeline } from '../render/pipeline';
 import { Ribbons } from '../render/ribbons';
 import { RearView, type MirrorShape } from '../render/rear-view';
-import { Wake } from '../render/wake';
 import { Air } from '../render/weather';
 import { DRIVERS } from '../game/drivers';
 import { PAINTS } from '../game/minimap';
@@ -19,8 +18,6 @@ export class Display {
   /** Regen, Sand, Glut oder Eis, je nach Strecke. */
   readonly air = new Air();
   readonly sparks = new Sparks();
-  /** Gischt, Sand oder Schnee hinter den Gleitern. */
-  readonly wake = new Wake();
   /** In den Farben der Punkte auf der Karte. */
   readonly ribbons = new Ribbons(DRIVERS.map((_, i) => PAINTS[i % PAINTS.length]!));
   readonly fx: Pipeline;
@@ -34,7 +31,7 @@ export class Display {
     renderer.autoClear = false;
     // Die Prüfung wartet auf jeden Shader einzeln
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
-    this.scene.add(this.air.object, this.wake.object, this.sparks.object, this.ribbons.object);
+    this.scene.add(this.air.object, this.sparks.object, this.ribbons.object);
     chooseHdr(renderer, hdr);
     this.fx = new Pipeline(renderer, this.scene, this.chase.camera);
     this.fx.corners = 1;

@@ -1,19 +1,13 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping } from 'three';
-import { seeded } from './noise';
+import { lattice, seeded } from './noise';
 
 const SIZE = 128;
 
-/** Weiches Rauschen, das sich nach allen Seiten nahtlos wiederholt, 0 bis 255. */
+/** Weiches Rauschen in vier Größen, das sich nach allen Seiten nahtlos wiederholt, 0 bis 255. */
 export function wisps(): Uint8Array {
-  const sum = new Float32Array(SIZE * SIZE); const dice = seeded(41); let least = Infinity; let most = -Infinity;
-  for (const [cells, weight] of [[6, 1], [13, 0.62], [29, 0.40], [61, 0.24]] as const) {
-    const grid = Float32Array.from({ length: cells * cells }, () => dice()); const ease = (x: number): number => x * x * (3 - 2 * x);
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-      const p = (x / SIZE) * cells; const q = (y / SIZE) * cells; const i = Math.floor(p); const k = Math.floor(q); const u = ease(p - i); const v = ease(q - k); const at = (a: number, b: number): number => grid[(b % cells) * cells + (a % cells)]!;
-      sum[y * SIZE + x]! += weight * ((at(i, k) * (1 - u) + at(i + 1, k) * u) * (1 - v) + (at(i, k + 1) * (1 - u) + at(i + 1, k + 1) * u) * v);
-    }
-  }
-  for (const v of sum) { least = Math.min(least, v); most = Math.max(most, v); }
+  const dice = seeded(41); const layers = ([[6, 1], [13, 0.62], [29, 0.40], [61, 0.24]] as const).map(([cells, weight]) => { const at = lattice(dice, cells, cells); return (u: number, v: number): number => weight * at(u, v); });
+  const sum = Float32Array.from({ length: SIZE * SIZE }, (_, i) => layers.reduce((a, layer) => a + layer((i % SIZE) / SIZE, Math.floor(i / SIZE) / SIZE), 0));
+  const least = sum.reduce((a, b) => Math.min(a, b)); const most = sum.reduce((a, b) => Math.max(a, b));
   return Uint8Array.from(sum, (v) => Math.round((255 * (v - least)) / (most - least)));
 }
 
@@ -22,15 +16,19 @@ export function wispTexture(): DataTexture {
   return map;
 }
 
+/** Das Vielfache von 1/`length`, das `1/per` am nächsten kommt: Damit geht ein Muster in der Runde auf und hat an der Startlinie keine Naht. */
+export const turns = (length: number, per: number): number => Math.round(length / per) / length;
+
 /**
  * Sand oder Schnee, den der Wind in Schlieren dicht über die Fahrbahn treibt. `m` = Meter quer und längs, `far` = Entfernung zur
- * Kamera in Metern. Liefert 0 bis 1. In der Ferne bleibt nur ein gleichmäßiger Hauch.
+ * Kamera in Metern, `length` = Länge der Strecke. Liefert 0 bis 1. In der Ferne bleibt nur ein gleichmäßiger Hauch.
  */
-export const BLOWN = /* glsl */ `
+export const blown = (length: number): string => { const k = (per: number): string => turns(length, per).toFixed(10); return /* glsl */ `
   uniform sampler2D uWisp;
   float blown(highp vec2 m, highp float time, float far) {
-    highp vec2 q = vec2(m.x * 0.88 + m.y * 0.47, m.y * 0.88 - m.x * 0.47); // mit dem Wind und quer dazu
-    q.y += 1.5 * sin(q.x * 0.11 - time * 0.9);
-    float thread = texture2D(uWisp, vec2(q.x / 61.0 - time * 0.21, q.y / 13.0)).r; float gust = texture2D(uWisp, vec2(q.x / 190.0 - time * 0.09, q.y / 97.0 + time * 0.013)).r;
+    // Schräg mit dem Wind: feine Fäden, die sich schlängeln, darüber Böen
+    float bend = 1.5 * sin(m.x * 0.097 + m.y * ${k(121.5)} * 6.2831853 - time * 0.9);
+    float thread = texture2D(uWisp, vec2(m.x * 0.0144 + m.y * ${k(129.8)} - time * 0.21, m.y * ${k(14.77)} - m.x * 0.0362 + bend / 13.0)).r;
+    float gust = texture2D(uWisp, vec2(m.x * 0.0046 + m.y * ${k(404.3)} - time * 0.09, m.y * ${k(110.2)} - m.x * 0.0048 + bend / 97.0 + time * 0.013)).r;
     return mix(smoothstep(0.58, 0.88, thread * 0.72 + gust * 0.42), 0.10, smoothstep(120.0, 380.0, far));
-  }`;
+  }`; };

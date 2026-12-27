@@ -546,7 +546,7 @@ export class RaceScreen implements Screen {
       dt = 0;
     }
     const { game, craft, look, racing, alone } = this;
-    const { venue, time, config, display: { renderer, scene, chase, fx, rear, air, sparks, ribbons, wake } } = game;
+    const { venue, time, config, display: { renderer, scene, chase, fx, rear, air, sparks, ribbons } } = game;
     const { sim, race, field, wreck } = venue;
     const { target } = craft;
     const alpha = this.rest / FIXED_DT;
@@ -567,9 +567,6 @@ export class RaceScreen implements Screen {
       field.spray(sparks, chase.camera.position, dt);
       field.trail(ribbons, chase.camera.position, dt);
     }
-    const { loose } = venue.environment;
-    wake.begin(loose);
-    if (loose && !alone) field.stir(wake, chase.camera.position, loose.amount);
     if (rear.tick(dt)) {
       rear.aim(target.pos, chase.fwd, chase.up, venue.environment.rear);
       if (!alone) field.show(rear.camera, time);

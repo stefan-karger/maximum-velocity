@@ -1,5 +1,5 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector2, Vector3 } from 'three';
-import { shared } from './shading';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { shared, SHUT } from './shading';
 
 type Rgb = readonly [number, number, number];
 
@@ -17,8 +17,11 @@ export interface Weather {
   readonly twinkle: number;
   /** Anteil der Teilchen, die eine Leuchtfarbe der Stadt tragen. */
   readonly neon: number;
-  /** Schwerer als Luft: So viele Meter über der Kamera ist im Stand Schluss. Sonst reicht es bis in den Himmel. */
-  readonly top?: number;
+  /**
+   * Schwerer als Luft: eine Schicht, so hoch in Metern (`BOX` muss ein Vielfaches davon sein), die so weit über die Kamera reicht.
+   * Sonst reicht es bis in den Himmel.
+   */
+  readonly layer?: { readonly tall: number; readonly top: number };
   /** Fällt es vom Himmel, bleibt es unter Dächern trocken. */
   readonly rain: boolean;
   /** Anteil, der schon im Stand zu sehen ist. Der Rest ist Staub, den erst die Fahrt sichtbar macht. Darf sich im Rennen ändern. */
@@ -30,6 +33,7 @@ const MOST = 2400;
 /** Kantenlänge des Würfels, in dem sie sich wiederholen, in Metern. Er liegt vor der Kamera, hinter ihr sieht sie niemand. */
 const BOX = 78;
 const AHEAD = 0.36 * BOX;
+const STILL = new Vector3();
 /** Farbe des Staubs, den man nur in Fahrt sieht. */
 const DUST: Rgb = [1.0, 0.9, 0.78];
 
@@ -65,25 +69,26 @@ export class Air {
       name: 'luft',
       uniforms: {
         uTime: shared.uTime, uMid: { value: new Vector3() }, uDrift: { value: this.drift }, uVel: { value: new Vector3() }, uWind: { value: new Vector3() }, uSize: { value: new Vector2(1600, 900) },
-        uFast: { value: 0 }, uRush: { value: 0 }, uAlpha: { value: new Vector2() }, uSway: { value: 0 }, uWide: { value: 0.01 }, uFew: { value: new Vector2() }, uTwinkle: { value: 0 }, uTop: { value: 0 }, uNeon: { value: 0 },
+        uFast: { value: 0 }, uRush: { value: 0 }, uAlpha: { value: new Vector2() }, uSway: { value: 0 }, uWide: { value: 0.01 }, uFew: { value: new Vector2() }, uTwinkle: { value: 0 }, uLayer: { value: new Vector2() }, uNeon: { value: 0 },
         uStill: { value: new Vector3() }, uDash: { value: new Vector3() },
       },
       vertexShader: /* glsl */ `
         attribute vec3 aEnd; // Anfang oder Ende, Seite, Nummer
         uniform float uTime; uniform vec3 uMid; uniform vec3 uDrift; uniform vec3 uVel; uniform vec3 uWind; uniform vec2 uSize;
-        uniform float uFast; uniform float uRush; uniform vec2 uAlpha; uniform float uSway; uniform float uWide; uniform vec2 uFew; uniform float uTwinkle; uniform float uTop; uniform float uNeon; uniform vec3 uStill; uniform vec3 uDash;
+        uniform float uFast; uniform float uRush; uniform vec2 uAlpha; uniform float uSway; uniform float uWide; uniform vec2 uFew; uniform float uTwinkle; uniform vec2 uLayer; uniform float uNeon; uniform vec3 uStill; uniform vec3 uDash;
         varying vec3 vC; varying vec3 vAt;
         void main() {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vAt = vec3(0.0);
           // uFew: so viele sind da, und so viele davon schon im Stand
           float dice = fract(aEnd.z * 0.618034); float here = 1.0 - smoothstep(uFew.x - 40.0, uFew.x, aEnd.z); if (here <= 0.0) return;
           float stuff = step(fract(aEnd.z * 0.754878), uFew.y); // sonst Staub
-          vec3 p = mod(position + uDrift - uMid, ${BOX.toFixed(1)}) - ${(BOX / 2).toFixed(1)}; vec3 q = abs(p) / ${(BOX / 2).toFixed(1)}; float rim = max(q.x, max(q.y, q.z));
-          float turn = 6.2832 * dice; p += uMid + uSway * vec3(sin(uTime * 1.1 + turn), sin(uTime * 0.7 + turn * 3.0), cos(uTime * 0.9 + turn * 5.0));
+          vec3 box = vec3(${BOX.toFixed(1)}); vec3 mid = uMid; if (stuff > 0.5) { box.y = uLayer.x; mid.y = uLayer.y; } // Staub ist überall
+          vec3 p = mod(position + uDrift - mid, box) - 0.5 * box; vec3 q = 2.0 * abs(p) / box; float rim = max(q.x, max(q.y, q.z));
+          float turn = 6.2832 * dice; p += mid + uSway * vec3(sin(uTime * 1.1 + turn), sin(uTime * 0.7 + turn * 3.0), cos(uTime * 0.9 + turn * 5.0));
           float d = distance(p, cameraPosition);
           // Wer funkelt, ist meist dunkel und blitzt kurz auf
           float blink = 0.5 + 0.5 * sin(uTime * (2.0 + 5.0 * dice) + turn * 7.0); blink = mix(1.0, blink * blink * (0.35 + 3.4 * blink * blink * blink), uTwinkle);
-          float seen = here * (1.0 - smoothstep(0.70, 1.0, rim)) * smoothstep(3.0, 11.0, d) * mix(stuff * uAlpha.x * blink * smoothstep(uTop, 0.3 * uTop, p.y - cameraPosition.y), uAlpha.y, uFast);
+          float seen = here * (1.0 - smoothstep(0.70, 1.0, rim)) * smoothstep(3.0, 11.0, d) * mix(stuff * uAlpha.x * blink, uAlpha.y, uFast);
           if (seen <= 0.002) return;
           mat4 m = projectionMatrix * viewMatrix; vec3 way = uVel - uWind * (1.0 - uFast);
           vec4 a = m * vec4(p, 1.0); vec4 b = m * vec4(p - way * mix(mix(0.045, 0.03, uFast), 0.055, uRush), 1.0);
@@ -118,10 +123,16 @@ export class Air {
     (this.object.material.uniforms.uSize!.value as Vector2).set(width, height);
   }
 
+  /** Für Bildschirme, auf denen die Kamera fast steht. */
+  rest(cam: PerspectiveCamera, weather: Weather, dt: number): void {
+    this.update(cam, STILL, 0, 0, weather, dt);
+  }
+
   /** `vel` in m/s, `speed` als Anteil der Höchstgeschwindigkeit, `rush` = Boost von 0 bis 1. */
-  update(cam: { position: Vector3; getWorldDirection(to: Vector3): Vector3 }, vel: Vector3, speed: number, rush: number, weather: Weather, dt: number): void {
+  update(cam: PerspectiveCamera, vel: Vector3, speed: number, rush: number, weather: Weather, dt: number): void {
     const { drift, ahead, object: { geometry, material: { uniforms: u } } } = this;
-    const { count, share, wind, sway, size, still, dash, twinkle, neon, top = 1e4, rain, amount } = weather;
+    const { count, share, wind, sway, size, still, dash, twinkle, neon, layer, rain, amount } = weather;
+    this.object.visible = true;
     const wrap = (x: number, v: number): number => (x + v * dt) % BOX;
     drift.set(wrap(drift.x, wind[0]), wrap(drift.y, wind[1]), wrap(drift.z, wind[2]));
     (u.uMid!.value as Vector3).copy(cam.position).addScaledVector(cam.getWorldDirection(ahead), AHEAD);
@@ -130,17 +141,17 @@ export class Air {
     (u.uStill!.value as Vector3).set(...still);
     (u.uDash!.value as Vector3).set(...dash);
     const fast = Math.min(1, Math.max(0, (speed - 0.06) / 0.5));
-    this.open += ((rain ? shared.uOpen.value : 1) - this.open) * (1 - Math.exp(-6 * dt));
+    this.open += ((rain ? (shared.uOpen.value - SHUT) / (1 - SHUT) : 1) - this.open) * (1 - Math.exp(-6 * dt));
     u.uFast!.value = fast;
     u.uRush!.value = rush;
-    (u.uAlpha!.value as Vector2).set(this.open, Math.min(0.75, Math.max(0, speed - 0.25) * 0.55) * (1 + 0.5 * rush));
+    (u.uAlpha!.value as Vector2).set(this.open, Math.min(0.6, Math.max(0, speed - 0.14) * 0.55));
     shared.uRain.value = rain ? this.open * (1 - fast) : 0;
     u.uSway!.value = sway;
     u.uWide!.value = size;
     const shown = count * (1 + (share - 1) * fast);
     (u.uFew!.value as Vector2).set(shown, amount);
     u.uTwinkle!.value = twinkle;
-    u.uTop!.value = top;
+    (u.uLayer!.value as Vector2).set(layer?.tall ?? BOX, layer ? cam.position.y + layer.top - layer.tall / 2 : (u.uMid!.value as Vector3).y);
     u.uNeon!.value = neon;
     geometry.setDrawRange(0, Math.ceil(shown) * 6);
   }

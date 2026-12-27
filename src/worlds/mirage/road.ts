@@ -3,7 +3,7 @@ import { FOG_FRAGMENT, FOG_VERTEX, shared } from '../../render/shading';
 import { CYAN, linear, roadTexture, type Paint, type RoadLook } from '../../render/track-mesh';
 import type { Track } from '../../track/track';
 import { DAYLIGHT } from './desert/ground';
-import { BLOWN, wispTexture } from '../shared/blown';
+import { blown, wispTexture } from '../shared/blown';
 import { shell } from '../shared/shell';
 import { SUNMAP_FRAGMENT, type SunMap } from '../shared/sunmap';
 
@@ -34,7 +34,7 @@ function roadMaterial(map: SunMap, track: Track, tile: number): ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      ${FOG_FRAGMENT} ${DAYLIGHT} ${SUNMAP_FRAGMENT} ${BLOWN}
+      ${FOG_FRAGMENT} ${DAYLIGHT} ${SUNMAP_FRAGMENT} ${blown(track.length)}
       uniform sampler2D uMap; uniform mat4 uSunView; uniform highp float uTime;
       varying highp vec2 vUv; varying vec4 vCol; varying vec3 vN; varying vec3 vView; varying vec3 vSky;
       void main() {
@@ -49,7 +49,7 @@ function roadMaterial(map: SunMap, track: Track, tile: number): ShaderMaterial {
           float tongue = sin(y * 0.83) + sin(y * 2.17 + 1.3) + 0.6 * sin(y * 5.3 + vUv.x * 9.0) + 0.3 * sin(y * 13.7 - vUv.x * 21.0);
           float drift = smoothstep(0.0, 0.10, side - 0.985 + 0.045 * max(tongue, -0.5) + (t.g - 0.04) * 0.5) * smoothstep(0.55, 0.9, n.y) * 0.7;
           vec3 base = mix(t.rgb * vec3(1.15, 1.45, 1.95) + vec3(0.010, 0.014, 0.022), vec3(0.50, 0.29, 0.14), drift);
-          float blow = blown(vec2((vUv.x * 2.0 - 1.0) * ${half.toFixed(1)}, vUv.y * ${tile.toFixed(4)}), uTime, length(vView)) * smoothstep(0.55, 0.9, n.y) * 0.55 * (1.0 - drift); base = mix(base, vec3(0.50, 0.29, 0.14), blow); drift = max(drift, blow);
+          float blow = blown(vec2((vUv.x * 2.0 - 1.0) * ${half.toFixed(1)}, vUv.y * ${tile.toFixed(4)}), uTime, length(vView)) * smoothstep(0.55, 0.9, n.y) * 0.42 * (1.0 - drift); base = mix(base, vec3(0.56, 0.36, 0.19), blow); drift = max(drift, blow);
           col = base * light;
           // Flach gesehen glänzt der Asphalt: der Himmel überall, die Sonne auf der Seite, auf der sie steht
           float graze = 1.0 - abs(dot(v, n)); float edge = graze * graze; edge *= edge;

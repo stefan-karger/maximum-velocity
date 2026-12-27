@@ -63,7 +63,7 @@ function roadMaterial(track: Track, tile: number, near: Texture, far: Texture): 
           vec3 v = normalize(vView); vec3 n = normalize(vN);
           // Im Stand sieht man die Tropfen aufschlagen, bis gut 50 m weit
           float close = uRain * smoothstep(52.0, 14.0, length(vView)); vec3 drop = vec3(0.0);
-          if (close > 0.01) { drop = drops(vec2((vUv.x * 2.0 - 1.0) * vRoad.x, vUv.y * ${tile.toFixed(4)})) * close * (0.35 + 0.65 * wet); vec3 ahead = normalize(vCol.rgb); n = normalize(n + (ahead * drop.y + cross(ahead, n) * drop.x) * 0.16); }
+          if (close > 0.01) { drop = drops(vec2((vUv.x * 2.0 - 1.0) * vRoad.x, vUv.y * ${tile.toFixed(4)})) * close * (0.35 + 0.65 * wet); vec3 ahead = normalize(vCol.rgb); n = normalize(n + (ahead * drop.y + cross(ahead, n) * drop.x) * 0.26); }
           float face = abs(dot(v, n));
           float graze = 1.0 - face; graze *= graze; graze *= graze;
           float shine = graze * (0.28 + 0.72 * wet);
@@ -92,7 +92,7 @@ function roadMaterial(track: Track, tile: number, near: Texture, far: Texture): 
           }
           float glint = mix((0.17 + 0.60 * wet) * (0.45 + 0.55 * graze), (0.14 + 0.5 * wet) * shine, bend);
           col += (vSky * 0.75 + spill * 0.5) * shine + neon * glint;
-          col += t.rgb * t.a * 3.6 + vSky * drop.z * 2.2;
+          col += t.rgb * t.a * 3.6 + vSky * drop.z * 1.6;
         }
         gl_FragColor = vec4(applyFog(col, vFog), 1.0);
       }`,

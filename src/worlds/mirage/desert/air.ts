@@ -1,6 +1,5 @@
 import { Vector3 } from 'three';
 import type { Air } from '../../../render/shading';
-import type { Loose } from '../../../render/wake';
 import type { Weather } from '../../../render/weather';
 import type { Lamp } from '../../shared/sunmap';
 import type { Shine } from '../../shared/craft-light';
@@ -29,6 +28,4 @@ export const AFTERNOON = {
 } as const satisfies Air;
 
 /** Der Wind trägt Sand über die Bahn, er glitzert in der Sonne. Hoch vor dem blauen Himmel sähe er aus wie Schnee. */
-export const SAND: Weather = { count: 1300, share: 0.24, wind: [9, 0.4, 7], sway: 0.5, size: 0.016, still: [2.2, 1.45, 0.75], dash: [1.30, 0.92, 0.55], twinkle: 0.35, neon: 0, top: 2.5, rain: false, amount: 1 };
-/** Sand, den die Gleiter hinter sich herziehen. */
-export const DUST: Loose = { tint: [1.30, 0.82, 0.45], amount: 0.42 };
+export const SAND: Weather = { count: 1900, share: 0.17, wind: [9, 0.4, 7], sway: 0.5, size: 0.019, still: [2.2, 1.45, 0.75], dash: [1.30, 0.92, 0.55], twinkle: 0.35, neon: 0, layer: { tall: 7.8, top: 2.5 }, rain: false, amount: 0.55 };

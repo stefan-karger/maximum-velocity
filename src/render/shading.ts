@@ -9,6 +9,9 @@ import { Matrix3, type IUniform } from 'three';
  * - Dunst wird pro Eckpunkt gerechnet: im Vertex-Shader `vFog = fogAt(world.xyz);`,
  *   im Fragment-Shader `col = applyFog(col, vFog);`. Das Material braucht dafür `uAir: shared.uAir`.
  */
+/** So viel Himmelslicht (`uOpen`) bleibt unter einer geschlossenen Decke. */
+export const SHUT = 0.29;
+
 export const shared: { uTime: IUniform<number>; uFrame: IUniform<Matrix3>; uShine: IUniform<Matrix3>; uOpen: IUniform<number>; uVeil: IUniform<number>; uRain: IUniform<number>; uAir: IUniform<Float32Array> } = {
   uTime: { value: 0 },
   // Licht am Gleiter (light.ts bei jeder Strecke): Welt nach Strecke, farbiger Schein von links, rechts und oben als Spalten, Himmelslicht und wie viel vom Schein auf dunklem Lack liegen bleibt. So wie hier ist es neutral
