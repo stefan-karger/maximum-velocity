@@ -18,6 +18,7 @@ function rows(): readonly Row[] {
   return [
     { key: 'language', name: s.language, words: (Object.keys(LANGUAGES) as Language[]).map((l) => TONGUES[l]), notes: [s.languageNote] },
     { key: 'detail', name: s.detail, words: [s.low, s.medium, s.high, s.auto], notes: [s.lowNote, s.mediumNote, s.highNote, s.autoNote] },
+    { key: 'cel', name: s.cel, words, notes: [s.celOff, s.celOn] },
     { key: 'blur', name: s.blur, words, notes: [s.blurOff, s.blurOn] },
     { key: 'mirror', name: s.mirror, words, notes: [s.mirrorOff, s.mirrorOn] },
     { key: 'music', name: s.music, notes: [s.musicNote] },

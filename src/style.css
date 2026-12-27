@@ -522,8 +522,8 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-layout='flat'][data-panel='pause'] .body { top: 8em; }
 [data-layout='flat'][data-panel='pause'] #panel .choices { top: 17em; }
 [data-layout='flat'] #panel h2 { font-size: 3.4em; }
-/* Quer zwei Spalten, links Sprache und Bild, rechts der Ton. Unten rechts liegt „Done“ */
-[data-layout='flat'][data-panel='settings'] .body { top: 2.4em; }
+/* Quer zwei Spalten, etwas nach links gerückt: Unten rechts liegt „Done“ */
+[data-layout='flat'][data-panel='settings'] .body { top: 2.4em; right: 4em; }
 [data-layout='flat'] .dials { grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 1em 1.4em; margin-top: 1.4em; }
 [data-layout='flat'] #panel .about { margin-top: 1em; }
 [data-layout='flat'] .dial { grid-template-columns: 11.5em 4.6em 10.5em 4.6em; height: max(46px, 5.6em); padding: 0 0.3em 0 1.6em; }
@@ -568,8 +568,8 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-deck='true'][data-panel='settings'] #stage { background: #0d1430; }
 [data-deck='true'][data-panel='settings'] #view { -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%); }
 [data-deck='true'][data-panel='settings'] :is(.map, .gauge) .visor { visibility: hidden; }
-[data-layout='tall'] .dials { gap: min(1.3em, 1.1dvh); margin-top: 1.6em; order: 1; }
-[data-layout='tall'] .dial { grid-template-columns: 15em 6em 16em 6em; height: clamp(44px, 7.8em, 7.9dvh); padding: 0 0.4em 0 1.8em; }
+[data-layout='tall'] .dials { gap: min(1.3em, 0.8dvh); margin-top: 1.6em; order: 1; }
+[data-layout='tall'] .dial { grid-template-columns: 15em 6em 16em 6em; height: clamp(41px, 7.8em, 7.4dvh); padding: 0 0.4em 0 1.8em; }
 [data-layout='tall'] #panel .dial > :is(b, .value) { font-size: 2.15em; }
 [data-layout='tall'] .dial > .value { width: calc(16em / 2.15); }
 [data-layout='tall'] .dial svg { width: 2.6em; height: 2.6em; }

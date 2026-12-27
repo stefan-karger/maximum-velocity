@@ -57,6 +57,7 @@ export const EN = {
     sounds: 'Sounds', soundsNote: 'Engines, wind, impacts and the announcer',
     off: 'Off', on: 'On',
     voice: 'Announcer', voiceOff: 'Nobody comments on your race', voiceOn: 'Calls the start, the laps and your place',
+    cel: 'Cel shading', celOff: 'Gliders with soft light and reflections', celOn: 'Gliders with dark outlines and clear tones',
     blur: 'Motion blur', blurOff: 'The edges of the picture stay sharp', blurOn: 'The edges of the picture streak at high speed',
     mirror: 'Rear mirror', mirrorOff: 'No view behind you', mirrorOn: 'Shows who is right behind you',
   },

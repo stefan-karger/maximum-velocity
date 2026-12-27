@@ -1,6 +1,7 @@
 import {
   CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, ShaderMaterial, Texture, TextureLoader, Vector3, Vector4, type IUniform,
 } from 'three';
+import { follow, PEN_GLSL, penMaterial } from '../../render/cel';
 import { FOG_FRAGMENT, FOG_VERTEX, shared } from '../../render/shading';
 import { clamp01, type P2, type P3 } from './math';
 import { FAR } from './shell';
@@ -156,7 +157,9 @@ const HULL_VERTEX = /* glsl */ `
       if (kind == 6) { base = TINT[int(aShip.x + 0.5)] + 0.12; e = 0.9; }
       if (aHarm > 0.0 && (kind == 1 || kind == 2 || kind == 4 || kind == 6)) base = ALARM * aHarm * (kind == 1 ? heat : 1.0);
     #endif
-    if (kind == 2) e *= smoothstep(0.35, 0.70, dot(normalize(vN), normalize(vV))); // Streifend gesehen zerfiele der schmale Schlitz in Punkte
+    // Streifend gesehen zerfielen schmale Leuchtstreifen in Punkte. Das Bremslicht gilt dem, der dahinter fährt
+    if (kind == 2) e *= smoothstep(0.35, 0.70, dot(normalize(vN), normalize(vV)));
+    if (kind == 3) { float behind = smoothstep(-0.05, 0.20, dot(normalize(mat3(world) * vec3(0.0, 0.0, 1.0)), normalize(cameraPosition - w.xyz))); e *= behind; base *= behind; }
     vEmit = kind == 5 ? vec3(0.0) : kind == 3 ? vec3(1.0, 0.007, 0.004) * e : base * e * aColor.a;
     vColor = vec4(kind == 0 || kind == 3 || kind == 5 ? base : vec3(0.0), aColor.a);
     vSurf = vec3(aSurf.x, aSurf.y * 8.0, aSurf.z);
@@ -238,9 +241,13 @@ const HULL_FRAGMENT = /* glsl */ `
       ao *= 0.88; // so hell wie die Stufen mit gebackenem Schatten im Mittel
     #endif
     #ifdef BAKED
+      #ifdef CEL
+        worn = vec3(texture2D(uShade, vBake.xy).rg, 0.0); // kein Schmutz
+      #else
       worn = texture2D(uShade, vBake.xy).rgb; // Verschattung, blanke Kanten, Schmutz
+      #endif
       ao *= worn.r;
-      #ifndef FLEET
+      #if !defined(FLEET) && !defined(CEL)
         // Runde Kanten, Fugen und Schlitze als Abweichung der Normalen
         vec3 relief = (texture2D(uRelief, vBake.xy).rgb * 255.0 - 128.0) / 127.0;
         relief *= step(vSurf.x, 0.95); // Glas bleibt glatt
@@ -267,6 +274,12 @@ const HULL_FRAGMENT = /* glsl */ `
     vec3 light = mix(vec3(0.05, 0.035, 0.07), vec3(0.34, 0.37, 0.42), clamp(n.y * 0.85 + 0.15, 0.0, 1.0))
       + vec3(0.56, 0.55, 0.50) * pow(max(dot(n, vec3(-0.12, 0.90, 0.31)), 0.0), 2.6); // fast mittig, sonst steht immer dieselbe Finne im Dunkeln
     // Unter Dächern und in der Gasse fehlt der Himmel, dafür scheint die Stadt: links, rechts und oben je eine Farbe
+    #ifdef CEL
+      // Drei klare Töne statt eines Verlaufs: Schatten, Licht, und oben die Fläche, die voll in der Sonne liegt
+      float key = dot(n, vec3(-0.12, 0.90, 0.31)); float kw = 0.7 * fwidth(key) + 0.032;
+      float lit = smoothstep(-kw, kw, key - 0.16); light = mix(vec3(0.20, 0.21, 0.29), vec3(0.37, 0.385, 0.42), lit) + vec3(0.335, 0.33, 0.295) * smoothstep(-kw, kw, key - 0.80);
+      ao = mix(mix(0.40, 0.06, lit), 1.0, smoothstep(0.16, 0.46, ao)); /* dunkel nur tief in Spalten. Was schon im Schatten liegt, wird kaum noch dunkler */ worn.g = smoothstep(0.45, 0.65, worn.g);
+    #endif
     light *= uOpen; vec3 side = max(vec3(-n.x, n.x, n.y) * 0.75 + 0.25, 0.0); vec3 neon = uShine * (side * side);
     vec3 wash = mix(vec3(dot(neon, vec3(0.4, 0.4, 0.2))), neon, 0.4); // im Lack nur halb gefärbt, sonst kippt der Lack neben Magenta um
     // Das Schwebefeld leuchtet die Unterseite an und füllt die Schatten zwischen Flügel und Kiel
@@ -275,17 +288,31 @@ const HULL_FRAGMENT = /* glsl */ `
     float spark = max(dot(r, vec3(-0.41, 0.76, -0.50)), 0.0);
     spark *= spark; spark *= spark; spark *= spark; float broad = spark;
     spark *= spark; spark *= spark; float halo = spark; spark *= spark; spark *= spark;
+    #ifdef CEL
+      broad = smoothstep(0.55, 0.62, broad) * 0.5; halo = smoothstep(0.45, 0.55, halo) * 0.8; spark = 0.0;
+    #endif
     // Lack: breiter seidiger Schein, darin die schmale Spitze. Neon spiegelt sich gedämpft
     float lobe = paint * (0.075 * broad + 0.24 * halo + 2.0 * spark) + (glass ? 0.25 * (1.5 * spark + 0.16 * halo) : 0.0) + vSurf.z * (0.05 * broad + 0.05 * halo) + metal * 0.40 * broad;
+    #ifndef CEL
     // Auf den steilen Flanken läuft der Glanz gegen eine Grenze, sonst brennt der Schriftzug aus
     lobe = mix(lobe, lobe / (1.0 + 3.0 * lobe), paint * smoothstep(0.50, 0.80, abs(top.x)));
     sky = mix(sky, sky / (1.0 + 0.9 * max(sky.r, max(sky.g, sky.b))), paint);
     // Neon zeichnet sonst einzelne farbige Striche in den Lack: halb entsättigt, auf schmalen Rundungen ganz grau
     sky = mix(sky, vec3(dot(sky, vec3(0.3, 0.6, 0.1)) * 0.7), paint * max(0.5, smoothstep(0.7, 2.0, haze)));
+    #endif
     lobe *= uOpen; sky *= mix(1.0, uOpen, 0.7);
+    #ifdef CEL
+      // Auf dem Lack spiegelt sich nur der offene Himmel, als eine Fläche mit klarem Rand
+      float rw = 0.7 * fwidth(r.y) + 0.020; sky = mix(sky, vec3(0.150, 0.165, 0.200) * smoothstep(-rw, rw, r.y - 0.36) + 0.012, paint);
+    #endif
     // Metall: offener Himmel über den Dächern hell, darunter dunkel. Das trennt jede Fläche hart von der nächsten
     sky = mix(sky, vec3(dot(sky, vec3(0.3, 0.6, 0.1))) * vec3(0.94, 1.0, 1.05), 0.78 * metal);
+    #ifdef CEL
+      // Drei Stufen: Schatten, Metall, heller Himmel
+      sky = mix(sky, vec3(0.140, 0.151, 0.166) * (0.32 + 0.65 * smoothstep(-rw, rw, r.y + 0.08)) + vec3(0.175, 0.195, 0.222) * (smoothstep(-rw, rw, r.y - 0.40) + smoothstep(-rw, rw, r.y - 0.74)), 0.85 * metal);
+    #else
     sky += metal * (vec3(0.56, 0.62, 0.71) * smoothstep(0.18, 0.95, r.y) - 0.5 * sky * smoothstep(0.05, -0.25, r.y));
+    #endif
     // Zeichnung: Fugen dunkel, Kratzer blank, die Nummer hell auf dunklem und dunkel auf hellem Lack
     vec3 mark = mix(texture2D(uDrawing, vMap).rgb, vec3(0.5, 0.0, 0.0), vSurf.z);
     vec3 base = vColor.rgb; vec3 emit = vEmit;
@@ -298,7 +325,16 @@ const HULL_FRAGMENT = /* glsl */ `
       if (glass) { emit = cockpit(vEmit, vColor.rgb); base = vec3(0.004, 0.006, 0.008); }
     #endif
     float ink = dot(base, vec3(0.3, 0.6, 0.1));
-    base *= 0.22 + 0.78 * min(mark.r * 2.0, 1.0);
+    #ifdef CEL
+      sky *= mix(1.0, mix(0.72, 0.45, smoothstep(0.06, 0.40, max(base.r, max(base.g, base.b)))), paint); // grauer Glanz nur auf dunklem Lack, Farben bleiben satt
+      lobe *= mix(1.0, max(0.12, smoothstep(0.10, 0.40, max(base.r, max(base.g, base.b)))), paint); // und das Glanzlicht auf dunklem nur als Hauch, ein heller Fleck sähe aus wie Schmutz
+      // Eine dunkle Nase bekommt vorn einen zweiten, helleren Ton, sonst liest man ihre Form nicht
+      base = mix(base, vec3(0.150, 0.155, 0.170), 0.9 * paint * (1.0 - smoothstep(0.06, 0.14, max(base.r, max(base.g, base.b)))) * smoothstep(-kw, kw, -n.z - 0.55));
+      // Fugen: schwarz, wo sie breit genug sind, sonst zart. Wo sich eine auf einer steilen Wand in die Breite zieht, ändert sich von Bildpunkt zu Bildpunkt fast nichts, dort bliebe ein dunkler Fleck
+      float seam = min(mark.r * 2.0, 1.0); base *= min(mix(0.05, 1.0, smoothstep(0.10, 0.62, seam)), 1.0 - 0.75 * (1.0 - seam) * smoothstep(0.06, 0.20, fwidth(seam)));
+    #else
+      base *= 0.22 + 0.78 * min(mark.r * 2.0, 1.0);
+    #endif
     base = mix(base, vec3(0.30, 0.29, 0.28), max(mark.r * 2.0 - 1.0, 0.0) * 0.8);
     base = mix(base, vec3(0.27, 0.28, 0.30), mark.g * uOwn * (1.0 - metal));
     base = mix(base, ink > 0.30 ? vec3(0.018, 0.020, 0.025) : vec3(0.74), mark.b * uOwn * (1.0 - metal)); // nur auf Lack: Auf dem Metallfuß der Flosse zerfiel sie in Punkte
@@ -324,8 +360,53 @@ const HULL_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(applyFog(c, vFog), 1.0);
   }`;
 
+const LINE_VERTEX = /* glsl */ `
+  attribute vec4 aColor; attribute vec4 aId; attribute vec4 aSurf; varying vec4 vLine;
+  ${PEN_GLSL}
+  #ifdef USE_INSTANCING
+    uniform vec3 uPaint[${SCHEMES.length * 3}];
+  #else
+    uniform vec3 uPaint[4]; uniform vec4 uFlap[${FLAPS}]; uniform vec3 uHinge[${FLAPS}];
+    vec3 turn(vec3 p, vec4 r) { float c = cos(r.w); float s = sin(r.w); return p * c + cross(r.xyz, p) * s + r.xyz * dot(r.xyz, p) * (1.0 - c); }
+  #endif
+  void main() {
+    vec3 p = position; vec3 n = aOut.xyz; int slot = int(aId.x + 0.5); vec3 base = aColor.rgb * aColor.rgb;
+    #ifdef USE_INSTANCING
+      ${INSTANCE_GLSL}
+      if (slot > 0) base = uPaint[int(aShip.x + 0.5) * 3 + slot - 1];
+      mat4 world = modelMatrix * place;
+    #else
+      if (slot > 0) base = uPaint[slot - 1];
+      int flap = int(aId.y + 0.5); if (flap > 0 && abs(uFlap[flap - 1].w) > 0.002) { p = turn(p - uHinge[flap - 1], uFlap[flap - 1]) + uHinge[flap - 1]; n = turn(n, uFlap[flap - 1]); }
+      mat4 world = modelMatrix;
+    #endif
+    vec4 w = world * vec4(p, 1.0); float full = ink(w.xyz, mat3(world) * n);
+    // Leuchtende Teile bekommen keinen Strich
+    if (aId.z > 0.5 && aId.z < 4.5) w = vec4(0.0, 0.0, 0.0, 0.0);
+    vec3 dim = base * 0.35; dim *= min(1.0, 0.045 / max(dot(dim, vec3(0.3, 0.6, 0.1)), 1e-4)); // auch heller Lack behält eine dunkle Kante
+    vLine = vec4(mix(dim, vec3(0.003, 0.004, 0.010), full), 1.0); // ohne Dunst: Weiter als 60 m weg hat kein Gleiter einen Strich
+    vec4 v = viewMatrix * w; gl_Position = projectionMatrix * v;
+    // In der Tiefe ein Stück zurück, sonst blitzt er an jeder Fuge als schwarzer Punkt durch den Lack
+    float gap = 0.16;
+    #ifdef USE_INSTANCING
+      // Bei den Gegnern bleibt nur der Umriss: Innen endete der Strich stumpf mitten auf einer Fläche. Aber nie so weit zurück, dass die Bahn unter dem Gleiter ihn verdeckt
+      vec3 high = normalize(world[1].xyz); gap = min(2.5, 0.7 * max(p.y + 0.9, 0.05) / max(dot(normalize(cameraPosition - w.xyz), high), 0.05));
+    #else
+      // Auf flachen Wölbungen weiter: Dort bliebe innen nur eine Punktreihe von ihm übrig
+      gap = mix(0.75, gap, smoothstep(0.10, 0.45, -dot(normalize(mat3(world) * normal), normalize(cameraPosition - w.xyz))));
+      gap = max(gap, 1.2 * smoothstep(0.30, 0.38, aSurf.x) * step(aSurf.x, 0.95)); // an Düsen und Blechen aus Metall nur außen, die Lamellen zeichnen sich selbst
+    #endif
+    float back = v.z - gap * w.w; gl_Position.z = (projectionMatrix[2][2] * back + projectionMatrix[3][2] * w.w) / -back * gl_Position.w;
+  }`;
+const LINE_FRAGMENT = /* glsl */ `
+  varying vec4 vLine; void main() { gl_FragColor = vLine; }`;
+/** Schwarzer Strich um einen Gleiter, siehe cel.ts. Gehört zu einem Netz mit `outward()`. */
+export const lineMaterial = (schemes: readonly (readonly P3[])[], uniforms: Record<string, IUniform>): ShaderMaterial =>
+  penMaterial(LINE_VERTEX, LINE_FRAGMENT, { uPaint: { value: schemes.flatMap((s) => s.map((c) => new Vector3(...c))) }, ...uniforms });
+
 export function hullMaterial(schemes: readonly (readonly P3[])[], own: number, drawing: IUniform<Texture>, shade: IUniform<Texture> | null, uniforms: Record<string, IUniform>): ShaderMaterial {
-  return new ShaderMaterial({
+  return follow(new ShaderMaterial({
+    name: 'rumpf',
     vertexShader: HULL_VERTEX, fragmentShader: HULL_FRAGMENT, // Three.js setzt USE_INSTANCING nur im Vertex-Shader, deshalb ein eigener Schalter für die Flotte
     defines: { ...(shade ? { BAKED: 1 } : {}), ...(own ? {} : { FLEET: 1 }) },
     uniforms: {
@@ -335,5 +416,5 @@ export function hullMaterial(schemes: readonly (readonly P3[])[], own: number, d
       uGlow: { value: new Vector4(1, 1.5, 0, 0.8) },
       ...(shade ? { uShade: shade } : {}), ...uniforms,
     },
-  });
+  }));
 }

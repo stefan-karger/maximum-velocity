@@ -48,6 +48,7 @@ export const DE: Texts = {
     sounds: 'Effekte', soundsNote: 'Triebwerke, Wind, Aufprall und der Ansager',
     off: 'Aus', on: 'An',
     voice: 'Ansager', voiceOff: 'Niemand kommentiert dein Rennen', voiceOn: 'Sagt Start, Runden und deinen Platz an',
+    cel: 'Cel-Shading', celOff: 'Gleiter mit weichem Licht und Spiegelungen', celOn: 'Gleiter mit dunklem Umriss und klaren Farbtönen',
     blur: 'Unschärfe', blurOff: 'Der Bildrand bleibt scharf', blurOn: 'Der Bildrand verwischt bei hohem Tempo',
     mirror: 'Rückspiegel', mirrorOff: 'Kein Blick nach hinten', mirrorOn: 'Zeigt, wer direkt hinter dir ist',
   },

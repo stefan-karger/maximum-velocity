@@ -250,14 +250,15 @@ export class Game {
     this.hudIn = 0;
   }
 
-  /** Richtet sich nach den Einstellungen. Das Bild ändert sich erst mit tuning.resize(). */
-  private heed(): void {
-    const { audio, display, root, settings: { detail, music, sounds, voice, blur, mirror }, tuning } = this;
+  /** Richtet sich nach den Einstellungen. Das Bild ändert sich erst mit tuning.resize(). True, wenn vorher tuning.compile() nötig ist. */
+  private heed(): boolean {
+    const { audio, config, display, root, settings: { detail, music, sounds, voice, cel, blur, mirror }, tuning } = this;
     audio.balance(loudness(music), loudness(sounds), voice);
     display.fx.blurs = blur;
     tuning.mirror = mirror;
     tuning.pin(DETAILS[detail]);
     root.dataset.mirror = String(mirror);
+    return display.fx.draws(cel && config.cel);
   }
 
   /** In den Einstellungen hat sich etwas bewegt. Mit `louder` geht der Ton wieder an. */
@@ -266,11 +267,12 @@ export class Game {
       this.audio.toggle();
       this.showSound();
     }
-    this.heed();
+    const fresh = this.heed();
     if (speak(this.settings.language)) {
       translate(document);
       this.arrange();
     } else this.tuning.resize();
+    if (fresh) this.tuning.compile(); // jetzt im Menü, nicht wenn der nächste Gegner auftaucht
     this.blank = true;
     saveSettings(this.settings);
     this.audio.play('pick');

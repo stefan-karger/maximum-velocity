@@ -9,6 +9,8 @@ export interface Settings {
   sounds: number;
   /** Der Ansager. */
   voice: boolean;
+  /** Gleiter wie gezeichnet, mit schwarzem Strich und klaren Tönen, siehe cel.ts. */
+  cel: boolean;
   /** Bewegungsunschärfe am Bildrand. */
   blur: boolean;
   /** Der Rückspiegel. */
@@ -27,9 +29,9 @@ const SWITCH = [false, true] as const;
 
 /** Was es je Einstellung gibt, von wenig nach viel. */
 export const CHOICE: { readonly [K in keyof Settings]: readonly Settings[K][] } = {
-  detail: ['low', 'medium', 'high', 'auto'], music: STEPS, sounds: STEPS, voice: SWITCH, blur: SWITCH, mirror: SWITCH, language: Object.keys(LANGUAGES) as Language[],
+  detail: ['low', 'medium', 'high', 'auto'], music: STEPS, sounds: STEPS, voice: SWITCH, cel: SWITCH, blur: SWITCH, mirror: SWITCH, language: Object.keys(LANGUAGES) as Language[],
 };
-export const USUAL: Readonly<Settings> = { detail: 'auto', music: LOUD, sounds: LOUD, voice: true, blur: true, mirror: true, language: 'en' };
+export const USUAL: Readonly<Settings> = { detail: 'auto', music: LOUD, sounds: LOUD, voice: true, cel: true, blur: true, mirror: true, language: 'en' };
 
 /** Gleich große Schritte am Regler sollen gleich groß klingen. */
 export const loudness = (step: number): number => (step / LOUD) ** 2;
@@ -41,5 +43,5 @@ export function readSettings(text: string | null, language: Language): Settings 
     kept = Object(JSON.parse(text ?? '{}')) as typeof kept;
   } catch { /* bleibt leer */ }
   const pick = <K extends keyof Settings>(key: K): Settings[K] => CHOICE[key].find((v) => v === kept[key]) ?? { ...USUAL, language }[key];
-  return { detail: pick('detail'), music: pick('music'), sounds: pick('sounds'), voice: pick('voice'), blur: pick('blur'), mirror: pick('mirror'), language: pick('language') };
+  return { detail: pick('detail'), music: pick('music'), sounds: pick('sounds'), voice: pick('voice'), cel: pick('cel'), blur: pick('blur'), mirror: pick('mirror'), language: pick('language') };
 }

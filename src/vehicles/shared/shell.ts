@@ -23,6 +23,8 @@ export const key = (p: P3): number => ((Math.round(p[0] * 1e4) + 65536) * 131072
 
 /** Lacke, zwischen denen Farbkanten geglättet werden: der Farbplatz, 0 für alles andere. */
 export const coat = (s: Skin): number => (s.glow ? 0 : s.slot);
+/** So weit darf ein Punkt neben einer Kante liegen, um sie noch zu teilen, in Metern. Bleibt eine Ritze offen, scheint der schwarze Strich durch. */
+const SEAM = 6e-4;
 /** Größter gespeicherter Abstand zu einer Farbkante in Metern. */
 export const FAR = 0.5;
 
@@ -304,12 +306,12 @@ export class Shell {
           if (!open(corners[n]![i]!, corners[n]![(i + 1) % 3]!)) continue;
           const d = sub(b.p, a.p); const l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
           const on: (readonly [number, P3])[] = [];
-          const end = Math.max(a.p[2], b.p[2]) + 3e-4;
-          for (let q = from(Math.min(a.p[2], b.p[2]) - 3e-4); q < points.length && points[q]![2] <= end; q++) {
+          const end = Math.max(a.p[2], b.p[2]) + SEAM;
+          for (let q = from(Math.min(a.p[2], b.p[2]) - SEAM); q < points.length && points[q]![2] <= end; q++) {
             const p = points[q]!;
             const e = sub(p, a.p); const s = (e[0] * d[0] + e[1] * d[1] + e[2] * d[2]) / l2;
             if (s < 1e-4 || s > 1 - 1e-4) continue;
-            if (Math.hypot(e[0] - d[0] * s, e[1] - d[1] * s, e[2] - d[2] * s) < 2e-4) on.push([s, p]);
+            if (Math.hypot(e[0] - d[0] * s, e[1] - d[1] * s, e[2] - d[2] * s) < SEAM) on.push([s, p]);
           }
           if (!on.length) continue;
           on.sort((x, y) => x[0] - y[0]);

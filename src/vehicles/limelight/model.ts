@@ -452,7 +452,7 @@ function buildFin(s: Shell, level: Level): void {
     return level < 2
       ? [at(a, 0), at(a + lip, -1), at(b - tail, -1), at(b, -0.6), at(b, 0.6), at(b - tail, 1), at(a + lip, 1)]
       : [at(a, 0), at(b - c * 0.3, -1), at(b, 0), at(b - c * 0.3, 1)];
-  }), (k) => (level < 2 ? (k === 3 ? DARK : FIN_SKIN) : k === 1 || k === 2 ? (level < 3 ? DARK : FIN_SKIN) : FIN_SKIN), { bevel: pick(level, 0.010, 0) });
+  }), (k) => (level < 2 ? (k === 3 || k === 4 ? DARK : FIN_SKIN) /* auch die äußere Fase: von hinten ist sie schmaler als ein Bildpunkt und zerfiele in blaue Punkte */ : k === 1 || k === 2 ? (level < 3 ? DARK : FIN_SKIN) : FIN_SKIN), { bevel: pick(level, 0.010, 0) });
   // Die fast senkrechten Flanken bekämen kaum Himmelslicht: Normalen aufrichten, damit ihr Lack von hinten leuchtet
   for (const t of s.tris.slice(first)) for (const v of t.v) if (Math.abs(v.n[0]) > 0.5) v.n = unit([v.n[0], v.n[0] > 0 ? 0.35 : 0.6, v.n[2]]);
   s.cap(e.last, level < 2 ? METAL : FIN_SKIN);

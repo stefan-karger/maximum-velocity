@@ -9,9 +9,9 @@ describe('Einstellungen', () => {
   });
 
   it('überstehen den Speicher, und Unsinn darin schadet nicht', () => {
-    const mine = { detail: 'low', music: 0, sounds: 7, voice: false, blur: false, mirror: false, language: 'de' } as const;
+    const mine = { detail: 'low', music: 0, sounds: 7, voice: false, cel: false, blur: false, mirror: false, language: 'de' } as const;
     expect(readSettings(JSON.stringify(mine), 'en')).toEqual(mine);
-    expect(readSettings(JSON.stringify({ ...mine, detail: 'ultra', music: 11, sounds: 2.5, voice: 'ja', language: 'fr', extra: 1 }), 'en')).toEqual({ ...mine, detail: 'auto', music: 10, sounds: 10, voice: true, language: 'en' });
+    expect(readSettings(JSON.stringify({ ...mine, detail: 'ultra', music: 11, sounds: 2.5, voice: 'ja', cel: 0, language: 'fr', extra: 1 }), 'en')).toEqual({ ...mine, detail: 'auto', music: 10, sounds: 10, voice: true, cel: true, language: 'en' });
     for (const text of ['', 'kaputt', 'null', '7', '[]']) expect(readSettings(text, 'de')).toEqual({ ...USUAL, language: 'de' });
   });
 

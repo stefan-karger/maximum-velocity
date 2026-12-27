@@ -22,6 +22,8 @@ export interface Config {
   level: number | null;
   /** ?mirror=0 schaltet den Rückspiegel ab. */
   mirror: boolean;
+  /** ?cel=0 zeigt die Gleiter ohne Zeichenlook. */
+  cel: boolean;
   /** ?skip=20 spult so viele Sekunden vor, ?freeze hält das Bild danach an. */
   skip: number;
   freeze: boolean;
@@ -56,6 +58,7 @@ export function readConfig(search: string, dev: boolean): Config {
     sound: query.has('sound'),
     level: query.has('level') ? Number(query.get('level')) : null,
     mirror: query.get('mirror') !== '0',
+    cel: query.get('cel') !== '0',
     skip: Math.min(LONGEST_SKIP, number(query.get('skip'))),
     freeze: query.has('freeze'),
     info: query.has('info'),

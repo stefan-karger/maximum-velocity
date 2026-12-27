@@ -244,3 +244,13 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | T5 | Nothing is lost | A cup started with 19 rivals goes on, best places and best times stay (`tests/cup.test.ts`) | 10 |
 | T6 | Thirty different drivers | Own name, number, temper and livery, and a glider that suits the way they drive; no real people or brands | 10 |
 | Knockout | Performance | At least 100 frames per second on average over a whole race lap on every track (`node scripts/perf.mjs --rivals 29 --level 2 --seconds 64 --query class=hard`), same effects and settings as before | – |
+
+## U. Drawn gliders
+
+| No. | Criterion | Measurement | Points |
+| --- | --- | --- | --- |
+| U1 | One clean cut | Only the gliders look drawn. Sky, northern lights, weather, city and road are the same as without it, pixel by pixel | 25 |
+| U2 | A calm outline | Closed all around, thinner with distance, no dots, no stubs, no flicker while driving | 25 |
+| U3 | Every glider keeps its character | Livery, number and shape can still be read, on light and on dark paint, in every surrounding | 25 |
+| U4 | The old look stays | One switch in the settings, remembered by the browser; off looks like version 0.26.0 (`node scripts/e2e-settings.mjs`) | 25 |
+| Knockout | Performance | As in T, and no frame longer than before while racing | – |

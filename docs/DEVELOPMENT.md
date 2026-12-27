@@ -76,6 +76,8 @@ To test on your own phone, run `npm run dev -- --host` and open the address it p
 
 **Image.** The scene is rendered into an HDR target, the glow is built from it in four steps, and one final pass does anti-aliasing, speed blur and colour conversion together. Materials output linear HDR: anything above a brightness of 1 glows. Haze is computed per vertex, and the city is merged into a few large meshes.
 
+**Cel shading.** `src/render/cel.ts` draws an outline around every glider: the same mesh once more, slightly inflated and seen only from the inside. The line has a fixed width in metres, so it gets thinner with distance and fades out after about 40 metres. The hull material in `src/vehicles/shared/hull.ts` has a variant (`CEL`) with three light tones instead of a gradient. New hulls take the variant that is switched on, so nothing is compiled during a race. Only gliders are drawn this way, and the rear-view mirror shows them without the outline.
+
 **Shadows.** `src/render/shadows.ts` lays a soft shadow below every glider. Its outline is drawn once from the real mesh and blurred, then a small patch bends along the road with it, in pipes and loops too. Where a sun or a moon stands in the sky, a second one falls to the side. All rivals together are one draw call.
 
 **Light ribbons.** `src/render/ribbons.ts` gives each of the eight nearest rivals a ribbon. Its shape is a short list of points per glider that the graphics chip reads, so no geometry is uploaded during the race and all ribbons are one draw call.
@@ -169,4 +171,5 @@ They help with development. You need none of them to play. The browser tests tak
 | `?auto=calm` | Just follows the centre, meant for measuring |
 | `?auto&skip=20&freeze` | Skips 20 seconds ahead and freezes the picture |
 | `?mirror=0` | Turns the rear-view mirror off |
+| `?cel=0` | Shows the gliders without the cel-shaded look |
 | `?info` | Shows screen, resolution, frame rate and graphics chip |

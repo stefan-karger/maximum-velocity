@@ -5,7 +5,8 @@ import {
 import type { ShipFleet } from '../../render/contracts';
 import { outline, Shadows, type Sun } from '../../render/shadows';
 import type { Form } from './form';
-import { baked, hullMaterial, plain } from './hull';
+import { INK_LAYER, INK_REACH, outward } from '../../render/cel';
+import { baked, hullMaterial, lineMaterial, plain } from './hull';
 import { plumeGeometry, plumeMaterial } from './plume';
 import { SCHEMES } from './skins';
 import { Smoke } from './smoke';
@@ -18,7 +19,7 @@ const PLUME_REACH = 9;
 const SMOKE_REACH = 260;
 
 /** Instanzen einer Stufe: ihr Netz und ihr fester Platz im gemeinsamen Puffer. */
-interface Layer { mesh: InstancedMesh<BufferGeometry, ShaderMaterial>; to: Float32Array; first: number }
+interface Layer { mesh: InstancedMesh<BufferGeometry, ShaderMaterial>; to: Float32Array; first: number; line?: InstancedMesh; lines: number }
 interface Kind {
   form: Form;
   /** Nummer ihrer ersten Düse. */
@@ -38,6 +39,7 @@ export function createFleet(members: readonly Form[], standIn: Form): ShipFleet 
   const powers = new Float32Array(capacity);
   const harms = new Float32Array(capacity);
   const depth = new Float32Array(capacity);
+  const ahead = new Float32Array(capacity);
   const order = new Int32Array(capacity);
   const reaches = members.map((f) => f.reach);
   const time01 = { value: 0 };
@@ -61,13 +63,18 @@ export function createFleet(members: readonly Form[], standIn: Form): ShipFleet 
     mesh.visible = false;
     mesh.name = name;
     object.add(mesh);
-    const made: Layer = { mesh, to: buffer.array as Float32Array, first };
+    const made: Layer = { mesh, to: buffer.array as Float32Array, first, lines: 0 };
     layers.push(made);
     return made;
   };
+  const ink = lineMaterial(SCHEMES, {});
   const build = ({ form, first }: Kind): Kind['hulls'] => {
     const hull = (level: 1 | 2 | 3, name: string): Layer => layer(form.mesh(level), hullMaterial(SCHEMES, 0, form.drawing(false), level < 3 ? baked(form.shades[level as 1 | 2], plain(255, 0, 0)) : null, {}), hullStream, first[level - 1]!, `${form.name} ${name}`);
-    return [hull(1, 'near'), hull(2, 'middle'), hull(3, 'far')];
+    const lined = (made: Layer): Layer => {
+      const line = made.line = new InstancedMesh(outward(made.mesh.geometry), ink, 0);
+      line.instanceMatrix = made.mesh.instanceMatrix; line.frustumCulled = line.visible = false; line.layers.set(INK_LAYER); line.renderOrder = 0.5; /* nach den Rümpfen, dann verdecken sie das meiste davon */ line.name = `${made.mesh.name} kontur`; object.add(line); return made;
+    };
+    return [lined(hull(1, 'near')), lined(hull(2, 'middle')), lined(hull(3, 'far'))];
   };
   const adopt = (): boolean => {
     const fresh = kinds.filter((k) => !k.hulls && k.form.loaded !== false);
@@ -100,7 +107,7 @@ export function createFleet(members: readonly Form[], standIn: Form): ShipFleet 
     },
     commit(count: number, camera: PerspectiveCamera, time: number): void {
       time01.value = time % 1000;
-      for (const m of layers) m.mesh.count = 0;
+      for (const m of layers) m.mesh.count = m.lines = 0;
       camera.updateMatrixWorld(); // sonst sortiert die Flotte nach der Kamera des letzten Bildes
       const v = camera.matrixWorldInverse.elements;
       const tanY = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom; const tanX = tanY * camera.aspect;
@@ -122,7 +129,7 @@ export function createFleet(members: readonly Form[], standIn: Form): ShipFleet 
         // Einsortieren nach Bildgröße: nah zuerst, das spart auch verdeckte Pixel
         let k = visible++;
         while (k > 0 && depth[k - 1]! > d) { depth[k] = depth[k - 1]!; order[k] = order[k - 1]!; k--; }
-        depth[k] = d; order[k] = i;
+        depth[k] = d; order[k] = i; ahead[i] = (cz - reaches[i]!) * tanY;
       }
       let near = 0; let middle = 0;
       smoke.clear();
@@ -131,10 +138,11 @@ export function createFleet(members: readonly Form[], standIn: Form): ShipFleet 
         if (d < 14 * 14 && near < NEAR_MAX) { near++; put(hull[0], i); }
         else if (d < 42 * 42 && middle < MID_MAX) { middle++; put(hull[1], i); }
         else put(hull[2], i);
+        if (ahead[i]! < INK_REACH) for (const h of hull) h.lines = h.mesh.count; // der Shader blendet ihn nach derselben Tiefe aus
         if (harms[i]! > 0 && d < SMOKE_REACH * SMOKE_REACH) smoke.add(matrices, i * 16, i, harms[i]!);
         if (d < 220 * 220) { const { jet, form } = kind.hulls ? kind : kinds[0]!; for (let j = 0; j < form.jets.length; j++) put(plumes, i, jet + j); }
       }
-      for (const m of layers) m.mesh.visible = m.mesh.count > 0;
+      for (const m of layers) { m.mesh.visible = m.mesh.count > 0; if (m.line) { m.line.count = m.lines; m.line.visible = m.lines > 0; } }
       if (visible) { hullStream.needsUpdate = true; jetStream.needsUpdate = true; }
     },
   };
