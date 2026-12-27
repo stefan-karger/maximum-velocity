@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+
+- **Free to reuse.** Code, models and graphics are now under the MIT License. Music and recordings stay with the game.
+
 ## [0.27.0] - 2026-12-27
 
 The gliders look drawn now.

@@ -2,6 +2,7 @@
   "name": "maximum-velocity",
   "version": "0.27.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Anti-grav racing in your browser: 1000 km/h through a neon megacity, a glacier, a desert and a steelworks. Boosting burns the energy that keeps you alive.",
   "scripts": {
