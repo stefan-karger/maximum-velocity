@@ -12,6 +12,7 @@ A new name: Vibe Zero is now **Maximum Velocity**.
 - **New logo.** An M with a V inside it, in front of the first track. The app icon, the banner and the preview image are made from pictures of the game itself.
 - **New lettering**, in two lines and with the glitch it always had. On the start gate the name now runs word by word: each word slides in, stops with a short glitch and makes room for the next. If your system asks for less motion, the words simply change.
 - A sign in the city of Saltglass carries the new name.
+- **A much shorter README.** It now shows what the game is at a glance. Everything else has its own page: a [player's guide](docs/GUIDE.md), [the tracks with their maps](docs/TRACKS.md) and [how it works](docs/DEVELOPMENT.md).
 
 The two trailers were made before the change and still show the old name.
 

@@ -1,9 +1,9 @@
-// Erzeugt die Bilder fürs README: Titelbild, vier Augenblicke eines Rennens, die Karten, den Zwischenstand und die Siegerehrung des Cups, Bestzeiten und Einstellungen, das Zeitfahren gegen den Geist, die Auswahl der Strecke und des Gleiters, je vier Stellen aller Strecken, Handys, alle Gleiter im Studio, die Pläne aller Strecken.
-// node scripts/pictures.mjs [titel] [rennen] [cup] [menue] [zeitfahren] [auswahl] [umsteigen] [strecke] [polar] [wueste] [stahlwerk] [handy] [gleiter] [plan]   ohne Angabe alle. Braucht laufendes npm run dev, Chrome und ImageMagick (magick)
+// Erzeugt die Bilder fürs README: Titelbild, vier Augenblicke eines Rennens, die Karten, den Zwischenstand und die Siegerehrung des Cups, Bestzeiten und Einstellungen, das Zeitfahren gegen den Geist, die Auswahl der Strecke, je vier Stellen aller Strecken, Handys, alle Gleiter im Studio, die Pläne aller Strecken. Einzelne davon kommen klein nach docs/tiles, das sind die Kacheln im README.
+// node scripts/pictures.mjs [titel] [rennen] [cup] [menue] [zeitfahren] [auswahl] [strecke] [polar] [wueste] [stahlwerk] [handy] [gleiter] [plan]   ohne Angabe alle. Braucht laufendes npm run dev, Chrome und ImageMagick (magick)
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { inHangar, last, next, toCards, toTracks } from './flow.mjs';
+import { last, toCards, toTracks } from './flow.mjs';
 
 const base = process.env.BASE_URL ?? 'http://localhost:5188';
 const wanted = process.argv.slice(2);
@@ -12,7 +12,8 @@ const want = (name) => !wanted.length || wanted.includes(name);
 const FIELD = '?track=saltglass&auto=calm&rivals=19&class=medium';
 const FAST = '?track=saltglass&auto&rivals=19&class=hard';
 const DESERT = '?track=mirage&auto=calm&rivals=19&class=medium';
-const TITLE = 17.36;
+/** Das große Bild oben zeigt immer den Limelight in Saltglass, das Aushängeschild des Spiels. */
+const TITLE = 9.8;
 const RACE = [2.4, 5.6, 18.4];
 const WIN = 124;
 const TRACK = [12, 18.4, 31.2, 34.4];
@@ -36,6 +37,7 @@ const GLIDERS = ['limelight', 'parallax', 'undertow', 'longshot'];
 const VIEWS = [[36, 22, 9.2], [180, 88, 11.5], [214, 24, 9.2]];
 const dir = '.shots/bilder';
 mkdirSync(dir, { recursive: true });
+mkdirSync('docs/tiles', { recursive: true });
 const magick = (...args) => execFileSync('magick', args);
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -58,9 +60,21 @@ try {
     return files;
   };
   const four = (files, to) => magick('montage', ...files, '-tile', files.length === 3 ? '3x' : '2x', '-geometry', '800x450+3+3', '-background', '#0a1020', '-quality', '84', to);
+  /** Eine Kachel fürs README. */
+  const tile = (file, name) => magick(file, '-resize', '800x', '-quality', '82', `docs/tiles/${name}.jpg`);
+  /** Ein Ausschnitt ohne Anzeige für den Streifen mit den drei Arten zu fahren. Er entsteht neu, sobald alle drei da sind. */
+  const way = (file, name, crop) => {
+    magick(file, '-crop', crop, '+repage', '-resize', '532x', `${dir}/art-${name}.png`);
+    const all = ['cup', 'race', 'trial'].map((n) => `${dir}/art-${n}.png`);
+    if (all.every(existsSync)) magick('montage', ...all, '-tile', '3x', '-geometry', '+2+2', '-background', '#0a1020', '-quality', '84', 'docs/tiles/modes.jpg');
+  };
   await page.setViewportSize({ width: 1600, height: 900 });
-  if (want('titel')) magick(...(await stops(page, `${FIELD}&glider=longshot`, [TITLE], 'titel')), '-quality', '88', 'docs/title.jpg');
-  if (want('rennen')) four([...(await stops(page, FIELD, RACE, 'rennen')), ...(await stops(page, FAST, [WIN], 'ziel'))], 'docs/race.jpg');
+  if (want('titel')) magick(...(await stops(page, `${FAST}&glider=limelight`, [TITLE], 'titel')), '-quality', '88', 'docs/title.jpg');
+  if (want('rennen')) {
+    const files = [...(await stops(page, FIELD, RACE, 'rennen')), ...(await stops(page, FAST, [WIN], 'ziel'))];
+    four(files, 'docs/race.jpg');
+    way(files[0], 'race', '856x642+320+250');
+  }
   if (want('cup')) {
     const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });
     const on = await own.newPage();
@@ -80,6 +94,7 @@ try {
     await shot('ehrung', 5200);
     await own.close();
     magick('montage', ...files, '-tile', '3x', '-geometry', '800x450+3+3', '-background', '#0a1020', '-quality', '84', 'docs/cup.jpg');
+    way(files[2], 'cup', '976x732+312+58');
   }
   if (want('menue')) {
     const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });
@@ -138,8 +153,13 @@ try {
     }
     await own.close();
     four(files, 'docs/ghost.jpg');
+    way(files[0], 'trial', '784x588+385+298');
   }
-  if (want('strecke')) four(await stops(page, FAST, TRACK, 'strecke'), 'docs/track.jpg');
+  if (want('strecke')) {
+    const files = await stops(page, FAST, TRACK, 'strecke');
+    four(files, 'docs/track.jpg');
+    tile(files[3], 'saltglass');
+  }
   if (want('auswahl')) {
     const files = [];
     await last(page, 'race');
@@ -154,24 +174,6 @@ try {
     }
     four(files, 'docs/tracks.jpg');
   }
-  if (want('umsteigen')) {
-    const files = await Promise.all(GLIDERS.map(async (glider, i) => {
-      const own = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-      const on = await own.newPage();
-      await on.addInitScript(([track, id]) => { localStorage.setItem('maximum-velocity.track.v1', track); localStorage.setItem('maximum-velocity.glider.v1', id); }, [i % 2 ? 'mirage' : 'saltglass', glider]);
-      await last(on, 'race');
-      await on.goto(new URL('?level=0', base).href, { waitUntil: 'load', timeout: 60000 });
-      await toTracks(on);
-      await next(on);
-      await inHangar(on);
-      await on.waitForTimeout(1500);
-      const file = `${dir}/umsteigen-${glider}.png`;
-      await on.screenshot({ path: file });
-      await own.close();
-      return file;
-    }));
-    four(files, 'docs/gliders.jpg');
-  }
   if (want('wueste')) {
     const [start, bend, loop] = await stops(page, DESERT, DUNES, 'wueste');
     const pipe = `${dir}/wueste-roehre.png`;
@@ -183,11 +185,13 @@ try {
     await page.waitForTimeout(200);
     await page.screenshot({ path: pipe });
     four([start, pipe, bend, loop], 'docs/mirage.jpg');
+    tile(pipe, 'mirage');
   }
   for (const [name, world, moments] of [['polar', 'moondog', POLAR], ['stahlwerk', 'nightpour', FOUNDRY]]) if (want(name)) {
     const files = [];
     for (const [level, glider, t] of moments) files.push(...(await stops(page, `?track=${world}&auto=calm&rivals=19&class=${level}&glider=${glider}`, [t], `${name}-${glider}`)));
     four(files, `docs/${world}.jpg`);
+    tile(files[world === 'moondog' ? 1 : 2], world);
   }
   if (want('handy')) {
     const shown = [];
@@ -213,7 +217,10 @@ try {
       files.push(`${dir}/gleiter-${glider}-${i}.png`);
       await page.screenshot({ path: files.at(-1) });
     }
-    magick('montage', ...files, '-tile', '4x', '-geometry', '480x320+3+3', '-background', '#0a1020', '-quality', '86', 'docs/glider.jpg');
+    // Von vorn ragt oben der Rand der Studiostadt ins Bild
+    const front = files.splice(0, GLIDERS.length).flatMap((file) => ['(', file, '-crop', '870x580+45+55', '+repage', ')']);
+    magick('montage', ...front, ...files, '-tile', '4x', '-geometry', '480x320+3+3', '-background', '#0a1020', '-quality', '86', 'docs/glider.jpg');
+    magick('montage', ...front, '-tile', '4x', '-geometry', '400x+2+2', '-background', '#0a1020', '-quality', '84', 'docs/tiles/gliders.jpg');
   }
 } finally {
   await browser.close();
