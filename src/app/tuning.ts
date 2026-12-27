@@ -2,7 +2,7 @@ import type { Object3D } from 'three';
 import type { Hud } from '../game/hud';
 import type { Stage } from '../game/stage';
 import { PLAIN } from '../render/pipeline';
-import { fits, fullRatio, lastLevel, measureRefresh, pickLevel, QualityGovernor } from '../render/quality';
+import { fits, fullRatio, lastLevel, levelOf, measureRefresh, pickLevel, QualityGovernor } from '../render/quality';
 import { MIRROR_COLUMNS } from '../render/rear-view';
 import type { Config } from './config';
 import type { Display } from './display';
@@ -26,7 +26,13 @@ export class Tuning {
   period = 1000 / 60;
   private readonly parts: Parts;
   /** ?level hält die Stufe fest. */
-  private readonly fixed: boolean;
+  private readonly forced: boolean;
+  /** Der Spieler hat sich für eine feste Stufe entschieden. */
+  private pinned: number | null = null;
+  /** Seitdem wieder das Spiel wählt, ist noch nicht gemessen. */
+  private stale = false;
+  /** Ohne Rückspiegel, wenn der Spieler ihn nicht will. */
+  mirror = true;
   /**
    * Beim Laden hat der Rechner noch anderes zu tun, die erste Messung fällt leicht zu schlecht aus. Darum probiert das Spiel
    * im Stand und hinter der Abblende die nächstfeinere Stufe, etwa eine Zehntelsekunde lang, bis eine nicht mehr passt.
@@ -36,8 +42,12 @@ export class Tuning {
 
   constructor(parts: Parts) {
     this.parts = parts;
-    this.fixed = parts.config.level !== null;
-    this.climbing = !this.fixed;
+    this.forced = parts.config.level !== null;
+    this.climbing = !this.forced;
+  }
+
+  private get fixed(): boolean {
+    return this.forced || this.pinned !== null;
   }
 
   /** Misst den Bildtakt. Vor dem ersten Bild aufrufen, Zeichnen stört dabei. */
@@ -46,20 +56,44 @@ export class Tuning {
     this.quality = new QualityGovernor(this.parts.config.level ?? 0, this.period);
   }
 
+  /** Immer dieser Anteil der Bildpunkte je Richtung, auch wenn es ruckelt. Mit null wählt wieder das Spiel, siehe again(). Gilt ab resize(). */
+  pin(scale: number | null): void {
+    const pinned = scale === null ? null : levelOf(scale);
+    if (this.forced || pinned === this.pinned) return;
+    this.pinned = pinned;
+    this.stale = pinned === null;
+  }
+
+  /** Misst nach, wenn der Spieler die Wahl wieder dem Spiel überlassen hat. Das ruckelt, also nur hinter der Blende oder im angehaltenen Rennen. */
+  again(): void {
+    if (this.stale) this.choose(2);
+  }
+
+  /** Wählt die feinste Stufe, die in den Bildtakt passt. */
+  private choose(rounds?: number): void {
+    const { quality } = this;
+    quality.level = pickLevel((level) => this.bench(level, rounds), quality.goal, quality.last);
+    quality.settle();
+    quality.lowered = this.stale = false;
+    this.climbing = true;
+    this.climbIn = REST;
+    this.resize();
+  }
+
   /** Nach jeder Änderung der Bühne oder der Stufe. */
   resize(): void {
-    const { quality, fixed } = this;
+    const { quality, forced, pinned } = this;
     const { config, display, stage, hud } = this.parts;
     const { width, height, phone, share } = stage;
     const full = fullRatio(width, height, window.devicePixelRatio, phone);
     quality.last = lastLevel(height * full, phone ? height * 1.1 : undefined);
-    if (!fixed) quality.level = Math.min(quality.level, quality.last);
+    if (!forced) quality.level = Math.min(pinned ?? quality.level, quality.last);
     const { scale } = quality.current;
     // Gemessen ist das Rennen. Füllt der Startbildschirm das ganze Handy, bekommt er nicht mehr Bildpunkte als dieses
     const ratio = full * scale * Math.sqrt(share);
     // Was der Browser hochrechnet, wird weich. Dagegen hilft Nachschärfen, bei voller Auflösung reicht ein Hauch
     const shown = phone ? ratio / window.devicePixelRatio : scale;
-    display.resize(stage, ratio, 0.25 + 0.7 * Math.min(1, (1 - shown) / 0.3), config.mirror ? hud.mirrorShape(MIRROR_COLUMNS) : null);
+    display.resize(stage, ratio, 0.25 + 0.7 * Math.min(1, (1 - shown) / 0.3), config.mirror && this.mirror ? hud.mirrorShape(MIRROR_COLUMNS) : null);
   }
 
   /**
@@ -93,13 +127,9 @@ export class Tuning {
 
   /** Lädt alles auf die Grafikkarte und wählt die erste Stufe, die in den Bildtakt passt. */
   warmUp(): void {
-    const { quality } = this;
     this.compile();
-    if (!this.fixed) {
-      quality.level = pickLevel((level) => this.bench(level), quality.goal, quality.last);
-      quality.settle();
-    }
-    this.resize();
+    if (this.fixed) this.resize();
+    else this.choose();
   }
 
   /**

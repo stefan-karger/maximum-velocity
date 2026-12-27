@@ -24,6 +24,9 @@ export function lastLevel(height: number, least = LEAST_HEIGHT): number {
   return i;
 }
 
+/** Die Stufe, die am nächsten an diesem Anteil der Bildpunkte je Richtung liegt, ohne ihn zu überschreiten. */
+export const levelOf = (scale: number): number => Math.max(0, LEVELS.findIndex((l) => l.scale <= scale));
+
 /** Passt eine Stufe mit so vielen ms je Bild ins Budget? */
 export function fits(ms: number, level: number, period: number): boolean {
   const coarse = Math.min(1, Math.max(0, (0.85 - LEVELS[level]!.scale) / 0.35));

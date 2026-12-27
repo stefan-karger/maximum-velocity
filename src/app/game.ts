@@ -1,5 +1,6 @@
 import type { Hud } from '../game/hud';
 import type { InputReader, Presses } from '../game/input';
+import { Dials } from '../game/dials';
 import { Panel } from '../game/panel';
 import type { Mixer } from '../audio/mixer';
 import type { Stage } from '../game/stage';
@@ -22,6 +23,8 @@ import { Recovery } from './recovery';
 import { createReport } from './report';
 import type { Screen } from './screen';
 import { Session } from './session';
+import { DETAILS, loudness, readSettings, USUAL, type Settings } from './settings';
+import { loadSettings, saveSettings } from './storage';
 import { Tuning } from './tuning';
 import type { Venues } from './venues';
 
@@ -67,6 +70,9 @@ export class Game {
   readonly ceremony: CeremonyScreen;
   /** Pause, Ergebnis, Zwischenstand und Siegerehrung. */
   readonly panel: Panel;
+  readonly settings: Settings;
+  /** Der Bildschirm für die Einstellungen. */
+  readonly dials: Dials;
   /** Was gerade zu sehen ist. */
   screen: Screen;
   /** Eine neue Größe leert die Leinwand. Dann zeichnet auch, wer gerade stillsteht. */
@@ -96,6 +102,10 @@ export class Game {
     this.curtain = new Curtain((on) => hud.fade(on));
     this.panel = new Panel(root, pads, () => audio.play('pick'));
     this.tuning = new Tuning({ config, display, stage, hud, draw: () => this.draw(0) });
+    // Messfahrten hängen nie davon ab, was jemand eingestellt hat
+    this.settings = config.auto === 'none' ? readSettings(loadSettings()) : { ...USUAL };
+    this.dials = new Dials(root, this.panel, this.settings, () => audio.muted, () => this.adjust());
+    this.heed();
     this.choose = new ChooseScreen(this);
     this.hangar = new HangarScreen(this);
     this.race = new RaceScreen(this, craft);
@@ -226,6 +236,25 @@ export class Game {
   /** Die Anzeige soll schon im nächsten Bild stimmen. */
   refreshHud(): void {
     this.hudIn = 0;
+  }
+
+  /** Richtet sich nach den Einstellungen. Das Bild ändert sich erst mit tuning.resize(). */
+  private heed(): void {
+    const { audio, display, root, settings: { detail, music, sounds, voice, blur, mirror }, tuning } = this;
+    audio.balance(loudness(music), loudness(sounds), voice);
+    display.fx.blurs = blur;
+    tuning.mirror = mirror;
+    tuning.pin(DETAILS[detail]);
+    root.dataset.mirror = String(mirror);
+  }
+
+  /** In den Einstellungen hat sich etwas bewegt. */
+  private adjust(): void {
+    this.heed();
+    this.tuning.resize();
+    this.blank = true;
+    saveSettings(this.settings);
+    this.audio.play('pick');
   }
 
   /** Neue Größe, gedreht oder andere Eingabe: Bühne messen, Anzeigen neu legen, Leinwand anpassen. */

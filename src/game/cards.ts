@@ -16,8 +16,8 @@ const CARD: Record<Mode, { title: string; line: string; picture: string }> = {
   race: { title: 'Race', line: 'One track, nineteen rivals', picture: racePicture },
 };
 const HINTS = {
-  keys: [['W A S D', 'Choose'], ['Enter', 'Next'], ['Esc', 'Back']],
-  pad: [['Stick', 'Choose'], ['A', 'Next'], ['B', 'Back']],
+  keys: [['W A S D', 'Choose'], ['Enter', 'Next'], ['Esc', 'Back'], ['O', 'Settings']],
+  pad: [['Stick', 'Choose'], ['A', 'Next'], ['B', 'Back'], ['Y', 'Settings']],
 } as const;
 
 /** Tasten mit Beschriftung darunter. Am Touchscreen braucht es keine. */
@@ -25,8 +25,8 @@ export function keyRow(list: readonly (readonly [string, string])[]): string {
   return list.map(([keys, what]) => `<span class="cap"><b>${keys.split(' ').map((k) => `<i>${k}</i>`).join('')}</b>${what}</span>`).join('');
 }
 
-/** Was nach einem Bild zu tun ist: weiter mit der Wahl, zurück zum Titel, oder es hat sich nur die Auswahl bewegt. */
-export type Verdict = 'go' | 'back' | 'moved' | null;
+/** Was nach einem Bild zu tun ist: weiter mit der Wahl, zurück zum Titel, zu den Einstellungen, oder es hat sich nur die Auswahl bewegt. */
+export type Verdict = 'go' | 'back' | 'settings' | 'moved' | null;
 
 /**
  * Drei Karten: Zeitfahren, Cup, Rennen. Unter der gewählten steht eine zweite Reihe mit den Klassen, oder bei einem angefangenen
@@ -46,6 +46,8 @@ export class Cards {
   private again = false;
   /** Angetippt oder angeklickt seit dem letzten Bild. */
   private tapped: { mode?: Mode; option?: number; mouse: boolean } | null = null;
+  /** Auf den Hinweis zu den Einstellungen geklickt. */
+  private asked = false;
 
   constructor(root: HTMLElement, session: Session) {
     this.root = root.querySelector<HTMLElement>('#modes')!;
@@ -53,6 +55,7 @@ export class Cards {
     this.root.innerHTML = `<div class="hand">${MODES.map((m) => `<div class="slot" data-mode="${m}"><button class="card" tabindex="-1"><span class="scene"><img src="${CARD[m].picture}" alt="" decoding="async" />${m === 'cup' ? '<span class="sign"></span>' : ''}</span><span class="words"><b>${CARD[m].title}</b><span class="line"></span></span></button></div>`).join('')}</div><div class="caps"></div>`;
     this.slots = Object.fromEntries(MODES.map((m) => [m, this.root.querySelector(`[data-mode='${m}']`)!])) as Record<Mode, HTMLElement>;
     this.keys = this.root.querySelector('.caps')!;
+    this.keys.addEventListener('pointerup', (e) => { if ((e.target as Element).closest('.cap:last-child')) this.asked = true; });
     this.row = document.createElement('div');
     this.row.className = 'options';
     for (const m of MODES) this.slots[m].querySelector('.card')!.addEventListener('pointerup', (e) => { this.tapped = { mode: m, mouse: (e as PointerEvent).pointerType === 'mouse' }; });
@@ -67,6 +70,7 @@ export class Cards {
     this.hot = 'cards';
     this.fresh = this.again = false;
     this.tapped = null;
+    this.asked = false;
     this.draw();
   }
 
@@ -89,9 +93,11 @@ export class Cards {
     else this.session.choose(this.session.mode, NAMES[at]!);
   }
 
-  update({ step, rise, sure, leave, back }: Presses): Verdict {
-    const { tapped, session } = this;
+  update({ step, rise, sure, leave, back, settings }: Presses): Verdict {
+    const { tapped, session, asked } = this;
     this.tapped = null;
+    this.asked = false;
+    if (settings || asked) return 'settings';
     if (tapped) return this.tap(tapped);
     if (leave || back) {
       if (!this.fresh) return 'back';

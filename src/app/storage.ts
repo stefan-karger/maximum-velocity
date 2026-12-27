@@ -12,6 +12,7 @@ const CUP = 'vibe-zero.cup.v1';
 const TROPHIES = 'vibe-zero.trophies.v1';
 const ROCKET = 'vibe-zero.rocket';
 const MUTED = 'vibe-zero.muted';
+const SETTINGS = 'vibe-zero.settings.v1';
 const RELOADED = 'vibe-zero.reloaded';
 /** Bis 0.3.0 hieß das Spiel anders. Wer damals gefahren ist, behält seine Bestzeit. */
 const FORMER: Record<string, string> = { 'vibe-zero.best.saltglass-barrage.v1': 'keelburn.best.saltglass-barrage.v1' };
@@ -92,6 +93,10 @@ export const saveRocket = (): void => write(ROCKET, '1');
 
 export const loadMuted = (): boolean => read(MUTED) === '1';
 export const saveMuted = (muted: boolean): void => write(MUTED, muted ? '1' : '0');
+
+/** Die Einstellungen, siehe readSettings(). */
+export const loadSettings = (): string | null => read(SETTINGS);
+export const saveSettings = (settings: object): void => write(SETTINGS, JSON.stringify(settings));
 
 /** Merkt sich, dass die Seite jetzt von selbst neu lädt, und sagt, wann das zuletzt geschah. Ohne Speicher heißt es: eben erst, sonst lüde sie im Kreis. */
 export function markReload(): number {

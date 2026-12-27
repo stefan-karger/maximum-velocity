@@ -37,19 +37,23 @@ export class Pause {
     this.on = true;
     this.left = 0;
     audio.hold(true);
-    panel.show('pause', `<h2>Paused</h2><p>${this.where}</p>`, [{ id: 'resume', text: 'Resume' }, { id: 'restart', text: 'Restart' }, { id: 'leave', text: this.leaving }]);
+    panel.show('pause', `<h2>Paused</h2><p>${this.where}</p>`, [{ id: 'resume', text: 'Resume' }, { id: 'restart', text: 'Restart' }, { id: 'settings', text: 'Settings' }, { id: 'leave', text: this.leaving }]);
   }
 
   /** Einmal je Bild, solange `on`. Nennt, was statt der Weiterfahrt gewählt wurde. */
   update(dt: number, pressed: Presses): 'restart' | 'leave' | null {
-    const { panel, pads, audio } = this.game;
-    const { leave, back, pause, reset } = pressed;
+    const { panel, pads, audio, dials } = this.game;
+    const { leave, back, pause, reset, settings } = pressed;
+    if (dials.on) {
+      if (dials.update(dt, pressed)) this.adjusted();
+      return null;
+    }
     if (this.left > 0) {
       if (leave || back || pause) this.show();
       else this.count(dt);
       return null;
     }
-    const choice = reset ? 'restart' : leave || back ? 'resume' : panel.update(dt, pressed);
+    const choice = reset ? 'restart' : settings ? 'settings' : leave || back ? 'resume' : panel.update(dt, pressed);
     if (!choice) return null;
     if (choice === 'resume' && this.rolling) {
       audio.hold(false);
@@ -59,9 +63,23 @@ export class Pause {
       this.count(dt);
       return null;
     }
+    if (choice === 'settings') {
+      // Wer die Lautstärke ändert, soll sie hören: Die Musik geht weiter, von der Fahrt ist nichts zu hören
+      audio.hush();
+      audio.idle();
+      audio.hold(false);
+      dials.open();
+      return null;
+    }
     if (choice === 'leave') return 'leave'; // erst geht die Blende zu, solange bleibt es still
     this.close();
     return choice === 'resume' ? null : 'restart';
+  }
+
+  /** Zurück aus den Einstellungen. */
+  private adjusted(): void {
+    this.game.tuning.again();
+    this.show();
   }
 
   private count(dt: number): void {

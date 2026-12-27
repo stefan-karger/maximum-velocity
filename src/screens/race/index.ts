@@ -110,7 +110,7 @@ export class RaceScreen implements Screen {
     // Am Touchscreen startet der Finger beim Aufsetzen, der Ton öffnet erst beim Loslassen. Die erste Lampe kommt dann nach
     this.pause = new Pause(game);
     // Anruf, anderes Fenster, anderer Tab: Niemand soll zurückkommen und gestürzt sein
-    const away = (): void => { if (game.screen === this && this.held) this.hold(); };
+    const away = (): void => { if (game.screen === this && this.held && !game.dials.on) this.hold(); };
     window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     audio.opened = () => { if (this.lamps === 1 && game.time - this.litAt < LATE) this.callLamp(); };
@@ -169,6 +169,7 @@ export class RaceScreen implements Screen {
     this.game.gather();
     this.settle();
     this.restart();
+    this.game.tuning.again();
     if (!this.alone) this.flight.begin();
     this.game.refreshHud();
   }

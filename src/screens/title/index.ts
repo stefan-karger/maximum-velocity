@@ -154,7 +154,7 @@ export class TitleScreen implements Screen {
     this.age += dt;
     this.since += dt;
     if (this.dealt) {
-      this.pick(pressed);
+      this.pick(dt, pressed);
       return;
     }
     // Wer eben erst zurückging und noch einmal drückt, meint nicht los
@@ -196,13 +196,21 @@ export class TitleScreen implements Screen {
     if (this.loading) void this.game.race.craft.prepare(vehicle!, () => this.game.screen === this).catch(() => false).then(() => { this.loading = false; });
   }
 
-  private pick(pressed: Presses): void {
+  private pick(dt: number, pressed: Presses): void {
     const { game, cards } = this;
+    if (game.dials.on) {
+      if (!game.dials.update(dt, pressed)) return;
+      game.audio.play('pick');
+      game.pads.stand = 'modes';
+      game.pads.update();
+      return;
+    }
     if (this.device !== game.stage.device) cards.layout(this.device = game.stage.device);
     const verdict = cards.update(pressed);
     if (!verdict) return;
     game.audio.play('pick');
-    if (verdict === 'moved') return;
+    if (verdict === 'settings') game.dials.open();
+    if (verdict === 'settings' || verdict === 'moved') return;
     this.dealt = false;
     this.age = OPEN;
     if (verdict === 'go') this.go();

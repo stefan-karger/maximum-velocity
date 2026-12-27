@@ -19,6 +19,11 @@ export class Mixer {
   readonly stock: Stock;
   private readonly music: Music;
   private sounds: Soundscape | null = null;
+  /** Lautstärke der Geräusche, die der Spieler eingestellt hat, und ihr Regler, sobald es einen Ausgang gibt. */
+  private level = 1;
+  private out: GainNode | null = null;
+  /** Der Ansager darf sprechen. */
+  private speaks = true;
   private readonly small: boolean;
   private place: Sounding | null = null;
   private craft: Sounding | null = null;
@@ -32,7 +37,10 @@ export class Mixer {
     this.music = new Music(this.speaker, small);
     this.speaker.listen((context) => {
       if (!this.sounds) {
-        this.sounds = new Soundscape(context, context.destination, this.stock, () => this.speaker.live);
+        this.out = context.createGain();
+        this.out.gain.value = this.level;
+        this.out.connect(context.destination);
+        this.sounds = new Soundscape(context, this.out, this.stock, () => this.speaker.live);
         if (this.place) this.sounds.visit(this.place.id);
         if (this.craft) this.sounds.board(this.craft.id);
         this.opened();
@@ -53,6 +61,15 @@ export class Mixer {
   toggle(): void {
     this.speaker.toggle();
     if (this.muted) this.quiet('wake'); // das Rennen läuft stumm weiter, später passte es nicht mehr zum Bild
+  }
+
+  /** Was der Spieler eingestellt hat: Lautstärken von 0 bis 1, und ob der Ansager spricht. */
+  balance(music: number, sounds: number, voice: boolean): void {
+    this.music.volume = music;
+    this.level = sounds;
+    this.out?.gain.setTargetAtTime(sounds, this.out.context.currentTime, 0.03);
+    this.speaks = voice;
+    if (!voice) this.quiet('voice');
   }
 
   /** Pause: Alles hält an und geht danach an derselben Stelle weiter. */
@@ -117,6 +134,7 @@ export class Mixer {
 
   /** Eine Ansage oder ein Auftritt, siehe Soundscape.perform(). Spricht jemand, wird auch die Musik leiser. */
   perform(solo: Solo, name: ShotName, after?: number): void {
+    if (solo === 'voice' && !this.speaks) return;
     const shot = this.sounds?.perform(solo, name, after);
     if (shot && solo === 'voice') this.music.dip(shot.after, shot.seconds);
   }
