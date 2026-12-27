@@ -17,6 +17,8 @@ export interface Weather {
   readonly twinkle: number;
   /** Anteil der Teilchen, die eine Leuchtfarbe der Stadt tragen. */
   readonly neon: number;
+  /** Schwerer als Luft: So viele Meter über der Kamera ist im Stand Schluss. Sonst reicht es bis in den Himmel. */
+  readonly top?: number;
   /** Fällt es vom Himmel, bleibt es unter Dächern trocken. */
   readonly rain: boolean;
   /** Anteil, der schon im Stand zu sehen ist. Der Rest ist Staub, den erst die Fahrt sichtbar macht. Darf sich im Rennen ändern. */
@@ -63,13 +65,13 @@ export class Air {
       name: 'luft',
       uniforms: {
         uTime: shared.uTime, uMid: { value: new Vector3() }, uDrift: { value: this.drift }, uVel: { value: new Vector3() }, uWind: { value: new Vector3() }, uSize: { value: new Vector2(1600, 900) },
-        uFast: { value: 0 }, uRush: { value: 0 }, uAlpha: { value: new Vector2() }, uSway: { value: 0 }, uWide: { value: 0.01 }, uFew: { value: new Vector2() }, uTwinkle: { value: 0 }, uNeon: { value: 0 },
+        uFast: { value: 0 }, uRush: { value: 0 }, uAlpha: { value: new Vector2() }, uSway: { value: 0 }, uWide: { value: 0.01 }, uFew: { value: new Vector2() }, uTwinkle: { value: 0 }, uTop: { value: 0 }, uNeon: { value: 0 },
         uStill: { value: new Vector3() }, uDash: { value: new Vector3() },
       },
       vertexShader: /* glsl */ `
         attribute vec3 aEnd; // Anfang oder Ende, Seite, Nummer
         uniform float uTime; uniform vec3 uMid; uniform vec3 uDrift; uniform vec3 uVel; uniform vec3 uWind; uniform vec2 uSize;
-        uniform float uFast; uniform float uRush; uniform vec2 uAlpha; uniform float uSway; uniform float uWide; uniform vec2 uFew; uniform float uTwinkle; uniform float uNeon; uniform vec3 uStill; uniform vec3 uDash;
+        uniform float uFast; uniform float uRush; uniform vec2 uAlpha; uniform float uSway; uniform float uWide; uniform vec2 uFew; uniform float uTwinkle; uniform float uTop; uniform float uNeon; uniform vec3 uStill; uniform vec3 uDash;
         varying vec3 vC; varying vec3 vAt;
         void main() {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vAt = vec3(0.0);
@@ -81,7 +83,7 @@ export class Air {
           float d = distance(p, cameraPosition);
           // Wer funkelt, ist meist dunkel und blitzt kurz auf
           float blink = 0.5 + 0.5 * sin(uTime * (2.0 + 5.0 * dice) + turn * 7.0); blink = mix(1.0, blink * blink * (0.35 + 3.4 * blink * blink * blink), uTwinkle);
-          float seen = here * (1.0 - smoothstep(0.70, 1.0, rim)) * smoothstep(3.0, 11.0, d) * mix(stuff * uAlpha.x * blink, uAlpha.y, uFast);
+          float seen = here * (1.0 - smoothstep(0.70, 1.0, rim)) * smoothstep(3.0, 11.0, d) * mix(stuff * uAlpha.x * blink * smoothstep(uTop, 0.3 * uTop, p.y - cameraPosition.y), uAlpha.y, uFast);
           if (seen <= 0.002) return;
           mat4 m = projectionMatrix * viewMatrix; vec3 way = uVel - uWind * (1.0 - uFast);
           vec4 a = m * vec4(p, 1.0); vec4 b = m * vec4(p - way * mix(mix(0.045, 0.03, uFast), 0.055, uRush), 1.0);
@@ -119,7 +121,7 @@ export class Air {
   /** `vel` in m/s, `speed` als Anteil der Höchstgeschwindigkeit, `rush` = Boost von 0 bis 1. */
   update(cam: { position: Vector3; getWorldDirection(to: Vector3): Vector3 }, vel: Vector3, speed: number, rush: number, weather: Weather, dt: number): void {
     const { drift, ahead, object: { geometry, material: { uniforms: u } } } = this;
-    const { count, share, wind, sway, size, still, dash, twinkle, neon, rain, amount } = weather;
+    const { count, share, wind, sway, size, still, dash, twinkle, neon, top = 1e4, rain, amount } = weather;
     const wrap = (x: number, v: number): number => (x + v * dt) % BOX;
     drift.set(wrap(drift.x, wind[0]), wrap(drift.y, wind[1]), wrap(drift.z, wind[2]));
     (u.uMid!.value as Vector3).copy(cam.position).addScaledVector(cam.getWorldDirection(ahead), AHEAD);
@@ -138,6 +140,7 @@ export class Air {
     const shown = count * (1 + (share - 1) * fast);
     (u.uFew!.value as Vector2).set(shown, amount);
     u.uTwinkle!.value = twinkle;
+    u.uTop!.value = top;
     u.uNeon!.value = neon;
     geometry.setDrawRange(0, Math.ceil(shown) * 6);
   }
