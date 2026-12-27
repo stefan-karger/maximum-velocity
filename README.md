@@ -41,11 +41,11 @@ From left to right: **Limelight** has no weak spot, **Parallax** is the toughest
 
 | | Keys | Gamepad | Phone |
 | --- | --- | --- | --- |
-| Throttle | W | A or RT | automatic |
+| Throttle | W | A or RT | always on |
 | Steer | A / D | left stick | drag on the left side |
 | Boost | Space | X | big button |
 | Brake | S | B or LT | small button |
-| Drift | Shift | Y | small button while steering |
+| Drift | Shift | Y | small button in a turn |
 | Strafe | Q / E | LB / RB | drag further |
 
 ![The same race on a phone, held upright and sideways](docs/phone.jpg)
