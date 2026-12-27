@@ -21,5 +21,5 @@ export const NIGHT = {
   dip: { at: [0, 0, 1], by: 0 },
 } as const satisfies Air;
 
-/** Glut steigt aus dem Werk auf und treibt über die Bahn, von Runde zu Runde mehr. */
-export const EMBERS: Weather = { count: 1300, wind: [-3.4, 2.4, 1.0], sway: 1.3, size: 0.034, still: [4.6, 1.15, 0.16], twinkle: 0.7, neon: 0, rain: false, amount: 0.4 };
+/** Glut steigt aus dem Werk auf und treibt über die Bahn. */
+export const EMBERS: Weather = { count: 520, wind: [-3.4, 2.4, 1.0], sway: 1.3, size: 0.034, still: [4.6, 1.15, 0.16], twinkle: 0.7, neon: 0, rain: false };

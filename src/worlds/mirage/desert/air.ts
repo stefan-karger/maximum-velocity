@@ -28,4 +28,4 @@ export const AFTERNOON = {
 } as const satisfies Air;
 
 /** Der Wind trägt Sand über die Bahn, er glitzert in der Sonne. Hoch vor dem blauen Himmel sähe er aus wie Schnee. */
-export const SAND: Weather = { count: 1050, wind: [9, 0.4, 7], sway: 0.5, size: 0.022, still: [2.5, 1.35, 0.52], twinkle: 0.35, neon: 0, layer: { tall: 7.8, top: 2.5 }, rain: false, amount: 1 };
+export const SAND: Weather = { count: 1050, wind: [9, 0.4, 7], sway: 0.5, size: 0.022, still: [2.5, 1.35, 0.52], twinkle: 0.35, neon: 0, layer: { tall: 7.8, top: 2.5 }, rain: false };

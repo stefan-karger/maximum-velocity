@@ -22,7 +22,7 @@ describe('Luft', () => {
 
   it.each(Object.entries(ALL))('%s passt ins Netz, und in Fahrt bleibt nur Regen: keine Striche an einem klaren Himmel', (_, w) => {
     const air = new Air(); expect(w.count).toBeLessThanOrEqual(air.object.geometry.getAttribute('position').count / 4);
-    air.update(cam, new Vector3(), 0, w, 1 / 60); expect(drawn(air.object.geometry)).toBe(Math.ceil(w.count * w.amount)); expect(air.object.visible).toBe(true);
+    air.update(cam, new Vector3(), 0, w, 1 / 60); expect(drawn(air.object.geometry)).toBe(w.count); expect(air.object.visible).toBe(true);
     for (const speed of [0.35, 1, 1.4]) { air.update(cam, new Vector3(0, 0, -277 * speed), speed, w, 1 / 60); expect(air.object.visible).toBe(w.rain); }
     expect(drawn(air.object.geometry)).toBeLessThan(w.count * 0.2);
   });

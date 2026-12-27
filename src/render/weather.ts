@@ -25,8 +25,6 @@ export interface Weather {
   readonly layer?: { readonly tall: number; readonly top: number };
   /** Fällt es vom Himmel, bleibt es unter Dächern trocken. */
   readonly rain: boolean;
-  /** Anteil von `count`, der gerade zu sehen ist. Darf sich im Rennen ändern. */
-  amount: number;
 }
 
 /** Mehr Teilchen hat keine Strecke. */
@@ -85,9 +83,9 @@ export class Air {
           float d = distance(p, cameraPosition);
           // Wer funkelt, ist meist dunkel und blitzt kurz auf
           float blink = 0.5 + 0.5 * sin(uTime * (2.0 + 5.0 * dice) + turn * 7.0); blink = mix(1.0, blink * blink * (0.35 + 3.4 * blink * blink * blink), uTwinkle);
-          float seen = here * (1.0 - smoothstep(0.70, 1.0, rim)) * smoothstep(3.0, 11.0, d) * mix(uAlpha.x * blink, uAlpha.y, uFast);
+          float seen = here * (1.0 - smoothstep(0.70, 1.0, rim)) * smoothstep(3.0 + 7.0 * uFast, 11.0 + 13.0 * uFast, d) * mix(uAlpha.x * blink, uAlpha.y, uFast);
           if (seen <= 0.002) return;
-          mat4 m = projectionMatrix * viewMatrix; vec3 way = uVel * 0.016 - uWind * 0.045 * (1.0 - uFast);
+          mat4 m = projectionMatrix * viewMatrix; vec3 way = uVel * 0.010 - uWind * 0.045 * (1.0 - uFast);
           vec4 a = m * vec4(p, 1.0); vec4 b = m * vec4(p - way, 1.0);
           // Dicht vor der Kamera abschneiden, dahinter gibt es keine Richtung im Bild mehr
           if (a.w < 0.5) return;
@@ -128,7 +126,7 @@ export class Air {
   /** `vel` in m/s, `speed` als Anteil der Höchstgeschwindigkeit. */
   update(cam: PerspectiveCamera, vel: Vector3, speed: number, weather: Weather, dt: number): void {
     const { ahead, object: { geometry, material: { uniforms: u } } } = this;
-    const { count, wind, sway, size, still, dash = NONE, twinkle, neon, layer, rain, amount } = weather;
+    const { count, wind, sway, size, still, dash = NONE, twinkle, neon, layer, rain } = weather;
     (u.uMid!.value as Vector3).copy(cam.position).addScaledVector(cam.getWorldDirection(ahead), AHEAD);
     (u.uVel!.value as Vector3).copy(vel);
     (u.uWind!.value as Vector3).set(...wind);
@@ -141,7 +139,7 @@ export class Air {
     shared.uRain.value = rain ? this.open * (1 - fast) : 0;
     u.uSway!.value = sway;
     u.uWide!.value = size;
-    const shown = count * amount * (1 + (dash.share - 1) * fast);
+    const shown = count * (1 + (dash.share - 1) * fast);
     this.object.visible = shown > 0;
     u.uFew!.value = shown;
     u.uTwinkle!.value = twinkle;
