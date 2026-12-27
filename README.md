@@ -67,6 +67,6 @@ npm run dev
 
 ## License
 
-Maximum Velocity is an independent game and not affiliated with any other game or manufacturer. Name, gliders, tracks, worlds and graphics are original work. The song "Neon Velocity" was made with Suno Pro, the recorded sounds and the announcer were made for this game.
+Maximum Velocity is an independent game and not affiliated with any other game or manufacturer. Name, gliders, tracks, worlds and graphics are original work. The five songs were made with Suno Pro, the recorded sounds and the announcer were made for this game.
 
 Code, models and graphics are free to use under the [MIT License](LICENSE). The only exception is the audio: music and recordings [stay with the game](src/audio/LICENSE.md). Three.js is under the MIT License too, see [licenses.txt](public/licenses.txt).

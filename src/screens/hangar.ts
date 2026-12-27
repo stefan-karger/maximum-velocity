@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { Game } from '../app/game';
 import type { Screen } from '../app/screen';
 import { saveGlider } from '../app/storage';
+import { MENU_SONGS } from '../audio/songs';
 import { PARKED, type Drive } from '../audio/soundscape';
 import { EnergyAlarm } from '../game/alarm';
 import type { Presses } from '../game/input';
@@ -59,7 +60,9 @@ export class HangarScreen implements Screen {
   }
 
   enter(): void {
-    const { hud, pads, vehicle, venue: { field, track }, stage } = this.game;
+    const { audio, hud, pads, vehicle, venue: { field, track, world }, stage } = this.game;
+    audio.tune(MENU_SONGS);
+    audio.tuneNext(world.songs);
     this.named = vehicle;
     this.prepared.clear();
     this.prepared.add(vehicle);

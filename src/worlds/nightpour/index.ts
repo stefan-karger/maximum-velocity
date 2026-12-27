@@ -1,5 +1,5 @@
 import { NIGHTPOUR as SOUND } from '../../audio/packs/nightpour';
-import { NEON_VELOCITY } from '../../audio/songs';
+import { MOLTEN_LINE } from '../../audio/songs';
 import type { World } from '../types';
 import { createFoundry } from './environment';
 import { nightpourFoundry } from './layout';
@@ -13,7 +13,7 @@ export const NIGHTPOUR: World = {
   bestKey: 'maximum-velocity.best.nightpour-foundry.v1',
   view: { from: [2450, 305, -2030], at: [3026, 262, -1586], fov: 62 },
   gate: { high: 27.4, out: 6.4, wide: 35.4, tall: 3.8 },
-  songs: [NEON_VELOCITY],
+  songs: [MOLTEN_LINE],
   sound: SOUND,
   news: [['furnace', 'furnaceNote'], ['heat', 'heatNote']],
   build: createFoundry,

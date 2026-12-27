@@ -4,6 +4,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+
+- **Every track has its own song.** “Polar Voltage” on Moondog Ridge, “Glass Dunes” on Mirage Meridian and “Molten Line” on Nightpour Foundry. Saltglass Barrage keeps “Neon Velocity”.
+- **Music for the menus.** The calmer “Holding Pattern” plays from the start screen to the hangar and fades over into the song of the track when the race opens.
+
 ### Changed
 
 - **Free to reuse.** Code, models and graphics are now under the MIT License. Music and recordings stay with the game.

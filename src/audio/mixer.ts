@@ -122,6 +122,11 @@ export class Mixer {
     this.music.choose(songs);
   }
 
+  /** Diese Stücke kommen als Nächstes. Läuft schon Musik, lädt das erste davon im Voraus. */
+  tuneNext(songs: readonly Song[]): void {
+    this.music.announce(songs);
+  }
+
   /** Ab jetzt läuft die Musik. */
   startMusic(): void {
     this.music.start();

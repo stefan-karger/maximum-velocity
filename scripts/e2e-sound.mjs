@@ -1,7 +1,7 @@
 // Prüft den Ton in Chrome: Musik erst nach dem Start, M und das Symbol am Handy, Merken, verdeckter Tab, die Naht der Schleife
-// und ob jeder Klang im richtigen Augenblick kommt. Braucht laufendes npm run dev. node scripts/e2e-sound.mjs [keys|gamepad|effects|wake|passing|travel|recipes|packs|missing|silent|seam|change|early|touch|title]
+// und ob jeder Klang im richtigen Augenblick kommt. Braucht laufendes npm run dev. node scripts/e2e-sound.mjs [keys|gamepad|effects|wake|passing|travel|recipes|packs|missing|silent|seam|change|early|touch|title|songs]
 import { chromium } from 'playwright-core';
-import { inCards, inGrid, inHangar, last, next, toTracks } from './flow.mjs';
+import { inCards, inGrid, inHangar, inTracks, last, next, toTracks } from './flow.mjs';
 
 const base = process.env.BASE_URL ?? 'http://localhost:5188';
 const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -33,8 +33,13 @@ async function open(options, before = () => {}, search = '?track=saltglass') {
     };
   });
   const page = await context.newPage();
-  const seen = { songs: 0, packs: 0, errors: [] };
-  page.on('request', (r) => { if (r.resourceType() === 'fetch' && r.url().includes('.mp3')) seen[r.url().includes('/songs/') ? 'songs' : 'packs']++; });
+  const seen = { songs: 0, packs: 0, errors: [], names: [] };
+  page.on('request', (r) => {
+    if (r.resourceType() !== 'fetch' || !r.url().includes('.mp3')) return;
+    const song = r.url().match(/\/songs\/([\w-]+)/)?.[1];
+    if (song) seen.names.push(song);
+    seen[song ? 'songs' : 'packs']++;
+  });
   page.on('pageerror', (e) => seen.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') seen.errors.push(m.text()); });
   if (search === BARE) await page.route('**/bare', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
@@ -117,7 +122,8 @@ async function title(name, options, press) {
   const [loud, all] = await heard(page, 'go', 'boost');
   check(`${name}: er schießt hörbar los`, loud, all);
   await page.waitForFunction(() => window.velocity.choosing || window.velocity.hangar);
-  check(`${name}: in der Auswahl spielt die Musik`, await plays(page) && seen.songs === 1);
+  // Führt der Weg gleich in den Hangar, lädt dort schon das Stück der Strecke
+  check(`${name}: in der Auswahl spielt die Musik`, await plays(page) && seen.names[0] === 'holding-pattern' && seen.songs <= 2, seen.names.join());
   check(`${name}: keine Fehler`, seen.errors.length === 0, seen.errors.join(' | '));
   await page.context().close();
 }
@@ -394,6 +400,44 @@ async function travel(name, [key, world, kind], options) {
   await page.context().close();
 }
 
+/** Welches Stück wo spielt: eines im Menü, im Rennen das der Strecke. Und dass es dort bald einsetzt, ohne dass das Bild stockt. */
+async function songs(name, options) {
+  const heard = () => {
+    const { start, stop } = AudioBufferSourceNode.prototype;
+    window.running = [];
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer.duration > 60) window.running.push({ end: this.loopEnd, at: performance.now(), node: this }); return start.apply(this, a); };
+    AudioBufferSourceNode.prototype.stop = function (...a) { window.running = window.running.filter((r) => r.node !== this); return stop.apply(this, a); };
+  };
+  const { page, seen } = await open(options, heard, '?rivals=29&class=medium');
+  await last(page, 'race');
+  await page.reload();
+  await page.waitForFunction(() => window.velocity?.titled);
+  const ends = await page.evaluate(async () => { const all = await import('/src/audio/songs/index.ts'); return Object.fromEntries(Object.values(all).filter((s) => s.title).map((s) => [s.title, s.to])); });
+  const playing = (title, ms = 8000) => until(page, () => page.evaluate((end) => window.running.length === 1 && Math.abs(window.running[0].end - end) < 1e-3, ends[title]), ms);
+  await toTracks(page);
+  check(`${name}: in der Auswahl der Strecke läuft das Menüstück`, await playing('Holding Pattern'));
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => window.velocity.world === 'moondog' && !window.velocity.dark, null, { timeout: 20000 });
+  check(`${name}: beim Blättern läuft es weiter, geladen ist nur dieses`, await playing('Holding Pattern') && seen.names.join() === 'holding-pattern', seen.names.join());
+  await page.keyboard.press('Enter');
+  await inHangar(page);
+  check(`${name}: im Hangar auch, und das der Strecke lädt schon`, await playing('Holding Pattern') && await until(page, async () => seen.names.join() === 'holding-pattern,polar-voltage', 4000), seen.names.join());
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.gaps = []; let was = performance.now(); const tick = () => { const now = performance.now(); if (window.velocity.racing && !window.velocity.dark) { window.shown ??= now; window.gaps.push(Math.round(now - was)); } was = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.velocity.racing && !window.velocity.dark, null, { timeout: 20000 });
+  check(`${name}: im Rennen läuft das Stück der Strecke`, await playing('Polar Voltage'));
+  await page.waitForTimeout(3000);
+  const [late, worst] = await page.evaluate(() => [Math.round(window.running[0].at - window.shown), Math.max(...window.gaps.slice(5))]);
+  check(`${name}: es setzt ein, während die Strecke aufblendet, ohne neuen Abruf`, late < (options.isMobile ? 6000 : 2500) && seen.songs === 2, `${late} ms nach dem Aufblenden, längstes Bild ${worst} ms`);
+  await inGrid(page);
+  await page.keyboard.press('Escape');
+  await inTracks(page);
+  check(`${name}: zurück in der Auswahl wieder das Menüstück`, await playing('Holding Pattern'));
+  check(`${name}: keine Fehler`, seen.errors.length === 0, seen.errors.join(' | '));
+  await page.context().close();
+}
+
 /** Ohne die Aufnahmen, etwa bei schlechtem Netz, klingen die ausgerechneten Klänge. */
 async function missing() {
   const { page, seen } = await open({ viewport: { width: 640, height: 360 } }, undefined, BARE);
@@ -490,7 +534,7 @@ async function recipes() {
 /** Spielt die Schleife jedes Stücks im Browser ab und vergleicht den Sprung mit der Stelle, an die er führt: Rechts der Naht muss es klingen wie dort. */
 async function seam() {
   const { page } = await open({}, undefined, BARE);
-  const songs = await page.evaluate(async () => { const { WORLDS } = await import('/src/worlds/index.ts'); return [...new Map(WORLDS.flatMap((w) => w.songs).map((s) => [s.url, s])).values()]; });
+  const songs = await page.evaluate(async () => { const { WORLDS } = await import('/src/worlds/index.ts'); const { MENU_SONGS } = await import('/src/audio/songs/index.ts'); return [...new Map([...MENU_SONGS, ...WORLDS.flatMap((w) => w.songs)].map((s) => [s.url, s])).values()]; });
   for (const song of songs) {
     const r = await page.evaluate(async (song) => {
       const rate = 48000;
@@ -570,6 +614,7 @@ const parts = {
   ],
   passing: [() => passing('saltglass'), () => passing('mirage')], packs: [packs], missing: [missing],
   travel: [() => travel('Unterwegs', ['ArrowRight', 'moondog', 'ice'], { viewport: { width: 640, height: 360 } }), () => travel('Unterwegs am Handy', ['ArrowLeft', 'nightpour', 'heat'], { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })],
+  songs: [() => songs('Stücke', { viewport: { width: 960, height: 540 } })],
   change: [change], silent: [silent], seam: [seam], recipes: [recipes],
 };
 const only = process.argv[2];
