@@ -473,7 +473,7 @@ export class Hud {
     const { result } = texts;
     const gap = fixed(Math.abs(millis(time) - millis(target)) / 1000, 3);
     this.text('result', record ? result.record : result.finished);
-    this.text('resultGap', !target ? result.haunt : record ? result.faster(gap) : result.slower(gap));
+    this.text('resultGap', !target ? result.haunt : time < target ? result.faster(gap) : result.slower(gap));
     this.text('resultDetail', '');
     // Darunter die Bestzeiten, die eigene leuchtet. Reicht es nicht für die Liste, steht sie mit Abstand am Ende
     this.rows.forEach((row, i) => {

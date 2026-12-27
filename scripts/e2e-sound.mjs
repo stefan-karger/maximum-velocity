@@ -280,7 +280,7 @@ async function effects() {
   check('Klänge: Schubplatte', ...(await heard(page, 'dash')));
   // Drei Runden im Zeitraffer: immer kurz vor die Linie
   const line = () => page.evaluate(() => { const { sim } = window.vibeZero; window.played.length = 0; sim.energy = 90; sim.odometer = sim.nextLine - 60; sim.placeAt(sim.track.length - 60, 0, 200); sim.odometer = sim.nextLine - 60; });
-  await page.evaluate(() => { window.vibeZero.sim.bestLap = 1; });
+  await page.evaluate(() => { const { sim, game } = window.vibeZero; sim.bestLap = game.race.bestBefore = 1; });
   await line();
   check('Klänge: Runde', ...(await heard(page, 'lap')));
   await line();
