@@ -33,8 +33,8 @@ Runs on desktop with keyboard or gamepad and on phones with touch. Nothing to in
 | Pause | Esc | Start (Menu) or Back (View) |
 | Restart | R | pause, then Restart |
 | Back, in every menu | Esc | B or Back (View), at the finish only Back |
-| Best times, in the menus | B | X |
-| Settings, in the menus | O | Y |
+| Best times, on the three cards | B | X |
+| Settings, on the three cards | O | Y |
 | Sound on and off | M | |
 
 ### Phone and tablet
@@ -51,8 +51,8 @@ Runs on desktop with keyboard or gamepad and on phones with touch. Nothing to in
 | Drift | small button while steering |
 | Pause, restart, leave | pause icon |
 | Back, in every menu and on the grid | track icon |
-| Best times, in the menus | podium icon |
-| Settings, in the menus | slider icon |
+| Best times, on the three cards | podium icon |
+| Settings, on the three cards or in the pause | slider icon |
 | Sound on and off | speaker |
 
 On Android a short buzz confirms boost and strafe. Landscape shows more of the track, portrait keeps the whole picture above your thumbs. Rotate whenever you like, even mid-race. The game notices what you are using: touch the screen and the controls appear, press a key and they are gone. A call, another tab or another window pauses the race, and a short countdown brings you back in.
@@ -109,7 +109,7 @@ One lap, alone, from a standing start. Your best run comes back as a ghost: it d
 
 ![The best times on Saltglass Barrage with the outline of the track, and the settings](docs/menus.jpg)
 
-Press B in the menus, or tap the podium icon. Each track keeps your five best time trials with glider and date, your best race in each class and your best lap. At the finish of a time trial you see right away where the run lands on the list.
+Press B on the screen with the three cards, or tap the podium icon. Each track keeps your five best time trials with glider and date, your best race in each class and your best lap. At the finish of a time trial you see right away where the run lands on the list.
 
 Everything stays on your device: best times, ghosts, cup, settings and your last choices are saved in the browser, and nothing is sent anywhere.
 
@@ -136,7 +136,7 @@ Form and grid positions are shuffled for every race. Below your position you see
 
 ## Settings
 
-Press O in the menus, tap the slider icon, or open them from the pause.
+Press O on the screen with the three cards, tap the slider icon, or open them from the pause.
 
 | Setting | What it does |
 | --- | --- |

@@ -8,7 +8,7 @@ Weather in the air, settings, German, and best times for every track.
 
 ### Added
 
-- **Weather.** Fine rain falls over Saltglass, sand drifts across the dunes of Neo Dubai, embers rise from the steelworks and ice crystals glint in the polar night. You see it on the start screen, on the grid and at low speed. Once you race, the sky is clear again and only the rain leaves short, faint streaks.
+- **Weather.** Fine rain falls over Saltglass, sand drifts across the dunes of Neo Dubai, embers rise from the steelworks and ice crystals glint in the polar night. You see it on the start screen, on the grid and at low speed. Once you race, the sky is clear again and only the rain leaves short, faint streaks. On the road, drops ring on the wet asphalt, and sand or loose snow drifts across it.
 - **Settings**, with O, Y on a gamepad or the slider icon, and from the pause too:
   - **Graphics** Auto, Low, Medium or High. Auto still finds the sharpest picture your graphics chip can handle, Low keeps a laptop cool.
   - Music and sounds each have their own volume, and the announcer, the motion blur and the rear mirror can be turned off.
