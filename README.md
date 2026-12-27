@@ -1,6 +1,6 @@
 <h1><img src="docs/banner.jpg" alt="Maximum Velocity" /></h1>
 
-**Anti-grav racing at 1000 km/h, right in your browser.** Four gliders, four tracks, 19 computer rivals. Your boost burns the same energy that keeps you alive: run dry and your race ends with a bang.
+**Anti-grav racing at 1000 km/h, right in your browser.** Four gliders, four tracks, 29 computer rivals. Your boost burns the same energy that keeps you alive: run dry and your race ends with a bang.
 
 ### ▶ [Play now](https://stefan-karger.github.io/maximum-velocity/)
 

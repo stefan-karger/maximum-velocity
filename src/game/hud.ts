@@ -441,7 +441,7 @@ export class Hud {
     const done = race !== null && me.finish > 0;
     const touch = this.stage.device === 'touch';
     const { grid } = texts;
-    const rivals = (race?.racers.length ?? 20) - 1;
+    const rivals = race ? race.racers.length - 1 : DRIVERS.length;
     if (!done) this.text('eventHint', s.tip || (!trial ? grid.rivals(rivals, touch) : trial.target ? grid.ghost(touch) : grid.first(touch)));
     this.flag('done', done);
     if (!done) this.resultAt = -1;
@@ -543,7 +543,7 @@ export class Hud {
       if (!r) return;
       const driver = DRIVERS[r.id % DRIVERS.length]!;
       row.classList.toggle('me', r === me);
-      row.dataset.paint = r === me ? 'me' : String(r.id % 8);
+      row.dataset.paint = r === me ? 'me' : String(r.id % PAINTS.length);
       this.slots.get(`name${i}`)!.setAttribute('x', String(NAME_AT.race * this.visor.rem));
       this.text(`place${i}`, String(r.place));
       this.text(`nr${i}`, r === me ? this.number : String(driver.number));

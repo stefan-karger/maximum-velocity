@@ -19,6 +19,8 @@ const CLOSE = 40;
 
 /** Mit so viel Luft zur Seite fährt er vorbei, sonst folgt er. */
 const ASIDE = 0.4;
+/** Abstand nach vorn, der im Stand genügt, in Metern von Mitte zu Mitte, und so viel mehr je m/s. Sonst hielte am Start jede Reihe die nächste auf. */
+const QUEUE = { still: 9.5, perSpeed: 0.05 } as const;
 /** Übliches Tempo quer beim Spurwechsel in m/s. */
 const SIDEWAYS = 11;
 
@@ -37,7 +39,7 @@ export const TRAFFIC = {
 export interface Manners {
   /** So viel Luft sucht er beim Vorbeifahren zur Seite, in Metern. */
   berth: number;
-  /** Abstand nach vorn in Metern, wenn kein Platz zum Vorbeifahren ist. */
+  /** Abstand nach vorn in Metern, wenn kein Platz zum Vorbeifahren ist. Aus dem Stand rückt jeder näher auf, siehe `keepOff`. */
   follow: number;
   /** Zug in den Windschatten des Vordermanns, 0 bis 1, negativ = meidet die Spur direkt dahinter. */
   tow: number;
@@ -202,6 +204,7 @@ export class Lookout {
   private keepOff(change: number): void {
     const { driver, me, manners } = this;
     const here = me.sim.local.u;
+    const follow = Math.min(manners.follow, QUEUE.still + QUEUE.perSpeed * me.sim.speed);
     driver.hold = Infinity;
     driver.calm = false;
     for (let i = 0; i < this.count; i++) {
@@ -213,7 +216,7 @@ export class Lookout {
       driver.calm = true;
       // So lange dauert es, bis er seitlich vorbei ist
       const need = 0.15 + (o.clear - aside) / SIDEWAYS + (Math.abs(change) < 1 ? 0.3 : 0);
-      if (o.soon < need) driver.hold = Math.min(driver.hold, theirs.speed - Math.max(0, manners.follow - o.gap) * 1.5);
+      if (o.soon < need) driver.hold = Math.min(driver.hold, theirs.speed - Math.max(0, follow - o.gap) * 1.5);
     }
   }
 }

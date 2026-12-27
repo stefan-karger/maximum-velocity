@@ -96,6 +96,7 @@ async function finger() {
     await page.touchscreen.tap(W * 0.93, title.y + 10); await settled(page, 'moondog'); check(`${name}: rechts tippen blättert`, (await read(page)).name === 'Moondog Ridge');
     const one = (await read(page)).memory;
     await page.touchscreen.tap(W / 2, title.y - 30); await page.waitForTimeout(500); check(`${name}: in die Mitte tippen startet nichts`, (await read(page)).choosing);
+    if (name === 'hochkant') { await page.touchscreen.tap(go.x - 12, go.y + go.h / 2); await page.waitForTimeout(500); check(`${name}: knapp neben der Taste blättert nichts`, (await read(page)).name === 'Moondog Ridge'); }
     const cdp = await context.newCDPSession(page); const send = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: title.y + 20, id: 1 }] });
     await page.touchscreen.tap(W * 0.07, title.y + 10); await settled(page, 'saltglass'); check(`${name}: links tippen blättert zurück`, (await read(page)).name === 'Saltglass Barrage');
     await send('touchStart', W * 0.65); await send('touchMove', W * 0.5); await send('touchMove', W * 0.4); await send('touchEnd'); await settled(page, 'moondog'); check(`${name}: wischen blättert`, (await read(page)).name === 'Moondog Ridge'); const two = (await read(page)).memory;

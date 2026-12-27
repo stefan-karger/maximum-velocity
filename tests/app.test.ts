@@ -8,7 +8,7 @@ import { NEUTRAL_INPUT } from '../src/sim/ship-sim';
 describe('Adresse', () => {
   it('ohne Angaben: Auswahl, volles Feld, Spiegel an, Qualität frei', () => {
     expect(readConfig('', false)).toEqual({
-      world: undefined, direct: false, auto: 'none', rivals: 19, choice: undefined, sound: false, level: null, mirror: true, skip: 0, freeze: false, info: false, brake: 0, hdr: null, energy: 0, pulse: null, blast: null,
+      world: undefined, direct: false, auto: 'none', rivals: 29, choice: undefined, sound: false, level: null, mirror: true, skip: 0, freeze: false, info: false, brake: 0, hdr: null, energy: 0, pulse: null, blast: null,
     });
   });
 

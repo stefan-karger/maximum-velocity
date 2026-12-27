@@ -180,7 +180,7 @@ export class Field {
       const r = this.all[i]!;
       r.prev.copy(r.sim.pos);
       if (race.racers[i]!.finish) {
-        r.options.speedLimit = CRUISE;
+        r.options.speedLimit = Math.min(CRUISE, r.options.speedLimit!);
         r.options.boost = false;
         r.nerves.rate = 0;
         if (r.eyes) r.eyes.manners.ram = 0;

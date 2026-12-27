@@ -6,10 +6,10 @@ import type { Option } from '../src/game/panel';
 import { gapLine } from '../src/game/table';
 import { Pause } from '../src/screens/race/pause';
 
-const plain = { choice: undefined, rivals: 19, auto: 'none', direct: false } as const;
-/** Alle zwanzig, der Spieler auf diesem Platz. */
+const plain = { choice: undefined, rivals: 29, auto: 'none', direct: false } as const;
+/** Alle dreißig, der Spieler auf diesem Platz. */
 const race = (mine: number): number[] => {
-  const field = Array.from({ length: 19 }, (_, i) => i);
+  const field = Array.from({ length: 29 }, (_, i) => i);
   return [...field.slice(0, mine - 1), YOU, ...field.slice(mine - 1)];
 };
 const store = (kept: Record<string, string> = {}): Record<string, string> => {
@@ -55,7 +55,7 @@ describe('Cup', () => {
       expect([session.choice, session.cup?.glider]).toEqual(['hard', 'undertow']);
     }
     expect(session.complete).toBe(true);
-    expect(session.mine.points).toBe(22 + 30 + 26 + 30);
+    expect(session.mine.points).toBe(32 + 40 + 36 + 40);
     expect(session.trophies).toEqual({ hard: 2 }); // der Erste hat 112
     expect(new Session(plain).cup).toBeNull(); // nach dem Neuladen steht kein fertiger Cup mehr zur Fortsetzung
     session.count(race(1));

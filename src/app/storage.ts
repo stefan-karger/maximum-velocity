@@ -10,7 +10,9 @@ const CHOICE = 'maximum-velocity.choice.v1';
 const MODE = 'maximum-velocity.mode.v1';
 const CUP = 'maximum-velocity.cup.v1';
 const TROPHIES = 'maximum-velocity.trophies.v1';
-const POINTS = 'maximum-velocity.cup-points.v1';
+const POINTS = 'maximum-velocity.cup-points.v2';
+/** Bis 0.25.0, damals gab es für einen Sieg 30 statt 40 Punkte. */
+const POINTS_OF_30 = 'maximum-velocity.cup-points.v1';
 const ROCKET = 'maximum-velocity.rocket';
 const MUTED = 'maximum-velocity.muted';
 const SETTINGS = 'maximum-velocity.settings.v1';
@@ -65,9 +67,9 @@ function numbers(key: string): Record<string, number> {
     return {};
   }
 }
-/** Bester Platz und meiste Punkte im Cup je Klasse. */
+/** Bester Platz und meiste Punkte im Cup je Klasse. Alte Punkte zählen umgerechnet weiter, sonst schlüge ein schwächerer Cup den Rekord. */
 export const loadTrophies = (): Record<string, number> => numbers(TROPHIES);
-export const loadPoints = (): Record<string, number> => numbers(POINTS);
+export const loadPoints = (): Record<string, number> => read(POINTS) !== null ? numbers(POINTS) : Object.fromEntries(Object.entries(numbers(POINTS_OF_30)).map(([level, points]) => [level, Math.round((points * 4) / 3)]));
 export function saveTrophy(level: string, place: number, points: number): void {
   const [places, most] = [loadTrophies(), loadPoints()];
   if (place < (places[level] ?? Infinity)) write(TROPHIES, JSON.stringify({ ...places, [level]: place }));

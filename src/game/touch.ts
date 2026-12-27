@@ -39,6 +39,7 @@ export class TouchPads {
   private readonly zone: HTMLElement;
   private readonly grip: HTMLElement;
   private readonly knob: HTMLElement;
+  private readonly big: HTMLElement;
   private readonly word: HTMLElement;
   private readonly fingers = new Map<number, string>();
   /** Aufsetzpunkt, linker Rand des Lenkfelds und Höhe der Schiene darin. */
@@ -55,12 +56,19 @@ export class TouchPads {
   private first = '';
   private shown = '';
 
+  /** Von hier an abwärts blättert kein Tipp: Hochkant liegt die große Taste mitten im Bild, und wer sie knapp verfehlt, meint sie. In Pixeln vom oberen Rand, sonst unendlich. */
+  get shelf(): number {
+    const { top } = this.big.getBoundingClientRect();
+    return this.root.dataset.layout === 'tall' && top ? top - 16 : Infinity;
+  }
+
   constructor(root: HTMLElement) {
     this.root = root;
     const find = (name: string): HTMLElement => root.querySelector<HTMLElement>(name)!;
     this.zone = find('.steer');
     this.grip = find('.grip');
     this.knob = find('.knob');
+    this.big = find('.go');
     this.word = find('.go b');
     root.addEventListener('pointerdown', (e) => this.down(e));
     root.addEventListener('pointermove', (e) => { if (this.fingers.get(e.pointerId) === 'steer') this.drag(e.clientX); });

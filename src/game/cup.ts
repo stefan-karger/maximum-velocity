@@ -2,10 +2,10 @@ import { WORLDS, type World } from '../worlds';
 import { LEVELS, type LevelName } from './drivers';
 
 /**
- * Punkte für Platz 1 bis 20. Zwei zweite Plätze zählen genau so viel wie ein erster und ein dritter, zwei dritte so viel wie
+ * Punkte für Platz 1 bis 30. Zwei zweite Plätze zählen genau so viel wie ein erster und ein dritter, zwei dritte so viel wie
  * ein zweiter und ein vierter: Ein schwaches Rennen lässt sich aufholen, und ein Sieg bleibt das Beste.
  */
-export const POINTS: readonly number[] = [30, 26, 22, 18, 16, ...Array.from({ length: 15 }, (_, i) => 15 - i)];
+export const POINTS: readonly number[] = [40, 36, 32, 28, 26, ...Array.from({ length: 25 }, (_, i) => 25 - i)];
 
 /** Vier Strecken in fester Folge. */
 export const CUP: { readonly name: string; readonly tracks: readonly World[] } = { name: 'Arclight Cup', tracks: WORLDS };
@@ -52,14 +52,19 @@ function rank(races: CupRun['races']): { who: number; points: number; best: numb
     .sort((a, b) => b.points - a.points || a.best - b.best || a.last - b.last);
 }
 
-/** Liest einen gespeicherten Cup. Null, wenn keiner angefangen ist oder er nicht mehr passt. */
-export function readCup(text: string | null): CupRun | null {
+/**
+ * Liest einen gespeicherten Cup. Null, wenn keiner angefangen ist oder er nicht mehr passt.
+ * `rivals` = so viele Gegner fahren heute mit: Wer seither dazukam, steht in den alten Rennen hinten an, wer fehlt, fällt heraus.
+ */
+export function readCup(text: string | null, rivals: number): CupRun | null {
   try {
     const { level, glider, races } = JSON.parse(text ?? '') as CupRun;
     if (!(level in LEVELS) || typeof glider !== 'string' || !Array.isArray(races) || !races.length || races.length >= CUP.tracks.length) return null;
     const field = [...races[0]!].sort().join();
     const whole = races.every((r) => Array.isArray(r) && r.includes(YOU) && new Set(r).size === r.length && [...r].sort().join() === field);
-    return whole ? { level, glider, races } : null;
+    if (!whole) return null;
+    const late = Array.from({ length: rivals }, (_, i) => i).filter((who) => !races[0]!.includes(who));
+    return { level, glider, races: races.map((r: readonly number[]) => [...r.filter((who) => who < rivals), ...late]) };
   } catch {
     return null;
   }

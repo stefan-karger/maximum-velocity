@@ -212,7 +212,7 @@ describe('Wahl des Wegs', () => {
 describe('Die Gegner vor der Hitze', () => {
   /** Einer nach dem anderen kommt mit derselben Energie vor der Hitze an, dicht hinter den anderen oder allein. Fahrstile derer, die außen herum wollen. */
   const outside = (energy: number, alone: boolean): string[] => {
-    const field = new Field(foundry, garage(19), fleet, seeded(5));
+    const field = new Field(foundry, garage(29), fleet, seeded(5));
     field.reset('hard');
     const all = (field as unknown as { all: { pilot: Driver; sim: ShipSim }[] }).all;
     const away = (sim: ShipSim): void => sim.placeAt(s0 - 3000, 0, 260);
@@ -221,7 +221,7 @@ describe('Die Gegner vor der Hitze', () => {
       const { sim, pilot } = all[i]!;
       sim.stage = 1;
       sim.energy = energy;
-      sim.placeAt(s0 - 890 - i * 0.5, 0, 260);
+      sim.placeAt(s0 - 890 - i * 0.3, 0, 260);
       pilot.read({ ...NEUTRAL_INPUT });
       if (alone) away(sim);
       return pilot.aside;
@@ -230,7 +230,7 @@ describe('Die Gegner vor der Hitze', () => {
 
   it('zählt die Energie: voll fährt allein keiner außen, fast leer jeder, dazwischen sparen nur die Vorsichtigen', () => {
     expect(outside(100, true)).toEqual([]);
-    expect(outside(18, true)).toHaveLength(19);
+    expect(outside(18, true)).toHaveLength(29);
     const some = new Set(outside(45, true));
     expect(some.has('calm')).toBe(true);
     expect(some.has('push') || some.has('wild')).toBe(false);
@@ -256,8 +256,8 @@ describe('Die Gegner vor der Hitze', () => {
   it('teilt sich ein dichtes Feld auf beide Wege auf', () => {
     for (const energy of [100, 35]) {
       const n = outside(energy, false).length;
-      expect(n).toBeGreaterThan(5);
-      expect(n).toBeLessThan(14);
+      expect(n).toBeGreaterThan(7);
+      expect(n).toBeLessThan(22);
     }
   });
 });

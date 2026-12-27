@@ -84,7 +84,7 @@ export class InputReader {
       const way = e.clientX - from;
       from = NaN;
       if (Math.abs(way) > SWIPE) this.next.tap = way < 0 ? 1 : -1;
-      else if (Number.isFinite(way)) this.next.tap = u < 0.33 ? -1 : u > 0.67 ? 1 : e.pointerType === 'mouse' ? 0 : null;
+      else if (Number.isFinite(way) && e.clientY < pads.shelf) this.next.tap = u < 0.33 ? -1 : u > 0.67 ? 1 : e.pointerType === 'mouse' ? 0 : null;
     });
     target.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') this.device = 'touch'; }, true);
     target.addEventListener('pointerup', (e) => { if (e.button === 0 && !(e.target as Element).closest?.('button')) this.next.any = true; });

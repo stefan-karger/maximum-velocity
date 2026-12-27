@@ -31,22 +31,22 @@ describe('Punkte im Cup', () => {
 describe('Zwischenstand', () => {
   it('nach dem ersten Rennen gilt dessen Reihenfolge, niemand ist auf- oder abgestiegen', () => {
     const table = standings([race({ [YOU]: 5, 0: 1 })]);
-    expect(table).toHaveLength(20);
-    expect(table[0]).toEqual({ who: 0, place: 1, points: 30, best: 1, gained: 30, climbed: 0 });
-    expect(table[4]).toEqual({ who: YOU, place: 5, points: 16, best: 5, gained: 16, climbed: 0 });
+    expect(table).toHaveLength(30);
+    expect(table[0]).toEqual({ who: 0, place: 1, points: 40, best: 1, gained: 40, climbed: 0 });
+    expect(table[4]).toEqual({ who: YOU, place: 5, points: 26, best: 5, gained: 26, climbed: 0 });
   });
 
   it('zählt zusammen und nennt, was das letzte Rennen brachte und wie weit es nach vorn ging', () => {
     const table = standings([race({ 0: 1, 3: 2, 2: 3, 10: 4, [YOU]: 5 }), race({ [YOU]: 1, 0: 2, 3: 4 })]);
-    expect(table[0]).toMatchObject({ who: 0, points: 56, gained: 26, climbed: 0 });
-    expect(table[1]).toMatchObject({ who: YOU, points: 46, gained: 30, climbed: 3 });
-    expect(table[2]).toMatchObject({ who: 3, points: 44, climbed: -1 });
+    expect(table[0]).toMatchObject({ who: 0, points: 76, gained: 36, climbed: 0 });
+    expect(table[1]).toMatchObject({ who: YOU, points: 66, gained: 40, climbed: 3 });
+    expect(table[2]).toMatchObject({ who: 3, points: 64, climbed: -1 });
   });
 
   it('bei gleichen Punkten entscheidet das bessere einzelne Rennen, dann das letzte', () => {
-    // 52 Punkte: zweimal Zweiter gegen Erster und Dritter
+    // 72 Punkte: zweimal Zweiter gegen Erster und Dritter
     const table = standings([race({ [YOU]: 2, 4: 1, 9: 20 }), race({ [YOU]: 2, 4: 3, 9: 1 })]);
-    expect(table.slice(0, 2).map((s) => [s.who, s.points])).toEqual([[4, 52], [YOU, 52]]);
+    expect(table.slice(0, 2).map((s) => [s.who, s.points])).toEqual([[4, 72], [YOU, 72]]);
     const swapped = standings([race({ [YOU]: 1, 4: 3 }), race({ [YOU]: 3, 4: 1 })]);
     expect(swapped.slice(0, 2).map((s) => s.who)).toEqual([4, YOU]);
   });
@@ -60,11 +60,22 @@ describe('Angefangener Cup', () => {
 
   it('übersteht das Neuladen und ist nach dem Löschen weg', () => {
     vi.stubGlobal('localStorage', memory);
-    expect(readCup(loadCup())).toBeNull();
+    expect(readCup(loadCup(), DRIVERS.length)).toBeNull();
     saveCup(run);
-    expect(readCup(loadCup())).toEqual(run);
+    expect(readCup(loadCup(), DRIVERS.length)).toEqual(run);
     saveCup(null);
-    expect(readCup(loadCup())).toBeNull();
+    expect(readCup(loadCup(), DRIVERS.length)).toBeNull();
+  });
+
+  it('ein Cup aus der Zeit mit 19 Gegnern geht weiter, die Neuen stehen in seinen Rennen hinten an', () => {
+    const old = [YOU, ...DRIVERS.keys()].filter((who) => who < 19);
+    const races = [old, [...old].reverse()];
+    const grown = readCup(JSON.stringify({ ...run, races }), DRIVERS.length)!;
+    expect(grown.races.map((r) => r.slice(0, 20))).toEqual(races);
+    for (const r of grown.races) expect(r.slice(20)).toEqual([...DRIVERS.keys()].slice(19));
+    expect(standings(grown.races)).toHaveLength(DRIVERS.length + 1);
+    // Und umgekehrt: Fahren weniger mit, fallen die anderen heraus
+    expect(readCup(JSON.stringify({ ...run, races }), 2)!.races).toEqual([[YOU, 0, 1], [1, 0, YOU]]);
   });
 
   it('nimmt nichts Kaputtes an', () => {
@@ -72,8 +83,8 @@ describe('Angefangener Cup', () => {
       { ...run, level: 'insane' }, { ...run, races: [] }, { ...run, glider: 7 }, { ...run, races: [run.races[0], [YOU, 1]] },
       { ...run, races: [race({}).filter((who) => who !== YOU)] }, { ...run, races: Array(4).fill(run.races[0]) }, 'x', null,
     ];
-    for (const b of broken) expect(readCup(JSON.stringify(b))).toBeNull();
-    expect(readCup('{')).toBeNull();
+    for (const b of broken) expect(readCup(JSON.stringify(b), DRIVERS.length)).toBeNull();
+    expect(readCup('{', DRIVERS.length)).toBeNull();
   });
 
   it('merkt sich je Klasse den besten Platz und die meisten Punkte, auch wenn beide aus verschiedenen Cups sind', () => {
@@ -81,6 +92,12 @@ describe('Angefangener Cup', () => {
     saveTrophy('easy', 3, 88); saveTrophy('easy', 1, 84); saveTrophy('easy', 2, 80); saveTrophy('hard', 7, 41);
     expect(loadTrophies()).toEqual({ easy: 1, hard: 7 });
     expect(loadPoints()).toEqual({ easy: 88, hard: 41 });
+    kept.delete('maximum-velocity.cup-points.v2'); kept.set('maximum-velocity.cup-points.v1', '{"easy":120,"medium":104}');
+    expect(loadPoints()).toEqual({ easy: 160, medium: 139 }); // bis 0.25.0 waren höchstens 120 zu holen, jetzt 160
+    saveTrophy('medium', 9, 100);
+    expect(loadPoints()).toEqual({ easy: 160, medium: 139 });
+    saveTrophy('medium', 9, 140);
+    expect(loadPoints()).toEqual({ easy: 160, medium: 140 });
     kept.set('maximum-velocity.trophies.v1', '{"easy":"gold","hard":0,"medium":2}');
     expect(loadTrophies()).toEqual({ medium: 2 });
   });

@@ -66,7 +66,7 @@ async function run(name, options) {
   await pick('Race again', 1); await page.waitForTimeout(300); const d = await read(page);
   check('noch einmal fahren geht, so oft man will', d.phase === 'grid' && d.races === 0 && d.event === 'Arclight Cup, race 1 of 4');
   await drive(page, touch, 3); await next(page); await panel(page, 'table'); await page.waitForTimeout(500); const e = await read(page);
-  check('der Zwischenstand zählt den dritten Platz', e.races === 1 && e.points === 22 && e.kept?.races.length === 1 && e.head === 'Standings' && e.sub.includes('After race 1 of 4'), `${e.points} Punkte, ${e.sub.slice(0, 60)}`);
+  check('der Zwischenstand zählt den dritten Platz', e.races === 1 && e.points === 32 && e.kept?.races.length === 1 && e.head === 'Standings' && e.sub.includes('After race 1 of 4'), `${e.points} Punkte, ${e.sub.slice(0, 60)}`);
 
   const size = page.viewportSize(); const heard = await page.evaluate(() => { const { ears } = window.velocity.game.race; const update = ears.update; window.heard = 0; ears.update = function (...a) { window.heard++; return update.apply(this, a); }; return window.velocity.game.audio.ready; });
   if (!touch) { await page.keyboard.press('KeyM'); await page.keyboard.press('KeyM'); }
@@ -97,7 +97,7 @@ async function run(name, options) {
   check('zweiter: Der Sieger steht in der Mitte, der Spieler links, der Dritte rechts', k.head === '2nd place' && second.text.includes('You') && Math.abs(first.x - middle) < 60 && second.x < middle - 60 && third.x > middle + 60, k.tags.map((t) => `${t.text} ${t.x.toFixed(0)}`).join(', '));
   check('der Platz ist gemerkt, der Cup abgeschlossen', k.kept === null && k.won.medium >= 1 && k.won.medium <= 3, JSON.stringify(k.won));
   await pick('All standings', 2); await panel(page, 'table'); await page.waitForTimeout(300); const l = await read(page);
-  check('alle zwanzig stehen in der Tabelle', l.rows === 20 && l.head === 'Final standings', String(l.rows));
+  check('alle dreißig stehen in der Tabelle', l.rows === 30 && l.head === 'Final standings', String(l.rows));
   await next(page); await panel(page, 'honor'); await page.waitForTimeout(500);
   await pick('New cup', 1); await inHangar(page); await page.waitForTimeout(300);
   check('New cup beginnt wieder beim Gleiter auf der ersten Strecke', (await read(page)).world === 'saltglass');

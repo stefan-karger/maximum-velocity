@@ -63,15 +63,29 @@ export const DRIVERS: readonly Pilot[] = [
   { name: 'Pike', number: 62, pace: 0.6, style: 'tow', glider: 'longshot' },
   { name: 'Wren', number: 9, pace: 0.45, style: 'clean', glider: 'undertow' },
   { name: 'Umber', number: 83, pace: 0.65, style: 'wild', glider: 'undertow' },
-  { name: 'Tern', number: 37, pace: 0.3, style: 'calm', glider: 'limelight' },
+  { name: 'Tern', number: 37, pace: 0.3, style: 'calm', glider: 'parallax' },
   { name: 'Nimbus', number: 50, pace: 0.2, style: 'tow', glider: 'limelight' },
   { name: 'Bodo', number: 99, pace: 0.05, style: 'clean', glider: 'limelight' },
+  { name: 'Sorrel', number: 14, pace: 0.88, style: 'wild', glider: 'undertow' },
+  { name: 'Flint', number: 71, pace: 0.98, style: 'tow', glider: 'longshot' },
+  { name: 'Calyx', number: 22, pace: 0.84, style: 'push', glider: 'parallax' },
+  { name: 'Yarrow', number: 45, pace: 0.78, style: 'clean', glider: 'limelight' },
+  { name: 'Garnet', number: 58, pace: 0.67, style: 'tow', glider: 'longshot' },
+  { name: 'Perrin', number: 92, pace: 0.25, style: 'calm', glider: 'undertow' },
+  { name: 'Nettle', number: 33, pace: 0.73, style: 'push', glider: 'parallax' },
+  { name: 'Moth', number: 6, pace: 0.57, style: 'clean', glider: 'longshot' },
+  { name: 'Lumen', number: 80, pace: 0.4, style: 'calm', glider: 'limelight' },
+  { name: 'Hobb', number: 5, pace: 0.12, style: 'clean', glider: 'limelight' },
 ];
 
 /** Die Gleiter der ersten `count` Fahrer. Sind es mehr als im Feld, geht es von vorn los. */
 export const garage = (count: number): Vehicle[] => Array.from({ length: count }, (_, i) => VEHICLES.find((v) => v.id === DRIVERS[i % DRIVERS.length]!.glider) ?? VEHICLES[0]);
 
-/** Schwierigkeit: verschiebt das ganze Feld, unabhängig davon, wo der Spieler fährt. */
+/**
+ * Schwierigkeit: verschiebt das ganze Feld, unabhängig davon, wo der Spieler fährt. Eingestellt mit scripts/bench-classes.ts, vom letzten Startplatz aus:
+ * Auf Leicht kommt ein Anfänger fast immer aufs Podium. Auf Mittel gewinnt ein geübter Fahrer meistens, ein Gelegenheitsfahrer steht ab und zu auf dem Podium.
+ * Auf Schwer hat nur eine Chance, wer kaum Fehler macht und Boost und Windschatten nutzt.
+ */
 export interface Level {
   /** Tempo ohne Boost als Anteil der Spitze: beim Schnellsten, und so viel weniger beim Langsamsten. */
   top: number;
@@ -87,9 +101,9 @@ export interface Level {
 }
 
 export const LEVELS = {
-  easy: { top: 0.885, spread: 0.05, rest: 20, restSpread: 14, slips: 1.6, ram: 0.35, rocket: 0.1 },
-  medium: { top: 0.955, spread: 0.05, rest: 8, restSpread: 9, slips: 1, ram: 0.8, rocket: 0.3 },
-  hard: { top: 1, spread: 0.04, rest: 0, restSpread: 6, slips: 0.6, ram: 1, rocket: 0.65 },
+  easy: { top: 0.7, spread: 0.04, rest: 60, restSpread: 30, slips: 1.6, ram: 0.35, rocket: 0.1 },
+  medium: { top: 0.87, spread: 0.05, rest: 17, restSpread: 9, slips: 1, ram: 0.8, rocket: 0.3 },
+  hard: { top: 0.935, spread: 0.04, rest: 7, restSpread: 6, slips: 0.6, ram: 1, rocket: 0.65 },
 } as const satisfies Record<string, Level>;
 
 export type LevelName = keyof typeof LEVELS;

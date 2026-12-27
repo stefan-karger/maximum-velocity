@@ -20,10 +20,10 @@ const PLACE = {
 const KEYS = { keys: ['A D', 'Enter'], pad: ['Stick', 'A'] } as const;
 
 /** Links unten, hochkant: Abstand der Karte und der Balken vom linken Rand, und so viel höher liegen beide, wo unten in der Mitte die Tasten stehen. */
-const LEFT = { map: 4.6, bars: 14.6, keys: 9 } as const;
+const LEFT = { map: 4.6, bars: 15.9, keys: 9 } as const;
 
 /** Balken eines Gleiters: Schritte je Balken, ihre Breite und Höhe, Abstand der Zeilen, alles in rem. */
-const RATES = { steps: 10, gap: 0.3, slant: 0.45, step: { wide: 1.45, flat: 1.45, tall: 1.8 }, height: { wide: 0.95, flat: 0.95, tall: 1.15 }, row: { wide: 2.7, flat: 2.7, tall: 3.2 } } as const;
+const RATES = { steps: 10, gap: 0.3, slant: 0.45, step: { wide: 1.45, flat: 1.45, tall: 1.7 }, height: { wide: 0.95, flat: 0.95, tall: 1.15 }, row: { wide: 2.7, flat: 2.7, tall: 3.2 } } as const;
 
 /** Eine Taste mit Beschriftung darunter, Mitte bei x, Grundlinie der Kappe bei y. */
 export function cap(into: Element, visor: Visor, key: string, what: string, x: number, y: number): void {
@@ -45,7 +45,7 @@ export function cap(into: Element, visor: Visor, key: string, what: string, x: n
   make('text', { x, y: y + 2.8 * rem }, what);
 }
 
-/** Auswahl der Strecke und des Gleiters: Name und eine Zeile darunter, unten rechts die Karte oder die Balken. */
+/** Auswahl der Strecke und des Gleiters: Name und eine Zeile darunter, in der unteren Ecke die Karte oder die Balken. */
 export class Chooser {
   private readonly title: SVGSVGElement;
   private readonly plan: SVGSVGElement;
@@ -155,6 +155,9 @@ export class Chooser {
       text.textContent = texts.pick[name];
       return text;
     });
+    // Hochkant liegen die Worte über der hellen Kante der Bahn, dahinter wird es dunkler
+    const [w, h] = layout === 'tall' ? [26, 12] : [0, 0];
+    for (const [k, v] of Object.entries({ cx: x0 + 3 * rem, cy: visor.y(true, map.bottom + this.lift + 1.5 * RATES.row[layout]), rx: w * rem, ry: h * rem })) rates.querySelector('ellipse')!.setAttribute(k, v.toFixed(1));
     for (const [name, d] of Object.entries(paths)) rates.querySelector(`.${name}`)!.setAttribute('d', d);
     rates.querySelector('g')!.replaceChildren(...words);
   }

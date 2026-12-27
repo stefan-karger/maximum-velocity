@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { garage } from '../src/game/drivers';
 import { Autopilot } from '../src/sim/autopilot';
+import { reach, wide } from '../src/sim/contact';
 import { CRUISE, LAUNCH, Race } from '../src/sim/race';
 import { FIXED_DT, NEUTRAL_INPUT, ShipSim } from '../src/sim/ship-sim';
+import { VEHICLES } from '../src/vehicles';
+import { trackOf, WORLDS } from '../src/worlds';
 import { saltglassBarrage } from '../src/worlds/saltglass/layout';
 import { Track } from '../src/track/track';
 import { HANDLING } from '../src/vehicles/limelight/handling';
@@ -24,11 +28,20 @@ function field(count: number, limits: (i: number) => number, laps = 3) {
 
 describe('Rennen', () => {
   it('stellt alle ohne Überschneidung hinter der Linie auf', () => {
-    const { race } = field(20, () => 278);
+    const { race } = field(30, () => 278);
     for (const a of race.racers) {
       expect(a.sim.distance).toBeLessThan(-10);
       expect(track.zoneAt('gap', a.sim.local.s)).toBeUndefined();
       for (const b of race.racers) if (a !== b) expect(a.sim.pos.distanceTo(b.sim.pos)).toBeGreaterThan(9);
+    }
+  });
+
+  it.each(WORLDS.map((w) => [w.id, w] as const))('stellt auch die 29 Gegner in ihren Gleitern auf %s frei auf', (_, world) => {
+    const on = trackOf(world);
+    const race = new Race(on, [...garage(29), VEHICLES[3]!].map((v) => new ShipSim(on, v.handling)));
+    for (const a of race.racers) {
+      expect(Math.abs(a.sim.local.u) + a.sim.params.halfWidth).toBeLessThan(a.sim.local.frame.width / 2);
+      for (const b of race.racers) if (a !== b) expect(Math.abs(on.delta(a.sim.local.s, b.sim.local.s)) > reach(a.sim.params, b.sim.params) || Math.abs(a.sim.local.u - b.sim.local.u) > wide(a.sim.params, b.sim.params)).toBe(true);
     }
   });
 

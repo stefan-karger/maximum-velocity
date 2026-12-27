@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DRIVERS, garage } from '../src/game/drivers';
 import { ratings, VEHICLES } from '../src/vehicles';
+import { SCHEMES } from '../src/vehicles/shared/skins';
 import { WORLDS } from '../src/worlds';
 
 const LIMIT = 15; // Grad, Farbton
@@ -45,8 +46,13 @@ describe('Gleiter', () => {
 
 describe('Garage der Gegner', () => {
   it('mischt alle Gleiter, keiner überwiegt', () => {
-    const field = garage(19);
-    for (const v of VEHICLES) { const n = field.filter((g) => g === v).length; expect(n).toBeGreaterThanOrEqual(4); expect(n).toBeLessThanOrEqual(6); }
+    const field = garage(29);
+    for (const v of VEHICLES) { const n = field.filter((g) => g === v).length; expect(n).toBeGreaterThanOrEqual(7); expect(n).toBeLessThanOrEqual(8); }
+  });
+
+  it('gibt keinen zwei Fahrern denselben Gleiter in derselben Lackierung', () => {
+    // Die Lackierungen gehen der Reihe nach reihum
+    expect(new Set(DRIVERS.map((d, i) => `${i % SCHEMES.length} ${d.glider}`)).size).toBe(DRIVERS.length);
   });
 
   it('gibt dem Fahrstil den passenden Gleiter', () => {

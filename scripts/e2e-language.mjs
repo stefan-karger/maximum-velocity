@@ -60,7 +60,7 @@ async function run(name) {
   // Zeitfahren
   const again = async (mode, races = 0) => {
     await page.evaluate(([mode, races]) => {
-      const race = (k) => [...Array(20)].map((_, i) => i - 1).sort((a, b) => ((a * 7 + k + 20) % 20) - ((b * 7 + k + 20) % 20));
+      const race = (k) => [...Array(30)].map((_, i) => i - 1).sort((a, b) => ((a * 7 + k + 30) % 30) - ((b * 7 + k + 30) % 30));
       localStorage.setItem('maximum-velocity.mode.v1', mode); if (races) localStorage.setItem('maximum-velocity.cup.v1', JSON.stringify({ level: 'medium', glider: 'limelight', races: [7, 8, 9].slice(0, races).map(race) }));
     }, [mode, races]);
     await page.reload(); await inTitle(page); if (touch) await page.touchscreen.tap(190, 200); else await press('Space'); await inCards(page); await page.waitForTimeout(400);

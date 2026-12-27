@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Field } from '../src/game/field';
 import type { ShipFleet } from '../src/render/contracts';
-import { createCourse, Driver } from '../src/sim/driver';
+import { courseOf, createCourse, Driver } from '../src/sim/driver';
 import { reach, wide } from '../src/sim/contact';
 import { Race } from '../src/sim/race';
 import { FIXED_DT, NEUTRAL_INPUT, ShipSim, type ShipInput } from '../src/sim/ship-sim';
 import { Lookout } from '../src/sim/traffic';
+import { trackOf, WORLDS } from '../src/worlds';
 import { saltglassBarrage } from '../src/worlds/saltglass/layout';
 import { Track } from '../src/track/track';
 import { garage } from '../src/game/drivers';
@@ -34,10 +35,10 @@ function pair(a: { s: number; u: number; v: number }, b: { s: number; u: number;
 }
 
 /** Wie tief zwei Kapseln ineinander stecken. */
-function deep(a: ShipSim, b: ShipSim): number {
+function deep(a: ShipSim, b: ShipSim, on = track): number {
   if (Math.abs(a.local.h - b.local.h) > 2) return 0;
   const near = wide(a.params, b.params); const long = reach(a.params, b.params) - near;
-  return near - Math.hypot(Math.max(0, Math.abs(track.delta(a.local.s, b.local.s)) - long), a.local.u - b.local.u);
+  return near - Math.hypot(Math.max(0, Math.abs(on.delta(a.local.s, b.local.s)) - long), a.local.u - b.local.u);
 }
 
 const gas = { ...NEUTRAL_INPUT, throttle: 1 };
@@ -123,15 +124,17 @@ const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 21
 describe('Verkehr', () => {
   const fleet = { object: { visible: true }, set() {}, commit() {} } as unknown as ShipFleet;
 
-  /** 19 Gegner und ein Spieler, der nach `park` Sekunden stehen bleibt. */
-  function race(seconds: number, park = Infinity) {
-    const field = new Field(track, garage(19), fleet, seeded(11));
-    const me = new ShipSim(track, HANDLING);
-    const run = new Race(track, [...field.ships, me]);
-    const mine = new Driver(me, course, { boost: true });
-    const eyes = new Lookout(track, run, run.racers.at(-1)!, mine);
+  /** 29 Gegner in ausgeloster Aufstellung und ein Spieler dahinter, der nach `park` Sekunden stehen bleibt. */
+  function race(seconds: number, park = Infinity, on = track, line = course) {
+    const field = new Field(on, garage(29), fleet, seeded(11));
+    const me = new ShipSim(on, HANDLING);
+    const run = new Race(on, [...field.ships, me]);
+    const mine = new Driver(me, line, { boost: true });
+    const eyes = new Lookout(on, run, run.racers.at(-1)!, mine);
     const input = { ...NEUTRAL_INPUT };
     field.join(run);
+    field.draw();
+    run.lineUp(field.grid);
     field.reset();
     run.start();
     let worst = 0; let parked = 0;
@@ -145,25 +148,26 @@ describe('Verkehr', () => {
         field.step(run);
       }
       run.step(FIXED_DT);
-      const on = run.racers.filter((r) => !r.out && !r.sim.lost && r.safe <= 0);
-      for (const [i, a] of on.entries()) for (const b of on.slice(i + 1)) worst = Math.max(worst, deep(a.sim, b.sim));
+      const there = run.racers.filter((r) => !r.out && !r.sim.lost && r.safe <= 0);
+      for (const [i, a] of there.entries()) for (const b of there.slice(i + 1)) worst = Math.max(worst, deep(a.sim, b.sim, on));
     }
     return { run, me, worst };
   }
 
-  it('bringt alle 20 ohne Ausfall und ohne Durchdringen durch Start und erste Kurven', () => {
-    const { run, worst } = race(20);
+  it.each(WORLDS.map((w) => [w.id, w] as const))('bringt alle 30 auf %s ohne Ausfall und ohne Durchdringen durch Start und erste Kurven', { timeout: 30000 }, (_, world) => {
+    const on = trackOf(world);
+    const { run, worst } = race(20, Infinity, on, courseOf(on, HANDLING));
     expect(worst).toBeLessThan(0.3);
     expect(run.racers.filter((r) => r.out)).toHaveLength(0);
-    expect(Math.min(...run.racers.map((r) => r.sim.speed))).toBeGreaterThan(200);
+    expect(Math.min(...run.racers.map((r) => r.sim.speed))).toBeGreaterThan(180);
   });
 
-  it('fährt um einen herum, der auf der Strecke steht', () => {
-    const { run, me, worst } = race(62, 12);
+  it('fährt um einen herum, der auf der Strecke steht', { timeout: 30000 }, () => {
+    const { run, me, worst } = race(70, 12);
     expect(me.speed).toBeLessThan(5);
     expect(worst).toBeLessThan(0.3);
     const past = run.racers.filter((r) => r.sim !== me && r.sim.distance > me.distance + track.length);
-    expect(past.length).toBeGreaterThanOrEqual(18);
+    expect(past.length).toBe(29);
   });
 });
 

@@ -139,7 +139,7 @@ function dress(city: City, site: House, bodies: readonly Body[], owner: number, 
   const hold = (px: number, y: number, z0: number, z1: number): void => { const p = (q: number): Vector3 => v3(x + rx * px - rz * q, y, z + rz * px + rx * q); city.anchors.push({ what: 'Schild', a: p(z0), b: p(z1) }); };
   const seed = Math.floor(r() * 97);
   // Senkrechte Schildsäulen, mehrere je Turm, in der Tiefe gestaffelt
-  const quiet = city.scaffolds.some((q) => Math.hypot(q.x - x, q.z - z) < 62);
+  const quiet = city.hush.some((q) => Math.hypot(q.x - x, q.z - z) < 62);
   const n = quiet ? 0 : 2 + Math.floor(r() * 2);
   let shown = 0;
   for (let i = 0; i < n; i++) {
@@ -172,7 +172,7 @@ function dress(city: City, site: House, bodies: readonly Body[], owner: number, 
     }
     return false;
   };
-  if (quiet) { /* dunkle Fassade hinter der Schilderwand */ } else if (r() < 0.52) {
+  if (quiet) { /* dunkle Fassade hinter Schilderwand und Pfeiltafeln */ } else if (r() < 0.52) {
     const w = 11 + 8 * r(); const i = Math.floor(r() * 4); const cool = seed % 3 === 0;
     flat(w, w * 2, road + 22, road + 48, (px, y, z, k) => banner(m, px, y, z, w * k, i, cool ? N.cyan : N.magenta, cool ? N.pink : N.ice));
   } else if (r() < 0.34 && hx > 14) {

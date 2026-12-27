@@ -2,6 +2,25 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Thirty gliders on the grid.
+
+### Added
+
+- **29 rivals instead of 19.** Ten new drivers with their own names, numbers and temper: Sorrel, Flint, Calyx, Yarrow, Garnet, Perrin, Nettle, Moth, Lumen and Hobb.
+- **Arrows before two blind crests on Saltglass Barrage.** At the end of the barrel roll a board in the light ring points left, and on the descent after the arcology a gate and three boards point right.
+
+### Changed
+
+- **A new grid.** Everyone lines up in slanted rows of three, the front one on the right and the last one on the left. The field is no longer than before, so the last place starts as close to the leader as it used to.
+- **All three classes are balanced again for the full field.** You start last out of 30, so the rivals are now slower. On Easy even a beginner should make it to the podium. On Medium a clean lap with a few boosts gets you there. Hard still takes an almost perfect race: hardly any contact with the wall, every boost and every slipstream used.
+- **Cup points for 30 places.** The winner now gets 40 points, the last one still gets 1. A cup you have already started goes on: the new drivers join at the back of its past races. Your best places stay, and your best points are converted to the new scale.
+- **Choosing a track and a glider on a phone held upright.** The picture now fills the whole screen instead of leaving a dark area below. The name is at the top, the map or the bars are next to the big button, and every glider is in full view.
+- The final standings show all 30 in three columns, two on a phone held upright.
+- Every rival now speeds up before the long jump on Saltglass Barrage, whatever the class, and nobody drives faster after the finish than during the race.
+- Tern now flies a Parallax, so no two rivals look the same.
+
 ## [0.25.0] - 2026-12-27
 
 A new name: Vibe Zero is now **Maximum Velocity**.

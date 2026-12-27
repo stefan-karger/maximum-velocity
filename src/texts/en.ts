@@ -31,7 +31,7 @@ export const EN = {
     timeLine: 'You against your best lap',
     cupLine: (cup: string) => `${cup}, four tracks`,
     cupBest: (cup: string, sum: number) => `${cup}, best ${points(sum)}`,
-    raceLine: 'One track, nineteen rivals',
+    raceLine: 'One track, 29 rivals',
     resume: 'Continue', fresh: 'New cup',
     ends: (raced: number) => `Ends your cup after ${races(raced)}`,
     stands: (level: string, place: number, raced: number) => `${level}, ${ordinal(place)} after ${races(raced)}`,

@@ -47,7 +47,7 @@ async function tasten() {
   await page.keyboard.press('Enter'); await inGrid(page); await page.waitForTimeout(300); const c = await read(page);
   check('schnell geblättert und bestätigt: es fährt der zuletzt genannte', c.glider === 'longshot' && c.model === 'Longshot' && c.shown && c.race.includes('.speed') && c.pick.length === 0 && c.phase === 'grid', `${c.glider}, ${c.race.length} Anzeigen`);
   const field = await page.evaluate(() => { const { field, scene, sim } = window.velocity; const tops = field.ships.map((s) => s.params); const drawn = []; scene.traverse((o) => { if (o.isInstancedMesh && o.count && o.name) drawn.push(`${o.name} ${o.count}`); }); return { kinds: new Set(tops).size, own: tops.filter((t) => t === sim.params).length, count: tops.length, drawn }; });
-  check('das Feld fährt vier verschiedene Gleiter', field.kinds === 4 && field.count === 19, `${field.own} davon wie der Spieler, ${field.drawn.join(', ')}`);
+  check('das Feld fährt vier verschiedene Gleiter', field.kinds === 4 && field.count === 29, `${field.own} davon wie der Spieler, ${field.drawn.join(', ')}`);
   await page.keyboard.down('KeyW'); await until(page, () => window.velocity.sim.speed > 120); await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyR'); await page.waitForTimeout(300); const d = await read(page); check('R stellt ihn wieder an den Start', d.phase === 'grid' && d.v === 0 && d.glider === 'longshot');
   await page.keyboard.press('Escape'); await inTracks(page); await page.keyboard.press('Enter'); await inHangar(page); await page.waitForTimeout(300); check('beim nächsten Mal steht er wieder da', (await read(page)).name === 'Longshot');

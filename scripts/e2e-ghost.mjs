@@ -108,7 +108,7 @@ try {
 
   await open('undertow', 0.99, world, 'medium');
   const race = await read();
-  check('im Rennen ist der Geist weg und das Feld da', race.racers === 20 && race.laps === 3 && race.crowd && race.target === 0 && race.mode === 'Lap' && race.lap === '1/3' && race.place && !race.gapShown);
+  check('im Rennen ist der Geist weg und das Feld da', race.racers === 30 && race.laps === 3 && race.crowd && race.target === 0 && race.mode === 'Lap' && race.lap === '1/3' && race.place && !race.gapShown);
   await open('undertow', 0.99);
   check('zurück im Zeitfahren ist er wieder da', (await read()).target === two.finish);
 

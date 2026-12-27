@@ -204,7 +204,7 @@ const record = (page) => page.evaluate(async () => {
   window.match = [0, 0];
   // Klingt der nächste Gegner nach seinem eigenen Gleiter? Gezählt wird, solange er gut zu hören ist.
   // Dazu, wie laut das Hindernis klingt, etwa Eis. Ohne Aufnahme ist es still, auch wenn die Lautstärke stimmt
-  Soundscape.prototype.drive = function (d) { drive.call(this, d); window.hazard = this.hazard.recorded ? this.hazard.loud : 0; if (d.rival > 0.12) { window.match[1]++; if (this.rival.buffer === this.stock.loops.get(`engine-${d.kind}`)) window.match[0]++; } };
+  Soundscape.prototype.drive = function (d) { drive.call(this, d); window.hazard = this.hazard.recorded ? this.hazard.loud : 0; if (d.kind !== window.near) { window.near = d.kind; window.nearAt = this.context.currentTime; } if (d.rival > 0.12 && this.context.currentTime - window.nearAt > 0.55) { window.match[1]++; if (this.rival.buffer === this.stock.loops.get(`engine-${d.kind}`)) window.match[0]++; } };
   Soundscape.prototype.perform = function (solo, name, ...rest) { window.said.push(name); return perform.call(this, solo, name, ...rest); };
   Soundscape.prototype.play = function (name, ...rest) { if (!name.startsWith('stray')) window.played.push(name); return play.call(this, name, ...rest); };
   AudioBufferSourceNode.prototype.start = function (...a) { if (!this.loop) window.started++; return start.apply(this, a); };
@@ -350,7 +350,7 @@ async function passing(world) {
 
 /** Ein Rennen auf einer Strecke mit Eis oder Hitze, während in der Auswahl gerade noch die Stadt und ein anderer Gleiter zu hören waren. */
 async function travel(name, [key, world, kind], options) {
-  const { page, seen } = await open(options, undefined, '?rivals=19&class=medium');
+  const { page, seen } = await open(options, undefined, '?rivals=29&class=medium');
   await page.waitForFunction(() => window.velocity.titled);
   await record(page);
   await cooked(page);
@@ -385,7 +385,8 @@ async function travel(name, [key, world, kind], options) {
   check(`${name}: Neustart mitten in der Ansage zählt von vorn`, counted && order === 'three,two,one,start', order);
   await page.waitForFunction(() => window.velocity.race.clock > 7, null, { timeout: 20000 });
   const [same, total] = await page.evaluate(() => window.match);
-  check(`${name}: die Gegner klingen nach ihren eigenen Gleitern`, total > 60 && same / total > 0.7, `${same} von ${total}`);
+  // Im Pulk wechselt der nächste Gegner dauernd, der Klang wartet dann kurz. Gezählt wird nur, wer länger als eine halbe Sekunde der nächste ist.
+  check(`${name}: die Gegner klingen nach ihren eigenen Gleitern`, total > 40 && same / total > 0.95, `${same} von ${total}`);
   // Das Eis reicht von Bande zu Bande, also zum Vergleich davor. Der heiße Stahl liegt in der letzten Runde auf der rechten Hälfte
   const [on, beside] = await page.evaluate(async (kind) => { const out = []; const { sim } = window.velocity; const zone = sim.track.zones.findLast((z) => z.kind === kind); for (const [ahead, u] of kind === 'ice' ? [[60, 0], [-300, 0]] : [[60, 0.5], [60, -0.5]]) { sim.stage = 2; sim.energy = 100; sim.placeAt(zone.s0 + ahead, u, 200); await new Promise((r) => setTimeout(r, 250)); out.push(window.hazard); } return out; }, kind);
   check(`${name}: auf dem ${kind === 'ice' ? 'Eis' : 'heißen Stahl'} klingt es anders als daneben`, on > 0.5 && beside === 0, `${on}, ${beside}`);

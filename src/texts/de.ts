@@ -22,7 +22,7 @@ export const DE: Texts = {
     timeLine: 'Du gegen deine beste Runde',
     cupLine: (cup) => `${cup}, vier Strecken`,
     cupBest: (cup, sum) => `${cup}, Rekord ${points(sum)}`,
-    raceLine: 'Eine Strecke, neunzehn Gegner',
+    raceLine: 'Eine Strecke, 29 Gegner',
     resume: 'Fortsetzen', fresh: 'Neuer Cup',
     ends: () => 'Dein laufender Cup verfällt',
     stands: (level, place, raced) => `${level}, Platz ${place} nach ${races(raced)}`,

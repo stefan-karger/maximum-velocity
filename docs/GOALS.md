@@ -44,8 +44,8 @@ Frame cost means game code plus time on the graphics card per frame, added up. T
 | --- | --- | --- | --- |
 | C1 | Solo above 100 fps | Average ≥ 100 fps in every twelfth of the track | 30 |
 | C2 | Solo is even | Frame cost p99 ≤ 14 ms | 10 |
-| C3 | 19 rivals never below 30 fps | No frame above 33.3 ms; with vsync no missed frame in the whole lap | 30 |
-| C4 | 19 rivals run smoothly | Average ≥ 60 fps | 10 |
+| C3 | 29 rivals never below 30 fps | No frame above 33.3 ms; with vsync no missed frame in the whole lap | 30 |
+| C4 | 29 rivals run smoothly | Average ≥ 60 fps | 10 |
 | C5 | Game logic for 20 gliders | ≤ 1.5 ms per frame at 60 fps | 10 |
 | C6 | No garbage | No memory growth from the game loop, no garbage collection hang | 5 |
 | C7 | No hang at the start | First moving frame up to second 2: no frame above 50 ms | 5 |
@@ -91,7 +91,7 @@ Partial points: linear down to half of the target, zero below that.
 
 ## G. Race
 
-Frame rate is a knockout for all race topics: at most 3% less than the last version with `?rivals=19` at the same resolution, measured alternately; with vsync no frame missed because of the game; game logic for 20 gliders at most 0.25 ms per frame.
+Frame rate is a knockout for all race topics: at most 3% less than the last version with `?rivals=29` at the same resolution, measured alternately; with vsync no frame missed because of the game; game logic for 20 gliders at most 0.25 ms per frame.
 
 | No. | Criterion | Measurement | Points |
 | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ Frame rate is a knockout for all race topics: at most 3% less than the last vers
 | No. | Criterion | Measurement | Points |
 | --- | --- | --- | --- |
 | J1 | Styles can be told apart | Times, boosts, contacts, mistakes and slipstream per style measurably different over at least ten races; not always the same winner, better drivers in front more often | 25 |
-| J2 | Classes fit | Times of the best rival at least 5 s apart; a simulated beginner reaches the podium on Easy, a strong driver has to fight on Hard | 25 |
+| J2 | Classes fit | From the last place on the grid, on every track (`node scripts/bench-classes.ts`): on Easy a beginner reaches the podium in at least four of five races. On Medium a practised driver wins more often than not and an occasional one gets onto the podium now and then. On Hard only a driver who makes hardly any mistakes and uses boost and slipstream gets there. Times of the best rival at least 5 s apart | 25 |
 | J3 | Exciting without tricks | Positions 1 to 10 within 10 s after three laps, no rubber band | 20 |
 | J4 | Recognisable | Names and colours in the results and subtly during the race, no real people or brands | 15 |
 | J5 | Easy to choose | On the card before the race, by keyboard, gamepad, mouse and touch, saved automatically, explained in the player's guide | 15 |
@@ -149,7 +149,7 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | P2.3 | Thumb-friendly | Buttons at least 48 pixels, boost at least 72, at least 12 between them; glider and centre of the road stay clear | 20 |
 | P2.4 | The browser stays out of the way | No scrolling, zooming or selecting; nothing gets stuck after a call or a tab change | 15 |
 | P2.5 | Matches the look | Lines and hexagons instead of boxes, explained in one sentence | 10 |
-| P3.1 | Smooth | Three times the pixel density, CPU throttled 4×, 19 rivals, portrait and landscape: median 60 fps, p95 ≤ 25 ms | 45 |
+| P3.1 | Smooth | Three times the pixel density, CPU throttled 4×, 29 rivals, portrait and landscape: median 60 fps, p95 ≤ 25 ms | 45 |
 | P3.2 | No extra effort | The controls cost no layout work per frame, desktops stay just as fast | 20 |
 | P3.3 | Robust | Lost graphics, tab change, address bar, missing full screen, missing HDR formats | 20 |
 | P3.4 | Home screen | Icon, full screen without the browser bar, explained in the player's guide | 15 |
@@ -186,7 +186,7 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | N3 | Nothing in the way, nothing floating | No tower, pillar, ring or dune touches the path of a glider or the camera, every pillar stands under its own road and in the sand (`tests/desert.test.ts`) | 20 |
 | N4 | Believable at second glance | Every tower has its own design, shadows fall where the sun puts them, no jagged edges, no repetition, every small part has a purpose | 20 |
 | N5 | The first track stays untouched | Pixel comparison with the last version: no difference, apart from the second recharge strip on the other side of the road (wanted, on both tracks) | 10 |
-| N6 | Performance | On average not slower than the first track, phone at 60 fps with 19 rivals, loads just as fast | 15 |
+| N6 | Performance | On average not slower than the first track, phone at 60 fps with 29 rivals, loads just as fast | 15 |
 | Knockout | Original | No replica of a real building, no brands | – |
 
 ## O. Choosing a track
@@ -232,3 +232,15 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | S5 | Rocket start | Lamps and green in one steady beat; window from 0.2 s before to 0.3 s after green, too early costs 0.75 s; rivals follow the same rule; no more than a fifth more contacts in the first six seconds | 15 |
 | S6 | Pause | The race stands still to the thousandth, also after a call or a tab change, and counts down before it goes on (`node scripts/e2e-race.mjs`) | 15 |
 | Knockout | Performance | At most 3% fewer frames than the last version, light ribbons included | – |
+
+## T. Thirty gliders
+
+| No. | Criterion | Measurement | Points |
+| --- | --- | --- | --- |
+| T1 | A grid you can read | Slanted rows of three, the front one on the right, the last one on the left; nobody touches anybody or a wall; the last place starts at most half a second behind the first | 15 |
+| T2 | A start without a pile-up | All 30 get through the first corners on every track, nobody retires there or drives through somebody else (`tests/contact.test.ts`); they make the jump on Saltglass Barrage in every class (`tests/field.test.ts`) | 20 |
+| T3 | Classes fit from the last place | As in J2, with the full field | 25 |
+| T4 | Everything still readable | Place out of 30, rivals on the map, points and standings of all 30 in every layout and in both languages, nothing cut off or covered (`node scripts/e2e-cup.mjs`, `node scripts/e2e-language.mjs`) | 20 |
+| T5 | Nothing is lost | A cup started with 19 rivals goes on, best places and best times stay (`tests/cup.test.ts`) | 10 |
+| T6 | Thirty different drivers | Own name, number, temper and livery, and a glider that suits the way they drive; no real people or brands | 10 |
+| Knockout | Performance | At least 100 frames per second on average over a whole race lap on every track (`node scripts/perf.mjs --rivals 29 --level 2`), same effects and settings as before | – |

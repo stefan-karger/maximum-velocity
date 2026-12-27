@@ -144,8 +144,10 @@ Everything that uses a browser needs `npm run dev` to be running and Chrome to b
 | Command | What it does |
 | --- | --- |
 | `node scripts/telemetry.ts` | Driving data without a browser |
-| `node scripts/perf.mjs --rivals 19 --level 2` | Performance over a lap, --vsync counts missed frames, --boost uses the boost |
-| `node scripts/perf.mjs --rivals 19 --phone 390x750 --cpu 4 --vsync` | The same on an emulated phone |
+| `node scripts/bench-gliders.ts` | The same driver laps every track with every glider |
+| `node scripts/bench-classes.ts saltglass easy 8` | Whole races without a browser: four drivers from beginner to expert start last against the full field. Prints their places and the lap times of the rivals |
+| `node scripts/perf.mjs --rivals 29 --level 2` | Performance over a lap, --vsync counts missed frames, --boost uses the boost |
+| `node scripts/perf.mjs --rivals 29 --phone 390x750 --cpu 4 --vsync` | The same on an emulated phone |
 | `node scripts/score-phone.mjs` | HUD on eleven phone and tablet sizes, checked against GOALS.md |
 | `node scripts/score-ship.mjs` | Shape and paint of the glider |
 | `node scripts/score-world.mjs` | City and track |

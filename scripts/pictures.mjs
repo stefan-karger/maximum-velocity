@@ -9,9 +9,9 @@ const base = process.env.BASE_URL ?? 'http://localhost:5188';
 const wanted = process.argv.slice(2);
 const want = (name) => !wanted.length || wanted.includes(name);
 /** Sekunden nach dem Zünden der Ampel. Der ruhige Autopilot bleibt mitten im Feld, der schnelle fährt vorneweg. Beide fahren jedes Mal gleich. */
-const FIELD = '?track=saltglass&auto=calm&rivals=19&class=medium';
-const FAST = '?track=saltglass&auto&rivals=19&class=hard';
-const DESERT = '?track=mirage&auto=calm&rivals=19&class=medium';
+const FIELD = '?track=saltglass&auto=calm&rivals=29&class=medium';
+const FAST = '?track=saltglass&auto&rivals=29&class=hard';
+const DESERT = '?track=mirage&auto=calm&rivals=29&class=medium';
 /** Das große Bild oben zeigt immer den Limelight in Saltglass, das Aushängeschild des Spiels. */
 const TITLE = 9.8;
 const RACE = [2.4, 5.6, 18.4];
@@ -25,10 +25,12 @@ const POLAR = [['medium', 'undertow', 3.9], ['medium', 'parallax', 14.6], ['medi
 const FOUNDRY = [['medium', 'limelight', 3.9], ['easy', 'limelight', 10.75], ['medium', 'undertow', 106.75], ['medium', 'parallax', 33.5]];
 /** Zeitfahren: Sekunden seit Grün. Der zweite Versuch gibt etwas später Gas und zieht vor dem Bild zur Seite, so ist der Geist zu sehen. */
 const TRIAL = { at: 12.6, late: 0.045, aside: 0.45 };
+/** Zehn fahren in jedem Cup ganz hinten. */
+const LATE = Array.from({ length: 10 }, (_, i) => 19 + i);
 /** Ein halber Cup auf Medium: wer in den ersten beiden Rennen in welcher Reihenfolge ankam. -1 ist der Spieler. */
-const CUP = [[0, 3, 2, 10, -1, 1, 5, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18], [-1, 0, 1, 3, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18]];
+const CUP = [[0, 3, 2, 10, -1, 1, 5, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, ...LATE], [-1, 0, 1, 3, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, ...LATE]];
 /** So endet er: noch zwei Siege. */
-const END = [[-1, 3, 0, 1, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18], [-1, 3, 0, 1, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18]];
+const END = [[-1, 3, 0, 1, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, ...LATE], [-1, 3, 0, 1, 9, 5, 4, 6, 2, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, ...LATE]];
 /** Bestzeiten eines geübten Fahrers: Sekunden, Gleiter, vor wie vielen Tagen. */
 const TIMES = { trial: [[43.862, 'longshot', 0], [44.107, 'limelight', 1], [44.391, 'limelight', 1], [44.95, 'undertow', 3], [46.218, 'parallax', 6]], race: { easy: [131.442, 'limelight', 6], medium: [123.705, 'longshot', 2], hard: [116.93, 'longshot', 0] }, lap: 38.417 };
 const PHONES = { hoch: { at: 28, width: 390, height: 844, show: 352 }, quer: { at: 18.4, width: 844, height: 390, show: 1120 } };
@@ -189,7 +191,7 @@ try {
   }
   for (const [name, world, moments] of [['polar', 'moondog', POLAR], ['stahlwerk', 'nightpour', FOUNDRY]]) if (want(name)) {
     const files = [];
-    for (const [level, glider, t] of moments) files.push(...(await stops(page, `?track=${world}&auto=calm&rivals=19&class=${level}&glider=${glider}`, [t], `${name}-${glider}`)));
+    for (const [level, glider, t] of moments) files.push(...(await stops(page, `?track=${world}&auto=calm&rivals=29&class=${level}&glider=${glider}`, [t], `${name}-${glider}`)));
     four(files, `docs/${world}.jpg`);
     tile(files[world === 'moondog' ? 1 : 2], world);
   }

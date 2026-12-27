@@ -31,7 +31,7 @@ const context = await browser.newContext({ viewport: { width: 390, height: 750 }
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/?track=saltglass&auto&rivals=19&skip=9&freeze&level=4`);
+await page.goto(`${BASE}/?track=saltglass&auto&rivals=29&skip=9&freeze&level=4`);
 await page.waitForFunction(() => window.velocity?.run, null, { timeout: 60000 });
 const cdp = await context.newCDPSession(page);
 const bad = [];
@@ -51,7 +51,7 @@ for (const [name, [width, height, top = 0, right = 0, bottom = 0, left = 0]] of 
       const word = game.querySelector('.go b');
       word.textContent = { wait: 'Start', run: 'Boost', menu: options[0] }[game.dataset.stand];
       const rows = [...game.querySelectorAll('.results g > g')];
-      rows.forEach((row, i) => { row.style.display = table ? '' : 'none'; ['20', '88', 'Marlowe', '+88.888'].forEach((v, j) => { row.querySelectorAll('text')[j].textContent = i ? v : v.replace('+88.888', '2:08.888'); }); });
+      rows.forEach((row, i) => { row.style.display = table ? '' : 'none'; ['30', '88', 'Marlowe', '+88.888'].forEach((v, j) => { row.querySelectorAll('text')[j].textContent = i ? v : v.replace('+88.888', '2:08.888'); }); });
       const seen = (e) => { for (let n = e; n && n !== document; n = n.parentNode) { const s = getComputedStyle(n); if (s.visibility === 'hidden' && n === e) return false; if (s.display === 'none') return false; } return true; };
       const boxes = [];
       const add = (e, what, size) => { const r = e.getBoundingClientRect(); if (r.width > 0.5 && seen(e)) boxes.push({ what, size, hit: size === 0, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); };

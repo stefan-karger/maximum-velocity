@@ -90,7 +90,7 @@ export class Tuning {
     // Die Grenze nach unten gilt nur für die eigene Wahl: Wer „Niedrig“ nimmt, bekommt es auch auf einem kleinen Bildschirm
     if (!forced) quality.level = pinned ?? Math.min(quality.level, quality.last);
     const { scale } = quality.current;
-    // Gemessen ist das Rennen. Füllt der Startbildschirm das ganze Handy, bekommt er nicht mehr Bildpunkte als dieses
+    // Gemessen ist das Rennen. Füllt ein Bild das ganze Handy, wie beim Start und beim Wählen, bekommt es nicht mehr Bildpunkte als dieses
     const ratio = full * scale * Math.sqrt(share);
     // Was der Browser hochrechnet, wird weich. Dagegen hilft Nachschärfen, bei voller Auflösung reicht ein Hauch
     const shown = phone ? ratio / window.devicePixelRatio : scale;
