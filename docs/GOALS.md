@@ -243,4 +243,4 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | T4 | Everything still readable | Place out of 30, rivals on the map, points and standings of all 30 in every layout and in both languages, nothing cut off or covered (`node scripts/e2e-cup.mjs`, `node scripts/e2e-language.mjs`) | 20 |
 | T5 | Nothing is lost | A cup started with 19 rivals goes on, best places and best times stay (`tests/cup.test.ts`) | 10 |
 | T6 | Thirty different drivers | Own name, number, temper and livery, and a glider that suits the way they drive; no real people or brands | 10 |
-| Knockout | Performance | At least 100 frames per second on average over a whole race lap on every track (`node scripts/perf.mjs --rivals 29 --level 2`), same effects and settings as before | – |
+| Knockout | Performance | At least 100 frames per second on average over a whole race lap on every track (`node scripts/perf.mjs --rivals 29 --level 2 --seconds 64 --query class=hard`), same effects and settings as before | – |

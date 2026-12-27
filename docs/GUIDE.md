@@ -167,4 +167,4 @@ The game picks the sharpest resolution your graphics chip can handle smoothly, u
 - **Phones:** battery saver halves the frame rate on many devices.
 - **What is going on?** Add [`?info`](https://stefan-karger.github.io/maximum-velocity/?info) to the address to see screen, rendered resolution, frame rate and graphics chip. A photo of that line is the most useful feedback you can send.
 
-So far the game has only been measured on integrated Intel graphics (UHD 630): 105 to 128 frames per second on average, depending on the track, with all 29 rivals at 1632 × 918 pixels, and about 60 at a slightly lower resolution on an emulated phone. Real phones have not been measured yet.
+So far the game has only been measured on integrated Intel graphics (UHD 630): 105 to 121 frames per second on average, depending on the track, with all 29 rivals around you at 1632 × 918 pixels, and about 60 at a slightly lower resolution on an emulated phone. Real phones have not been measured yet.

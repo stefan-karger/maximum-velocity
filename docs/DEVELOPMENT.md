@@ -147,6 +147,7 @@ Everything that uses a browser needs `npm run dev` to be running and Chrome to b
 | `node scripts/bench-gliders.ts` | The same driver laps every track with every glider |
 | `node scripts/bench-classes.ts saltglass easy 8` | Whole races without a browser: four drivers from beginner to expert start last against the full field. Prints their places and the lap times of the rivals |
 | `node scripts/perf.mjs --rivals 29 --level 2` | Performance over a lap, --vsync counts missed frames, --boost uses the boost |
+| `node scripts/perf.mjs --rivals 29 --seconds 64 --query class=hard` | A whole lap with the field around you. On the slower classes the autopilot pulls away; with nobody near, Chrome queues up frames without display sync and reports hitches that no player ever sees |
 | `node scripts/perf.mjs --rivals 29 --phone 390x750 --cpu 4 --vsync` | The same on an emulated phone |
 | `node scripts/score-phone.mjs` | HUD on eleven phone and tablet sizes, checked against GOALS.md |
 | `node scripts/score-ship.mjs` | Shape and paint of the glider |
