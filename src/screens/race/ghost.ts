@@ -15,14 +15,14 @@ const LEAVE = 0.5;
 /** Abstand zwischen zwei Punkten seiner Lichtspur, in Sekunden. */
 const STEP = 0.024;
 
-/** Zeitfahren: hält die beste Runde aus dem Stand fest und lässt sie beim nächsten Mal mitfahren. */
+/** Zeitfahren: hält die beste Runde fest und lässt sie in der nächsten mitfahren. */
 export class Ghost {
   private readonly hologram = new Hologram();
   /** Gehört in die Szene. */
   readonly objects: readonly Object3D[] = [this.hologram.object, this.hologram.trail];
   /** Die beste Fahrt auf dieser Strecke. */
   best: Run | null = null;
-  /** Ihr Geist. Wer sie eben schlug, fährt erst beim nächsten Start gegen die neue. */
+  /** Ihr Geist. Wer sie schlägt, fährt von der Linie an gegen die neue. */
   private rival: Playback | null = null;
   private world = '';
   /** Ohne Speicher im Browser gelten sie wenigstens für diesen Besuch. */
@@ -46,13 +46,21 @@ export class Ghost {
     this.best = here && stored ? (stored.time < here.time ? stored : here) : here ?? stored;
   }
 
-  /** In der Aufstellung. `alone` = es geht um die Zeit, sonst bleibt er weg. */
-  lineUp(sim: ShipSim, alone: boolean): void {
+  /** In der Aufstellung. `alone` = es geht um die Zeit, sonst bleibt er weg. Er kommt erst an der Linie dazu. */
+  lineUp(alone: boolean): void {
     this.hologram.hide();
-    const rival = alone && this.best ? new Playback(this.best) : null;
+    this.chase(alone ? this.best : null);
+  }
+
+  /** Der Spieler hat vor `over` Sekunden eine Runde begonnen, `base` Meter hinter der allerersten Linie. */
+  begin(sim: ShipSim, throttle: number, base: number, over: number): void {
+    this.recorder.start(sim, throttle, base, over);
+    if (this.rival?.run !== this.best) this.chase(this.best);
+  }
+
+  private chase(best: Run | null): void {
+    const rival = best && new Playback(best);
     this.rival = rival;
-    if (!alone) return;
-    this.recorder.start(sim);
     if (!rival) return;
     const { form } = VEHICLES.find((v) => v.id === rival.run.glider) ?? VEHICLES[0];
     if (form.loaded !== false) this.hologram.wear(form);
@@ -60,12 +68,12 @@ export class Ghost {
     else form.load?.().then(() => { if (this.rival === rival) this.hologram.wear(form); }, () => {});
   }
 
-  /** Nach jedem Tick seit Grün bis ins Ziel. */
+  /** Nach jedem Tick einer Runde. */
   step(sim: ShipSim, throttle: number): void {
     this.recorder.step(sim, throttle);
   }
 
-  /** Im Ziel. Ergebnis: ob das die neue Bestzeit ist. */
+  /** Runde zu Ende. Ergebnis: ob das die neue Bestzeit ist. */
   finish(sim: ShipSim, time: number, glider: string): boolean {
     if (this.best && time >= this.best.time) return false;
     this.best = this.recorder.finish(sim, time, glider);
@@ -80,9 +88,9 @@ export class Ghost {
     return this.rival?.run.time ?? 0;
   }
 
-  /** Sekunden hinter dem Geist, negativ = vor ihm. */
-  gap(sim: ShipSim, clock: number): number {
-    return this.rival ? clock - this.rival.timeAt(sim.distance) : 0;
+  /** Sekunden hinter dem Geist, negativ = vor ihm. `way` und `clock` zählen ab der Linie. */
+  gap(way: number, clock: number): number {
+    return this.rival ? clock - this.rival.timeAt(way) : 0;
   }
 
   /** Wo er gerade ist, für die Karte. */
@@ -90,7 +98,7 @@ export class Ghost {
     return this.rival && !this.pose.gone ? this.pose.pos : null;
   }
 
-  /** Je Bild. `clock` = Sekunden seit Grün, davor negativ. `me` = Ort des Spielers. */
+  /** Je Bild. `clock` = Sekunden seit der Linie, 0 = noch davor. `me` = Ort des Spielers. */
   draw(clock: number, me: Vector3, time: number): void {
     const { rival, pose, past, path, hologram, right, up } = this;
     if (!rival) return;

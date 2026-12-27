@@ -129,7 +129,7 @@ Everything that uses a browser needs `npm run dev` to be running and Chrome to b
 | `node scripts/e2e.mjs` | Driving, energy and crashes with real key presses in Chrome |
 | `node scripts/e2e-race.mjs` | A race from the lights to the finish |
 | `node scripts/e2e-cup.mjs` | A whole cup: cards, four races, standings, stopping and continuing, the ceremony |
-| `node scripts/e2e-ghost.mjs` | Time trial: setting a time, chasing the ghost, beating it, falling, running dry |
+| `node scripts/e2e-ghost.mjs` | Time trial: lap after lap without a stop, chasing the ghost, beating it, falling, running dry |
 | `node scripts/e2e-times.mjs` | Best times: the list on the screen and at the finish, for keys and four phone sizes |
 | `node scripts/e2e-settings.mjs` | Settings from the menus and the pause, with keys, mouse and fingers |
 | `node scripts/e2e-language.mjs` | Every screen in German: nothing left in English, nothing cut off |

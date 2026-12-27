@@ -65,7 +65,8 @@ export const EN = {
 
   pause: {
     title: 'Paused', resume: 'Resume', short: 'Resume', restart: 'Restart', settings: 'Settings',
-    race: 'Leave race', cup: 'Leave cup', save: 'Save and leave',
+    race: 'Leave race', cup: 'Leave cup', save: 'Save and leave', trial: 'Leave time trial',
+    laps: (n: number, best: string) => `${n} lap${n === 1 ? '' : 's'}, best ${best}`,
   },
 
   /** Beschriftung der Tasten in der Aufstellung, darunter klein, was sie noch tun. */
@@ -88,7 +89,7 @@ export const EN = {
 
   hud: {
     times: 'Lap times', map: 'Track map', gauge: 'Speed and energy', ahead: 'Ahead', behind: 'Behind',
-    lap: 'Lap', trial: 'Time trial', pos: 'Pos', ghost: 'Ghost', best: 'Best', last: 'Last', unit: 'km/h',
+    lap: 'Lap', pos: 'Pos', ghost: 'Ghost', best: 'Best', last: 'Last', unit: 'km/h',
     energy: 'Energy', energyLow: 'Energy low', low: 'Low', energyCritical: 'Energy critical', critical: 'Critical',
     boosting: 'Boosting', slipstream: 'Slipstream', ready: 'Boost ready', empty: 'Boost empty',
     finished: 'finished',
@@ -105,10 +106,7 @@ export const EN = {
   },
 
   result: {
-    label: 'Result', record: 'New record', finished: 'Finished', victory: 'Victory',
-    faster: (gap: string) => `${gap} s faster than your ghost`,
-    slower: (gap: string) => `${gap} s slower than your ghost`,
-    haunt: 'Now beat your ghost',
+    label: 'Result', victory: 'Victory',
     time: (time: string) => `Time ${time}`,
     bestTime: (time: string) => `New best time ${time}`,
     fastestLap: 'Best lap',
@@ -116,7 +114,7 @@ export const EN = {
     behind: (gap: string, name: string) => `${gap} s behind ${name}`,
     ahead: (gap: string, name: string) => `${gap} s ahead of ${name}`,
     first: 'First across the line', out: 'out', racing: 'racing',
-    standings: 'Standings', final: 'Final result', next: 'Next', raceAgain: 'Race again', tryAgain: 'Try again', again: 'Again', glider: 'Change glider', tracks: 'Tracks',
+    standings: 'Standings', final: 'Final result', next: 'Next', raceAgain: 'Race again', again: 'Again', glider: 'Change glider', tracks: 'Tracks',
   },
 
   cup: {

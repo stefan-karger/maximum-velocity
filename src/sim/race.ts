@@ -61,8 +61,9 @@ export class Race {
   readonly racers: readonly Racer[];
   /** Nach Platz sortiert, nur wer mitfährt. */
   readonly order: Racer[];
+  /** Unendlich im Zeitfahren: Da geht es ohne Ampel los und ohne Ziel immer weiter. */
   laps: number;
-  /** Wie weit das Rennen ist: 0 in der ersten Runde des Führenden, LAPS - 1 in der letzten. Das Zeitfahren besteht nur aus der letzten. */
+  /** Wie weit das Rennen ist: 0 in der ersten Runde des Führenden, LAPS - 1 in der letzten. Das Zeitfahren besteht nur aus letzten. */
   stage = 0;
   /** Seit so vielen Sekunden gilt `stage`. Unendlich, wenn das Rennen schon so begonnen hat. */
   since = Infinity;
@@ -91,7 +92,7 @@ export class Race {
     this.laps = laps;
     this.phase = 'grid';
     this.clock = 0;
-    this.stage = Math.max(0, LAPS - laps);
+    this.stage = Number.isFinite(laps) ? Math.max(0, LAPS - laps) : LAPS - 1;
     this.since = Infinity;
     this.contacts.reset();
     this.order.length = grid.length;
@@ -109,11 +110,12 @@ export class Race {
     });
   }
 
-  /** Schaltet die Ampel ein. */
+  /** Schaltet die Ampel ein. Im Zeitfahren ist sofort Grün. */
   start(): void {
     if (this.phase !== 'grid') return;
-    this.phase = 'lights';
-    this.clock = -LIGHTS_TIME;
+    const timed = Number.isFinite(this.laps);
+    this.phase = timed ? 'lights' : 'green';
+    this.clock = timed ? -LIGHTS_TIME : 0;
   }
 
   /**

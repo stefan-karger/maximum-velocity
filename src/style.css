@@ -105,8 +105,6 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 .versus .label { fill: #cda6ff; }
 .versus .rank { font-size: 3.9rem; }
 :is([data-versus='ahead'], [data-versus='behind']) .versus { visibility: visible; }
-/* Im Hochformat reicht das Ergebnis bis dorthin und nennt ihn selbst */
-[data-layout='tall'][data-done='true'] .versus { visibility: hidden; }
 [data-versus='ahead'] .versus .rank { fill: var(--green); }
 [data-versus='behind'] .versus .rank { fill: var(--amber); }
 /* Wer vor und wer hinter dir fährt, in der Farbe seines Punkts auf der Karte */
