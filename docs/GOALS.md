@@ -206,7 +206,7 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | Q1 | Four characters | Each can be told apart by its outline alone, from behind and from far away, and by its colour on the map (`tests/vehicles.test.ts`) | 20 |
 | Q2 | One workshop | The same style and level of detail: 50 to 85% of the surface is flat, crisp edges, 6000 to 8500 triangles for the player, no loose paint, numbers readable and symmetric exhausts | 20 |
 | Q3 | Fair, but different | A practised driver laps every track within 2% in any glider (`node scripts/bench-gliders.ts`), each one is the best at something, the bars come from the real values | 20 |
-| Q4 | Choosing one | Name, trait and four bars, readable on both tracks and in every layout; keyboard, gamepad, mouse and touch; a prepared glider stands within 1.5 s; the last one is remembered (`node scripts/e2e-glider.mjs`) | 20 |
+| Q4 | Choosing one | Name and four bars, readable on both tracks and in every layout; keyboard, gamepad, mouse and touch; a prepared glider stands within 1.5 s; the last one is remembered (`node scripts/e2e-glider.mjs`) | 20 |
 | Q5 | Performance | At most 3% fewer frames with 19 mixed rivals than the last version, one glider in memory on a phone, no hang when switching | 20 |
 | Knockout | Original | No glider can be mistaken for one from another game or film, no brands | – |
 
@@ -244,3 +244,13 @@ Knockout: everything stays the same on desktop, no forced rotation, nothing is m
 | T5 | Nothing is lost | A cup started with 19 rivals goes on, best places and best times stay (`tests/cup.test.ts`) | 10 |
 | T6 | Thirty different drivers | Own name, number, temper and livery, and a glider that suits the way they drive; no real people or brands | 10 |
 | Knockout | Performance | At least 100 frames per second on average over a whole race lap on every track (`node scripts/perf.mjs --rivals 29 --level 2 --seconds 64 --query class=hard`), same effects and settings as before | – |
+
+## U. Drawn gliders
+
+| No. | Criterion | Measurement | Points |
+| --- | --- | --- | --- |
+| U1 | One clean cut | Only the gliders look drawn. Sky, northern lights, weather, city and road are the same as without it, pixel by pixel | 25 |
+| U2 | A calm outline | Closed all around, thinner with distance, no dots, no stubs, no flicker while driving | 25 |
+| U3 | Every glider keeps its character | Livery, number and shape can still be read, on light and on dark paint, in every surrounding | 25 |
+| U4 | The old look stays | One switch in the settings, remembered by the browser; off looks like version 0.26.0 (`node scripts/e2e-settings.mjs`) | 25 |
+| Knockout | Performance | As in T, and no frame longer than before while racing | – |

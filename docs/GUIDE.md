@@ -156,6 +156,7 @@ Press O on the screen with the three cards, tap the slider icon, or open them fr
 | --- | --- |
 | Language | English or German. The game starts in the language of your browser. The announcer always speaks English |
 | Graphics | Auto finds the sharpest picture that still runs smoothly. High is full sharpness, Medium half the pixels, Low a quarter: that keeps a laptop cool and quiet |
+| Cel shading | On: gliders with a dark outline and clear tones, like in a comic. Off: gliders with soft light and reflections |
 | Motion blur, Rear mirror, Announcer | On or off |
 | Music, Sounds | A volume for each |
 

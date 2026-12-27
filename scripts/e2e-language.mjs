@@ -45,9 +45,9 @@ async function run(name) {
   if (touch) await tap('[data-mode=race] .card'); else await press('KeyD'); await page.waitForTimeout(300); await look('karten-rennen');
   await next(page); await inTracks(page); await page.waitForTimeout(700); await look('strecke');
   await next(page); await inHangar(page); await page.waitForTimeout(700); await look('gleiter');
-  // Alle vier, danach steht wieder der erste da. Die Eigenart darf nicht an den Rand stoßen
-  const wide = []; for (let i = 0; i < 4; i++) { if (touch) await page.touchscreen.tap(VIEWS[name].viewport.width * 0.92, VIEWS[name].viewport.height * 0.3); else await press('KeyD'); await page.waitForTimeout(350); await page.waitForFunction(() => !window.velocity.dark); wide.push(await page.evaluate(() => { const r = document.querySelector('.title .where').getBoundingClientRect(); return [document.querySelector('.title .name').textContent, Math.round(r.left), Math.round(innerWidth - r.right)]; })); if (i === 0) await look('gleiter-anderer'); }
-  check('jede Eigenart passt ins Bild', new Set(wide.map((w) => w[0])).size === 4 && wide.every((w) => w[1] > 8 && w[2] > 8), JSON.stringify(wide));
+  // Alle vier, danach steht wieder der erste da. Der Name darf nicht an den Rand stoßen
+  const wide = []; for (let i = 0; i < 4; i++) { if (touch) await page.touchscreen.tap(VIEWS[name].viewport.width * 0.92, VIEWS[name].viewport.height * 0.3); else await press('KeyD'); await page.waitForTimeout(350); await page.waitForFunction(() => !window.velocity.dark); wide.push(await page.evaluate(() => { const r = document.querySelector('.title .name').getBoundingClientRect(); return [document.querySelector('.title .name').textContent, Math.round(r.left), Math.round(innerWidth - r.right)]; })); if (i === 0) await look('gleiter-anderer'); }
+  check('jeder Name passt ins Bild', new Set(wide.map((w) => w[0])).size === 4 && wide.every((w) => w[1] > 8 && w[2] > 8), JSON.stringify(wide));
   await next(page); await inGrid(page); await page.waitForTimeout(400); await look('aufstellung');
   if (touch) await next(page); else await page.keyboard.down('KeyW');
   await page.waitForFunction(() => window.velocity.race.clock > 3.5, null, { timeout: 20000 }); await page.waitForTimeout(100); await look('fahrt');

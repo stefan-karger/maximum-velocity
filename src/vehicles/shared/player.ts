@@ -1,7 +1,8 @@
 import { Group, Mesh, Vector3, Vector4 } from 'three';
 import type { ShipModel, ShipVisualState } from '../../render/contracts';
 import type { Form } from './form';
-import { baked, FLAPS, hullMaterial, plain, texturesReady, TOW } from './hull';
+import { INK_LAYER, outward } from '../../render/cel';
+import { baked, FLAPS, hullMaterial, lineMaterial, plain, texturesReady, TOW } from './hull';
 import type { P3 } from './math';
 import { plumeGeometry, plumeMaterial } from './plume';
 
@@ -36,7 +37,9 @@ export function createPlayer(form: Form): ShipModel {
   const plumes = new Mesh(plumeGeometry(16, form.jets), plumeMaterial(power, time01, alarm));
   plumes.name = 'plumes';
   plumes.renderOrder = 2;
-  object.add(hull, plumes);
+  const line = new Mesh(outward(shape), lineMaterial([form.paint], { uFlap: { value: flaps }, uHinge: { value: hinges } }));
+  line.name = 'kontur'; line.layers.set(INK_LAYER); line.renderOrder = 0.5;
+  object.add(hull, line, plumes);
 
   let throttle = 0; let boost = 0; let brake = 0; let lamp = 0; let speed = 0; let ground = 1; let warn = 0;
   const update = (state: ShipVisualState, dt: number, time: number): void => {
@@ -69,7 +72,7 @@ export function createPlayer(form: Form): ShipModel {
     object, update, ready: texturesReady(),
     nozzles: form.jets.map((j) => new Vector3(j.x, j.y, j.exit)),
     dispose() {
-      for (const { geometry, material } of [hull, plumes]) { geometry.dispose(); material.dispose(); }
+      for (const { geometry, material } of [hull, line, plumes]) { geometry.dispose(); material.dispose(); }
       for (const slot of [drawing, shade, relief]) slot.dispose();
     },
   };

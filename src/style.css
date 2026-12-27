@@ -142,7 +142,7 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 .help text { font-size: 1.35rem; }
 .help .fine { font-size: 1.1rem; fill: #c4e6ee; }
 
-/* Auswahl der Strecke und des Gleiters: Nur Name, Ort oder Eigenart und die Karte oder die Balken stehen auf der Scheibe, dazu die Linien in den Ecken */
+/* Auswahl der Strecke und des Gleiters: Nur Name, Ort und die Karte oder die Balken stehen auf der Scheibe, dazu die Linien in den Ecken */
 .pick { visibility: hidden; z-index: 1; }
 [data-choosing='true'] .pick { visibility: visible; }
 :is([data-choosing='true'], [data-title='cards'], [data-panel='pause'], [data-panel='settings'], [data-panel='times'], [data-panel='table'], [data-panel='honor']) #hud > svg:not(.pick) > :not(.visor, linearGradient), :is([data-choosing='true'], [data-title='cards'], [data-panel='pause'], [data-panel='settings'], [data-panel='times'], [data-panel='table'], [data-panel='honor']) :is(.marker, .dots) { display: none; }
@@ -169,8 +169,6 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 .turn.under { stroke: rgb(var(--night) / 0.8); stroke-width: 1.1rem; }
 .plan .road { stroke-width: 0.4rem; }
 .plan .casing { stroke-width: 1.3rem; stroke: rgb(var(--night) / 0.76); }
-/* Hinter dem Gleiter leuchtet die Bande türkis, davor liest sich nur Weiß */
-[data-stand='hangar'] .title .where { fill: #f2fdff; }
 #hud > .pick[hidden] { display: none; }
 .rates text { font-size: 1.45rem; letter-spacing: 0.04em; text-anchor: end; text-transform: uppercase; fill: #c4e6ee; }
 .rates .bed { fill: rgb(var(--night) / 0.72); }
@@ -429,9 +427,9 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-panel='pause'] #panel .choices { flex-direction: column; align-items: stretch; bottom: auto; top: 31em; gap: 1em; }
 [data-panel='pause'] #panel .choices span { justify-content: center; min-width: 14em; }
 /* Einstellungen: Je Zeile links der Name, rechts zwischen zwei Pfeilen der Wert. Schräg wie die Karten */
-[data-panel='settings'] .body { position: absolute; inset: 7.4em 0 auto; display: grid; justify-items: center; }
-.dials { display: grid; gap: 0.7em; margin-top: 2.4em; }
-.dial { display: grid; grid-template-columns: 19em 4em 18em 4em; align-items: center; height: 4.4em; padding: 0 0.6em 0 2em; transform: skewX(-9deg); background: rgb(var(--night) / 0.62); border: 0.14em solid rgb(150 200 225 / 0.22); pointer-events: auto; cursor: default; }
+[data-panel='settings'] .body { position: absolute; inset: 5.6em 0 auto; display: grid; justify-items: center; }
+.dials { display: grid; gap: 0.55em; margin-top: 2em; }
+.dial { display: grid; grid-template-columns: 19em 4em 18em 4em; align-items: center; height: 4.15em; padding: 0 0.6em 0 2em; transform: skewX(-9deg); background: rgb(var(--night) / 0.62); border: 0.14em solid rgb(150 200 225 / 0.22); pointer-events: auto; cursor: default; }
 .dial.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, rgb(var(--night) / 0.7)); }
 #panel .dial > :is(b, .value) { transform: skewX(9deg); }
 #panel .dial b { font-size: 1.8em; font-weight: 700; letter-spacing: 0.03em; color: #c3d6de; }
@@ -524,8 +522,8 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-layout='flat'][data-panel='pause'] .body { top: 8em; }
 [data-layout='flat'][data-panel='pause'] #panel .choices { top: 17em; }
 [data-layout='flat'] #panel h2 { font-size: 3.4em; }
-/* Quer zwei Spalten, links Sprache und Bild, rechts der Ton. Unten rechts liegt „Done“ */
-[data-layout='flat'][data-panel='settings'] .body { top: 2.4em; }
+/* Quer zwei Spalten, etwas nach links gerückt: Unten rechts liegt „Done“ */
+[data-layout='flat'][data-panel='settings'] .body { top: 2.4em; right: 4em; }
 [data-layout='flat'] .dials { grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 1em 1.4em; margin-top: 1.4em; }
 [data-layout='flat'] #panel .about { margin-top: 1em; }
 [data-layout='flat'] .dial { grid-template-columns: 11.5em 4.6em 10.5em 4.6em; height: max(46px, 5.6em); padding: 0 0.3em 0 1.6em; }
@@ -570,8 +568,8 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-deck='true'][data-panel='settings'] #stage { background: #0d1430; }
 [data-deck='true'][data-panel='settings'] #view { -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%); }
 [data-deck='true'][data-panel='settings'] :is(.map, .gauge) .visor { visibility: hidden; }
-[data-layout='tall'] .dials { gap: min(1.3em, 1.1dvh); margin-top: 1.6em; order: 1; }
-[data-layout='tall'] .dial { grid-template-columns: 15em 6em 16em 6em; height: clamp(44px, 7.8em, 7.9dvh); padding: 0 0.4em 0 1.8em; }
+[data-layout='tall'] .dials { gap: min(1.3em, 0.8dvh); margin-top: 1.6em; order: 1; }
+[data-layout='tall'] .dial { grid-template-columns: 15em 6em 16em 6em; height: clamp(41px, 7.8em, 7.4dvh); padding: 0 0.4em 0 1.8em; }
 [data-layout='tall'] #panel .dial > :is(b, .value) { font-size: 2.15em; }
 [data-layout='tall'] .dial > .value { width: calc(16em / 2.15); }
 [data-layout='tall'] .dial svg { width: 2.6em; height: 2.6em; }

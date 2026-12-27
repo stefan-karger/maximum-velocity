@@ -45,7 +45,7 @@ export function cap(into: Element, visor: Visor, key: string, what: string, x: n
   make('text', { x, y: y + 2.8 * rem }, what);
 }
 
-/** Auswahl der Strecke und des Gleiters: Name und eine Zeile darunter, in der unteren Ecke die Karte oder die Balken. */
+/** Auswahl der Strecke und des Gleiters: Name, bei Strecken darunter der Ort, in der unteren Ecke die Karte oder die Balken. */
 export class Chooser {
   private readonly title: SVGSVGElement;
   private readonly plan: SVGSVGElement;
@@ -93,17 +93,17 @@ export class Chooser {
     this.draw();
   }
 
-  /** Die Zeile unter dem Namen und die Tasten unten in der Mitte. */
+  /** Der Ort unter dem Namen einer Strecke und die Tasten unten in der Mitte. Gleiter beschreiben sich mit ihren Balken. */
   private label(): void {
     const { visor, keys, shown, title } = this;
     const { device } = visor.stage;
-    const { pick, traits } = texts;
+    const { pick } = texts;
     const row = keys.querySelector('g')!;
     row.textContent = '';
     if (!shown) return;
     const track = 'layout' in shown;
     title.ariaLabel = track ? pick.track : pick.glider;
-    title.querySelector('.where')!.textContent = track ? shown.place : traits[shown.id] ?? '';
+    title.querySelector('.where')!.textContent = track ? shown.place : '';
     if (device === 'touch') return;
     const say = track ? [pick.track, pick.next] : [pick.glider, pick.race];
     KEYS[device].forEach((key, i) => cap(row, visor, key, say[i]!, (i - 0.5) * 11 * visor.rem, visor.y(true, 7.6)));

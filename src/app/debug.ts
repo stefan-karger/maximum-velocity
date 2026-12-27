@@ -6,6 +6,7 @@ export function expose(game: Game): void {
   Object.assign(window, { velocity: {
     game, renderer, chase, fx, scene, rear, stage, stock,
     quality: tuning.quality, levels: tuning.quality.last + 1, bench: (level: number, rounds?: number) => tuning.bench(level, rounds),
+    cel: (on: boolean) => { if (fx.draws(Boolean(on))) tuning.compile(); },
     alarm: race.alarm, ship: race.craft.object, ghost: race.ghost, stint: race.stint, restart: (fresh?: boolean) => race.restart(fresh),
     /** Spielt bei &freeze eine feste Zeit weiter. */
     step(seconds: number) { for (let t = 0; t < seconds - 1e-6; t += 1 / 120) { game.advance(1 / 120); game.draw(1 / 120); } },

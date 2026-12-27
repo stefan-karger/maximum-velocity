@@ -35,7 +35,6 @@ export const DE: Texts = {
     track: 'Strecke', glider: 'Gleiter', next: 'Weiter', race: 'Los', plan: 'Streckenplan', rates: 'Fahrverhalten', keys: 'Steuerung',
     speed: 'Tempo', thrust: 'Schub', agility: 'Wendigkeit', shield: 'Schild',
   },
-  traits: { limelight: 'Keine Schwachstelle', parallax: 'Liegt satt, steckt viel weg', undertow: 'Flink in jeder Kurve', longshot: 'Viel Tempo, dünne Haut' },
 
   settings: {
     title: 'Einstellungen', done: 'Fertig', less: 'weniger', more: 'mehr', silent: 'Der Ton ist aus. Dieser Regler schaltet ihn ein',
@@ -49,6 +48,7 @@ export const DE: Texts = {
     sounds: 'Effekte', soundsNote: 'Triebwerke, Wind, Aufprall und der Ansager',
     off: 'Aus', on: 'An',
     voice: 'Ansager', voiceOff: 'Niemand kommentiert dein Rennen', voiceOn: 'Sagt Start, Runden und deinen Platz an',
+    cel: 'Cel-Shading', celOff: 'Gleiter mit weichem Licht und Spiegelungen', celOn: 'Gleiter mit dunklem Umriss und klaren Farbtönen',
     blur: 'Unschärfe', blurOff: 'Der Bildrand bleibt scharf', blurOn: 'Der Bildrand verwischt bei hohem Tempo',
     mirror: 'Rückspiegel', mirrorOff: 'Kein Blick nach hinten', mirrorOn: 'Zeigt, wer direkt hinter dir ist',
   },

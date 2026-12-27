@@ -23,6 +23,8 @@ const NECK: Skin = { ...MAIN };
 const DECK: Skin = { ...MAIN };
 /** Heckflossen: gleicher Lack, matter, sonst spiegelt die steile Innenseite nur die Leuchtbanden. */
 const FIN_SKIN = skin([1, 1, 1], 0.13, 3.2, 1);
+/** Die äußere Fase der Flosse ist von hinten schmaler als ein Bildpunkt. Im Zeichenlook zerfiele ihr Blau neben dem Strich in Punkte. */
+const FIN_EDGE = skin([1, 1, 1], 0.13, 3.2, 1, 7);
 const FIN_TRIM = skin([1, 1, 1], 0.11, 3.2, 3);
 /** Gebürstetes Blech am Heck: heller, breiter Glanz, damit es auch gegen den dunklen Schacht und die Bahn steht. */
 const BRUSHED = skin([0.52, 0.53, 0.56], 0.66, 4);
@@ -452,7 +454,7 @@ function buildFin(s: Shell, level: Level): void {
     return level < 2
       ? [at(a, 0), at(a + lip, -1), at(b - tail, -1), at(b, -0.6), at(b, 0.6), at(b - tail, 1), at(a + lip, 1)]
       : [at(a, 0), at(b - c * 0.3, -1), at(b, 0), at(b - c * 0.3, 1)];
-  }), (k) => (level < 2 ? (k === 3 ? DARK : FIN_SKIN) : k === 1 || k === 2 ? (level < 3 ? DARK : FIN_SKIN) : FIN_SKIN), { bevel: pick(level, 0.010, 0) });
+  }), (k) => (level < 2 ? (k === 3 ? DARK : k === 4 ? FIN_EDGE : FIN_SKIN) : k === 1 || k === 2 ? (level < 3 ? DARK : FIN_SKIN) : FIN_SKIN), { bevel: pick(level, 0.010, 0) });
   // Die fast senkrechten Flanken bekämen kaum Himmelslicht: Normalen aufrichten, damit ihr Lack von hinten leuchtet
   for (const t of s.tris.slice(first)) for (const v of t.v) if (Math.abs(v.n[0]) > 0.5) v.n = unit([v.n[0], v.n[0] > 0 ? 0.35 : 0.6, v.n[2]]);
   s.cap(e.last, level < 2 ? METAL : FIN_SKIN);

@@ -3,6 +3,7 @@ import {
   CustomBlending, HalfFloatType, RGBAFormat, RGBFormat, ShaderMaterial, UnsignedByteType, UnsignedInt101111Type, Vector2, WebGLRenderTarget,
   type IUniform, type PerspectiveCamera, type PixelFormat, type Scene, type Texture, type TextureDataType, type WebGLRenderer,
 } from 'three';
+import { INK_LAYER, pen, step } from './cel';
 
 const VERTEX = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Bloom läuft auf 1/4, 1/8, 1/16 und 1/32 der Auflösung. */
@@ -207,6 +208,12 @@ export class Pipeline {
     this.quad.matrixAutoUpdate = false;
   }
 
+  /** Gezeichnete Gleiter an oder aus. True, wenn die Grafikkarte dafür neu übersetzen muss, siehe Tuning.compile(). */
+  draws(cel: boolean): boolean {
+    if (cel) this.camera.layers.enable(INK_LAYER); else this.camera.layers.disable(INK_LAYER);
+    return step(cel);
+  }
+
   /** Verdunkelt die Bildecken passend zur Anordnung der Anzeigen. */
   shade(layout: keyof typeof CORNERS): void {
     this.final.uniforms.uCorner!.value = [...CORNERS[layout]];
@@ -218,7 +225,7 @@ export class Pipeline {
     const h = Math.max(8, Math.round(height * ratio));
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(w, h, false);
-    this.hdr.setSize(w, h);
+    this.hdr.setSize(w, h); pen.value.y = h;
     // Ab etwa 1440p eine Stufe gröber beginnen, sonst würde das Leuchten auf 4K nur halb so breit
     const from = h >= 1400 ? 3 : 2;
     this.wide = from - 1;
