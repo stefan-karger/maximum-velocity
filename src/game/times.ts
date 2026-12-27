@@ -30,13 +30,15 @@ function plan(world: World): string {
 function page(world: World, records: Records): string {
   const { times, levels, modes, result } = texts;
   const { trial, race } = records.of(world);
+  // Die Rundenzeit zählt je Tick, die Zeit im Ziel genauer: Dieselbe Runde soll nicht zweimal verschieden dastehen
+  const lap = Math.min(loadBest(world.bestKey) || Infinity, trial[0]?.time ?? Infinity);
   const row = (e: Entry | undefined, i: number): string => `<p${e ? '' : ' class="none"'}><b>${i + 1}</b><span>${e ? gliderOf(e.glider) : ''}</span><em>${e ? day(e.on) : ''}</em><strong>${formatTime(e?.time ?? 0)}</strong></p>`;
   const line = (name: string, time: number, below = ''): string => `<p${time ? '' : ' class="none"'}><span>${name}</span><em>${below}</em><strong>${formatTime(time)}</strong></p>`;
   return `<div class="times"><small>${times.title}</small>
     <h2><button class="less" tabindex="-1" aria-label="${times.previous}">${ARROW}</button><span>${world.layout.name}</span><button class="more" tabindex="-1" aria-label="${times.next}">${ARROW}</button></h2>
     ${plan(world)}
     <section class="trial"><h3>${modes.time}</h3>${Array.from({ length: KEPT }, (_, i) => row(trial[i], i)).join('')}</section>
-    <section><h3>${modes.race}</h3>${(Object.keys(LEVELS) as LevelName[]).map((l) => line(levels[l], race[l]?.time ?? 0, gliderOf(race[l]?.glider ?? ''))).join('')}${line(result.fastestLap, loadBest(world.bestKey))}</section></div>`;
+    <section><h3>${modes.race}</h3>${(Object.keys(LEVELS) as LevelName[]).map((l) => line(levels[l], race[l]?.time ?? 0, gliderOf(race[l]?.glider ?? ''))).join('')}${line(result.fastestLap, lap < Infinity ? lap : 0)}</section></div>`;
 }
 
 /** Der Bildschirm mit den Bestzeiten. Links und rechts blättert durch die Strecken, alles andere schließt ihn. Er liegt über den Karten. */

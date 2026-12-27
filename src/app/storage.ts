@@ -25,11 +25,16 @@ function read(key: string): string | null {
     return null;
   }
 }
-function write(key: string, value: string): void {
+/** False, wenn es nicht ging. Dann gilt es bis zum Neuladen. */
+function store(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value);
-  } catch { /* gilt dann bis zum Neuladen */ }
+    return true;
+  } catch {
+    return false;
+  }
 }
+const write = (key: string, value: string): void => void store(key, value);
 
 /** Zuletzt gewählte Strecke. */
 export const loadTrack = (): string | null => read(TRACK);
@@ -71,12 +76,16 @@ export const saveChoice = (choice: string): void => write(CHOICE, choice);
 
 /** Bestzeit in Sekunden, 0 = noch keine. Der Schlüssel steht bei der Strecke. */
 export const loadBest = (key: string): number => Number(read(key) ?? (FORMER[key] ? read(FORMER[key]) : null)) || 0;
-export const saveBest = (key: string, seconds: number): void => write(key, String(seconds));
+/** In einem zweiten Tab fuhr jemand vielleicht schon schneller. */
+export function saveBest(key: string, seconds: number): void {
+  const before = loadBest(key);
+  if (!before || seconds < before) write(key, String(seconds));
+}
 
 /** Die Liste der Bestzeiten einer Strecke, siehe records.ts. Sie liegt neben ihrer Bestzeit: Wer dort eine neue Fassung zählt, beginnt auch hier von vorn. */
 const BOARD = (bestKey: string): string => bestKey.replace('.best.', '.times.');
 export const loadBoard = (bestKey: string): string | null => read(BOARD(bestKey));
-export const saveBoard = (bestKey: string, board: object): void => write(BOARD(bestKey), JSON.stringify(board));
+export const saveBoard = (bestKey: string, board: object): boolean => store(BOARD(bestKey), JSON.stringify(board));
 
 /** Beste Runde im Zeitfahren mit der ganzen Fahrt, je Strecke. Gut 1 KB je Sekunde, bei schnellen Runden 50 bis 65. */
 const RUN = (world: string): string => `vibe-zero.trial.${world}.v1`;

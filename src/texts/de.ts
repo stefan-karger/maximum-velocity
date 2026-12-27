@@ -26,7 +26,7 @@ export const DE: Texts = {
     resume: 'Fortsetzen', fresh: 'Neuer Cup',
     ends: () => 'Dein laufender Cup verfällt',
     stands: (level, place, raced) => `${level}, Platz ${place} nach ${races(raced)}`,
-    medal: (place) => `Bestes Ergebnis: ${place}`,
+    medal: (place) => `Bestes Ergebnis: Platz ${place}`,
   },
   hints: { choose: 'Wählen', next: 'Weiter', back: 'Zurück', times: 'Bestzeiten', settings: 'Einstellungen' },
   times: { title: 'Bestzeiten', previous: 'Vorige Strecke', next: 'Nächste Strecke' },
@@ -40,7 +40,7 @@ export const DE: Texts = {
   settings: {
     title: 'Einstellungen', done: 'Fertig', less: 'weniger', more: 'mehr', silent: 'Der Ton ist aus. Dieser Regler schaltet ihn ein',
     language: 'Sprache', languageNote: 'Der Ansager spricht immer Englisch',
-    detail: 'Grafik', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', auto: 'Auto',
+    detail: 'Grafik', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', auto: 'Automatisch',
     lowNote: 'Ein Viertel der Pixel, bleibt kühl und leise',
     mediumNote: 'Die Hälfte der Pixel, etwas weicher',
     highNote: 'Volle Schärfe, braucht viel Leistung',
@@ -71,7 +71,7 @@ export const DE: Texts = {
     cup: (cup, race, of) => `${cup}, Rennen ${race} von ${of}`,
     rivals: (n, touch) => `${touch ? 'Tippe auf Start' : 'Gib Gas'}, ${n === 1 ? 'ein Gegner wartet' : `${n} Gegner warten`}`,
     ghost: (touch) => `${touch ? 'Tippe auf Start' : 'Gib Gas'}, dein Geist fährt mit`,
-    first: (touch) => `${touch ? 'Tippe auf Start' : 'Gib Gas'}, dann läuft die Uhr`,
+    first: (touch) => `${touch ? 'Tippe auf Start' : 'Gib Gas'} und setz die erste Zeit`,
     tip: 'Boost genau bei Grün zündet den Raketenstart',
   },
 

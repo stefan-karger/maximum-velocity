@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEPT, rank, readBoard, Records } from '../src/app/records';
-import { saveRun } from '../src/app/storage';
+import { loadBest, saveBest, saveRun } from '../src/app/storage';
 import { texts } from '../src/texts';
 import { DE } from '../src/texts/de';
 import { gliderOf } from '../src/vehicles';
@@ -61,6 +61,27 @@ describe('Bestzeiten', () => {
     records.trial(city, 50, 'limelight');
     records.race(city, 'medium', 170, 'limelight');
     expect(records.of(city)).toMatchObject({ trial: [{ time: 50 }], race: { medium: { time: 170 } } });
+  });
+
+  it('zeigt bei vollem Speicher den neuen Stand und nicht den alten', () => {
+    const records = new Records();
+    records.trial(city, 50, 'limelight');
+    records.race(city, 'easy', 170, 'limelight');
+    vi.stubGlobal('localStorage', { ...open, setItem: shut.setItem });
+    expect(records.trial(city, 49, 'longshot')).toBe(0);
+    expect(records.of(city).trial.map((e) => e.time)).toEqual([49, 50]);
+    expect([records.race(city, 'easy', 160, 'limelight'), records.race(city, 'easy', 165, 'limelight')]).toEqual([true, false]);
+    vi.stubGlobal('localStorage', open);
+    expect(records.trial(city, 51, 'limelight'), 'wird Platz frei, kommt alles nach').toBe(2);
+    expect(new Records().of(city)).toMatchObject({ trial: [{ time: 49 }, { time: 50 }, { time: 51 }], race: { easy: { time: 160 } } });
+  });
+
+  it('überschreibt keine schnellere Runde aus einem anderen Tab', () => {
+    saveBest(city.bestKey, 48);
+    saveBest(city.bestKey, 49);
+    expect(loadBest(city.bestKey)).toBe(48);
+    saveBest(city.bestKey, 47.5);
+    expect(loadBest(city.bestKey)).toBe(47.5);
   });
 
   it('liest nur, was es selbst geschrieben haben könnte', () => {

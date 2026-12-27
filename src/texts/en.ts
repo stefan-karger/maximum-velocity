@@ -35,7 +35,7 @@ export const EN = {
     resume: 'Continue', fresh: 'New cup',
     ends: (raced: number) => `Ends your cup after ${races(raced)}`,
     stands: (level: string, place: number, raced: number) => `${level}, ${ordinal(place)} after ${races(raced)}`,
-    medal: (place: number) => `Best result: ${place}`,
+    medal: (place: number) => `Best result: ${ordinal(place)}`,
   },
   hints: { choose: 'Choose', next: 'Next', back: 'Back', times: 'Best times', settings: 'Settings' },
   times: { title: 'Best times', previous: 'Previous track', next: 'Next track' },

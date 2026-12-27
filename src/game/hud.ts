@@ -83,6 +83,8 @@ const LEAP = { ms: 340, size: 1.28, quiet: 5 } as const;
 
 /** Zeilen der Ergebnisliste: die ersten fünf, dazu bei Bedarf der Spieler. */
 const ROWS = 6;
+/** Wo der Name steht, in rem von der Mitte. Unter den Bestzeiten gibt es keine Startnummern, dort rückt der Gleiter an den Platz. */
+const NAME_AT = { race: -8.4, best: -12.6 } as const;
 
 const millis = (t: number): number => Math.round(t * 1000);
 
@@ -352,11 +354,16 @@ export class Hud {
     const g = svg.querySelector('g')!;
     g.replaceChildren(...Array.from({ length: ROWS }, (_, i) => {
       const row = document.createElementNS(SVG, 'g');
-      const y = y0 + (12.2 + i * 2.5 + (i === ROWS - 1 ? 0.6 : 0)) * rem;
+      const y = y0 + (12.2 + i * 2.5 + (i === ROWS - 1 ? 0.9 : 0)) * rem;
+      // Dunkles Band hinter der eigenen Zeile, sonst ginge ihr Türkis vor der Bande unter
+      const band = document.createElementNS(SVG, 'path');
+      const edge = (x: number, up: number): Point => [(x + up * 0.18) * rem, y + (0.72 - up) * rem];
+      set(band, { class: 'band', d: `${trace([edge(-17.4, 0), edge(-17.4, 2.3), edge(18, 2.3), edge(18, 0)])}Z` });
+      row.append(band);
       const chip = document.createElementNS(SVG, 'rect');
       set(chip, { x: -13.4 * rem, y: y - 1.15 * rem, width: 0.5 * rem, height: 1.3 * rem });
       row.append(chip);
-      ([['place', -15, 'end'], ['nr', -9.6, 'end'], ['name', -8.4, 'start'], ['gap', 17, 'end']] as const).forEach(([name, x, anchor]) => {
+      ([['place', -15, 'end'], ['nr', -9.6, 'end'], ['name', NAME_AT.race, 'start'], ['gap', 17, 'end']] as const).forEach(([name, x, anchor]) => {
         const t = document.createElementNS(SVG, 'text');
         // Nicht `place` als Klasse: So heißt die Platzanzeige oben links, und die ist im Rennen immer zu sehen
         set(t, { x: x * rem, y, class: name === 'place' ? 'pos' : name });
@@ -476,8 +483,9 @@ export class Hud {
       row.style.display = its ? '' : 'none';
       if (!its) return;
       row.classList.toggle('me', own);
-      row.dataset.paint = own ? 'me' : 'none';
-      this.text(`place${i}`, i < ROWS - 1 ? String(i + 1) : '');
+      row.dataset.paint = 'none';
+      this.slots.get(`name${i}`)!.setAttribute('x', String(NAME_AT.best * this.visor.rem));
+      this.text(`place${i}`, i < ROWS - 1 ? String(i + 1) : '–');
       this.text(`nr${i}`, '');
       this.text(`name${i}`, gliderOf(glider));
       this.text(`gap${i}`, formatTime(its));
@@ -537,6 +545,7 @@ export class Hud {
       const driver = DRIVERS[r.id % DRIVERS.length]!;
       row.classList.toggle('me', r === me);
       row.dataset.paint = r === me ? 'me' : String(r.id % 8);
+      this.slots.get(`name${i}`)!.setAttribute('x', String(NAME_AT.race * this.visor.rem));
       this.text(`place${i}`, String(r.place));
       this.text(`nr${i}`, r === me ? this.number : String(driver.number));
       this.text(`name${i}`, r === me ? texts.you : driver.name);

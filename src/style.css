@@ -128,7 +128,9 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 .results .gap { font-weight: 500; }
 .results .me text { fill: var(--cyan); font-weight: 700; }
 .results rect { fill: var(--me); }
-/* In der Liste der Bestzeiten sind alle Gleiter die eigenen, nur die neue Zeit trägt die Marke */
+.results .band { display: none; fill: rgb(9 40 58 / 0.78); stroke: rgb(127 239 255 / 0.5); stroke-width: max(1px, 0.08rem); }
+.results .me .band { display: inline; }
+/* In der Liste der Bestzeiten sind alle Gleiter die eigenen */
 [data-paint='none'] rect { visibility: hidden; }
 [data-broken='true'] .results .fine { fill: var(--gold); }
 [data-paint='0'] rect { fill: #f5c02a; } [data-paint='1'] rect { fill: #ff7a2a; } [data-paint='2'] rect { fill: #6fdc4c; } [data-paint='3'] rect { fill: #a56bff; }
@@ -267,7 +269,7 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-layout='flat'] :is(.fore, .aft) { font-size: 1.4rem; }
 /* Auf kleinen Bildern gehört der Platz im Ziel dem Ergebnis */
 #game:is([data-layout='flat'], [data-layout='tall'])[data-panel='result'] :is(.map, .marker, .dots, .gauge) { display: none; }
-#game[data-panel='result'] #hud { background: rgb(var(--night) / 0.3); transition: background 0.5s; }
+#game[data-panel='result'] #hud { background: rgb(var(--night) / 0.38); transition: background 0.5s; }
 #game:is([data-layout='flat'], [data-layout='tall'])[data-panel='result'] #hud { background: rgb(var(--night) / 0.42); }
 [data-layout='flat'][data-panel='result'] .results { transform: translateY(-3rem); }
 :is([data-layout='flat'], [data-layout='tall']) .event text { stroke: rgb(var(--night) / 0.86); stroke-width: 0.5rem; }
@@ -464,6 +466,8 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 .times strong { text-align: right; font-weight: 700; }
 .times .trial p:nth-of-type(1):not(.none) strong { color: var(--gold); }
 .times .none { color: #7f97a6; }
+/* Die schnellste Runde ist keine vierte Klasse */
+.times section:not(.trial) p:last-child { margin-top: 0.55em; }
 /* Der Ton steht hier in den Reglern */
 [data-panel='settings'] #pads :is(.whole, .sound) { display: none; }
 [data-panel='count'] .body { position: absolute; inset: 0; display: grid; place-content: center; }
@@ -530,7 +534,7 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-layout='flat'][data-panel='table'] .emblem { width: 9em; margin: 0; }
 [data-layout='flat'] #panel ol { margin-top: 1em; gap: 0.8em; }
 [data-layout='flat'] #panel li b { font-size: 1.4em; }
-[data-layout='flat'] .times { inset: 1.6em 0 auto; grid-template-columns: 11em 34em 25em; column-gap: 2.4em; }
+[data-layout='flat'] .times { inset: 2em 0 auto; grid-template-columns: 11em 33em 25em; column-gap: 3.4em; }
 [data-layout='flat'] .times small { font-size: 1.4em; }
 [data-layout='flat'] .times h3 { font-size: 1.3em; margin-bottom: 0.3em; }
 [data-layout='flat'] #panel .times h2 { margin-bottom: 0.4em; }

@@ -46,11 +46,11 @@ export function ghostRun(world: string, track: Track): Run | null {
 
 /** Die Bestzeiten aller Strecken, nur auf diesem Gerät. */
 export class Records {
-  /** Ohne Speicher im Browser gelten sie wenigstens für diesen Besuch. */
+  /** Was der Browser nicht speichern wollte, weil er gesperrt oder voll ist. Es gilt wenigstens für diesen Besuch. */
   private readonly boards = new Map<string, Board>();
 
   of(world: World): Board {
-    return readBoard(loadBoard(world.bestKey)) ?? this.boards.get(world.id) ?? this.begin(world);
+    return this.boards.get(world.id) ?? readBoard(loadBoard(world.bestKey)) ?? this.begin(world);
   }
 
   /** Die Liste beginnt mit dem Geist: Wer schon gefahren ist, soll sich nicht noch einmal beweisen müssen. */
@@ -77,7 +77,7 @@ export class Records {
   }
 
   private keep(world: World, board: Board): void {
-    this.boards.set(world.id, board);
-    saveBoard(world.bestKey, board);
+    if (saveBoard(world.bestKey, board)) this.boards.delete(world.id);
+    else this.boards.set(world.id, board);
   }
 }

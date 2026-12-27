@@ -480,18 +480,22 @@ export class RaceScreen implements Screen {
     audio.perform('voice', 'low', 0.35);
   }
 
-  /** `cruising`: Er war schon im Ziel und rollt aus. */
+  /** `cruising`: Er war schon im Ziel, seitdem lenkt der Autopilot. Dessen Runden zählen nicht. */
   private lapDone(time: number, cruising: boolean): void {
     const { audio, venue: { sim, race, pilot, world } } = this.game;
     const { bestBefore } = this;
+    if (cruising) {
+      sim.bestLap = bestBefore;
+      return;
+    }
     const best = time <= sim.bestLap;
-    if (!cruising) this.fastest = this.fastest ? Math.min(this.fastest, time) : time;
+    this.fastest = this.fastest ? Math.min(this.fastest, time) : time;
     const gap = bestBefore > 0 ? `\u2003${time < bestBefore ? '\u2212' : '+'}${fixed(Math.abs(time - bestBefore), 3)}` : '';
     const last = this.racing && sim.lap === race.laps;
     const over = this.racing && sim.lap > race.laps;
-    if (!cruising) audio.play(over ? 'finish' : best || last ? 'best' : 'lap');
-    if (last && !cruising) audio.perform('voice', 'final', 0.45);
-    if (over && !cruising) this.cheer();
+    audio.play(over ? 'finish' : best || last ? 'best' : 'lap');
+    if (last) audio.perform('voice', 'final', 0.45);
+    if (over) this.cheer();
     if (over) this.say('', 0); // im Ziel spricht das Ergebnis
     else this.say(best ? texts.calls.best : last ? texts.calls.final : texts.calls.lap(sim.lap - 1), 2.5, formatTime(time) + gap, best);
     this.bestBefore = sim.bestLap;
