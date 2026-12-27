@@ -258,6 +258,8 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 :is([data-layout='flat'], [data-layout='tall']) .boost { font-size: 1.6rem; }
 :is([data-layout='flat'], [data-layout='tall']) .results g text { font-size: 1.7rem; }
 [data-layout='flat'] .call { font-size: 2rem; }
+/* „Falsche Richtung“ stieße hochkant sonst an die Abstände links */
+[data-layout='tall'] .message .call { font-size: 2.35rem; }
 [data-layout='flat'] :is(.fore, .aft) { font-size: 1.4rem; }
 /* Auf kleinen Bildern gehört der Platz im Ziel dem Ergebnis */
 #game:is([data-layout='flat'], [data-layout='tall'])[data-panel='result'] :is(.map, .marker, .dots, .gauge) { display: none; }
@@ -508,6 +510,10 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-deck='true'][data-panel='settings'] #stage { overflow: visible; }
 [data-deck='true'][data-panel='settings'] #hud { contain: layout style; }
 [data-deck='true'][data-panel='settings'] #deck { z-index: -1; }
+[data-deck='true'][data-panel='settings'] #deck::before { visibility: hidden; }
+/* Das Bild läuft weich in das Bedienfeld aus, sonst liefe die Kante mitten durch eine Zeile */
+[data-deck='true'][data-panel='settings'] #stage { background: #0d1430; }
+[data-deck='true'][data-panel='settings'] #view { -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%); }
 [data-deck='true'][data-panel='settings'] :is(.map, .gauge) .visor { visibility: hidden; }
 [data-layout='tall'] .dials { gap: min(1.3em, 1.1dvh); margin-top: 1.6em; order: 1; }
 [data-layout='tall'] .dial { grid-template-columns: 15em 6em 16em 6em; height: clamp(44px, 7.8em, 7.9dvh); padding: 0 0.4em 0 1.8em; }

@@ -156,7 +156,7 @@ export class Tuning {
 
   /** Probiert die nächstfeinere Stufe. Das ruckelt kurz, also nur im Stand oder im Dunkeln aufrufen. */
   climb(): void {
-    if (!this.climbing) return;
+    if (this.fixed || !this.climbing) return;
     const { quality } = this;
     const next = quality.level - 1;
     this.climbing = next >= 0 && !quality.lowered && fits(this.bench(next, 2), next, quality.goal);

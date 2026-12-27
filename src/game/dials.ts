@@ -41,6 +41,7 @@ export class Dials {
   private readonly settings: Settings;
   private readonly muted: () => boolean;
   private readonly changed: (louder: boolean) => void;
+  private readonly onMove: () => void;
   private readonly box: HTMLElement;
   private rows: readonly Row[] = [];
   private at = 0;
@@ -51,12 +52,13 @@ export class Dials {
   /** So lange noch, bis eine gehaltene Taste weiterzählt, in Sekunden. */
   private wait = 0;
 
-  /** `changed` läuft nach jeder Änderung, mit `louder`, wenn dabei der Ton angehen soll. `muted` sagt, ob er gerade aus ist. */
-  constructor(root: HTMLElement, panel: Panel, settings: Settings, muted: () => boolean, changed: (louder: boolean) => void) {
+  /** `changed` läuft nach jeder Änderung, mit `louder`, wenn dabei der Ton angehen soll, `onMove`, wenn nur eine andere Zeile an der Reihe ist. `muted` sagt, ob der Ton gerade aus ist. */
+  constructor(root: HTMLElement, panel: Panel, settings: Settings, muted: () => boolean, changed: (louder: boolean) => void, onMove: () => void) {
     this.panel = panel;
     this.settings = settings;
     this.muted = muted;
     this.changed = changed;
+    this.onMove = onMove;
     this.box = root.querySelector<HTMLElement>('#panel')!;
     this.box.addEventListener('pointerdown', (e) => { if (this.on && e.button === 0) this.grab(e); });
     this.box.addEventListener('pointermove', (e) => { if (this.pulled) this.pull(e); });
@@ -103,7 +105,8 @@ export class Dials {
     if (to !== null) this.set(key, to);
     const turned = this.index(this.at) !== now;
     const louder = to !== null && this.muted() && HEARD.includes(key);
-    if (this.at !== at || turned || louder) this.changed(louder);
+    if (turned || louder) this.changed(louder);
+    else if (this.at !== at) this.onMove();
     if (turned && key === 'language') this.write();
     else this.draw();
     return false;

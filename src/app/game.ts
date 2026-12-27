@@ -105,7 +105,7 @@ export class Game {
     this.panel = new Panel(root, pads, () => audio.play('pick'));
     this.tuning = new Tuning({ config, display, stage, hud, draw: () => this.draw(0) });
     this.settings = settings;
-    this.dials = new Dials(root, this.panel, this.settings, () => audio.muted, (louder) => this.adjust(louder));
+    this.dials = new Dials(root, this.panel, this.settings, () => audio.muted, (louder) => this.adjust(louder), () => audio.play('pick'));
     this.heed();
     this.choose = new ChooseScreen(this);
     this.hangar = new HangarScreen(this);
