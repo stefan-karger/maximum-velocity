@@ -125,7 +125,7 @@ async function player() {
 
   // Pause mitten in der Fahrt, mit Esc und wenn das Fenster den Blick verliert
   await page.keyboard.press('Escape'); await page.waitForTimeout(150); const held = await read(page); await page.waitForTimeout(400); const later = await read(page);
-  check('Esc hält alles an', held.still && held.offers === 'Resume,Restart,Leave race' && later.clock === held.clock && later.v === held.v, held.offers);
+  check('Esc hält alles an', held.still && held.offers === 'Resume,Restart,Settings,Leave race' && later.clock === held.clock && later.v === held.v, held.offers);
   await page.keyboard.press('Enter'); await page.waitForTimeout(500); const counting = await read(page); const resumed = await until(page, (x) => !x.still, 3000); await page.waitForTimeout(200); const rolling = await read(page);
   check('vor dem Weiterfahren zählt es herunter', counting.hud.panel === 'count' && counting.clock === held.clock && resumed.ok && resumed.after > 500 && rolling.clock > held.clock, `${resumed.after} ms`);
   await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.waitForTimeout(150); const away = await read(page);

@@ -61,8 +61,8 @@ async function ablauf() {
   await page.waitForFunction(() => { const { boosting, alarm } = document.querySelector('#game').dataset; return boosting === 'true' && (alarm ?? '0') !== '0'; }, null, { timeout: 5000 }).catch(() => {}); const hot = await read(page);
   await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.evaluate(() => clearInterval(window.hold));
   const held = await page.evaluate(() => { const { game, race } = window.vibeZero; return { still: game.screen.still, clock: race.clock, words: [...document.querySelectorAll('#panel .choices span')].map((e) => e.textContent).join() }; }); await page.waitForTimeout(300);
-  check('Esc hält das Rennen an', held.still && held.words === 'Resume,Restart,Leave race' && held.clock === await page.evaluate(() => window.vibeZero.race.clock), held.words);
-  await page.keyboard.press('KeyS'); await page.waitForTimeout(80); await page.keyboard.press('KeyS'); await page.waitForTimeout(80); await page.keyboard.press('Enter'); await ready(page);
+  check('Esc hält das Rennen an', held.still && held.words === 'Resume,Restart,Settings,Leave race' && held.clock === await page.evaluate(() => window.vibeZero.race.clock), held.words);
+  for (const key of ['KeyS', 'KeyS', 'KeyS', 'Enter']) { await page.keyboard.press(key); await page.waitForTimeout(80); } await ready(page);
   const e = await read(page); check('und räumt Boost und Warnung ab', hot.flags.boosting === 'true' && hot.flags.alarm !== '0' && e.flags.boosting !== 'true' && e.flags.alarm === '0', `${hot.flags.boosting}/${hot.flags.alarm} → ${e.flags.boosting}/${e.flags.alarm}`);
   check('und „Leave race“ führt zur Auswahl zurück', e.choosing && e.world === 'moondog' && e.race.length === 0 && e.pick.length === 4);
   await page.keyboard.press('KeyA'); await page.waitForTimeout(60); await page.keyboard.press('Enter');
@@ -105,8 +105,8 @@ async function finger() {
     const [tracks, sound] = [await box('.tracks'), await box('.sound')]; check(`${name}: Taste für die Auswahl ist da`, tracks.w >= 48 && tracks.h >= 48 && apart(tracks, sound), `${tracks.x.toFixed(0)}, ${tracks.y.toFixed(0)}`);
     await tap('.go'); await page.waitForTimeout(400); const c = await read(page); check(`${name}: „Start“ zündet die Ampel, die Taste verschwindet`, c.phase === 'lights' && (await box('.tracks')).w === 0);
     await page.waitForTimeout(3200); await tap('.hold'); await page.waitForTimeout(400); const held = await page.evaluate(() => [window.vibeZero.game.screen.still, document.querySelector('.go b').textContent, ...[...document.querySelectorAll('#pads .choices button')].filter((e) => e.checkVisibility()).map((e) => { const r = e.getBoundingClientRect(); return r.height >= 48 && r.right <= innerWidth && r.bottom <= innerHeight ? e.textContent : `${e.textContent} liegt falsch`; })].join());
-    check(`${name}: die Pausentaste hält an, die Worte liegen bei den Daumen`, held === 'true,Resume,Restart,Leave race', held);
-    await page.locator('#pads .choices button').nth(2).tap(); await ready(page); check(`${name}: zurück zur Auswahl`, (await read(page)).choosing);
+    check(`${name}: die Pausentaste hält an, die Worte liegen bei den Daumen`, held === 'true,Resume,Restart,Settings,Leave race', held);
+    await page.locator('#pads .choices button').nth(3).tap(); await ready(page); check(`${name}: zurück zur Auswahl`, (await read(page)).choosing);
     await context.close();
   }
 }
