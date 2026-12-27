@@ -18,8 +18,8 @@ export interface Weather {
   /** Anteil der Teilchen, die eine Leuchtfarbe der Stadt tragen. */
   readonly neon: number;
   /**
-   * Schwerer als Luft: eine Schicht, so hoch in Metern (`BOX` muss ein Vielfaches davon sein), die so weit über die Kamera reicht.
-   * Gilt bis zur vollen Fahrt. Ohne sie reicht es bis in den Himmel.
+   * Schwerer als Luft: eine Schicht, so hoch in Metern, die so weit über die Kamera reicht. In voller Fahrt löst sie sich auf.
+   * Ohne sie reicht es bis in den Himmel.
    */
   readonly layer?: { readonly tall: number; readonly top: number };
   /** Fällt es vom Himmel, bleibt es unter Dächern trocken. */
@@ -43,7 +43,6 @@ const DUST: Rgb = [1.0, 0.9, 0.78];
  */
 export class Air {
   readonly object: Mesh<BufferGeometry, ShaderMaterial>;
-  private readonly drift = new Vector3();
   private readonly ahead = new Vector3();
   private open = 1;
 
@@ -68,13 +67,13 @@ export class Air {
     this.object = new Mesh(g, new ShaderMaterial({
       name: 'luft',
       uniforms: {
-        uTime: shared.uTime, uMid: { value: new Vector3() }, uDrift: { value: this.drift }, uVel: { value: new Vector3() }, uWind: { value: new Vector3() }, uSize: { value: new Vector2(1600, 900) },
+        uTime: shared.uTime, uMid: { value: new Vector3() }, uVel: { value: new Vector3() }, uWind: { value: new Vector3() }, uSize: { value: new Vector2(1600, 900) },
         uFast: { value: 0 }, uRush: { value: 0 }, uAlpha: { value: new Vector2() }, uSway: { value: 0 }, uWide: { value: 0.01 }, uFew: { value: new Vector2() }, uTwinkle: { value: 0 }, uLayer: { value: new Vector2() }, uNeon: { value: 0 },
         uStill: { value: new Vector3() }, uDash: { value: new Vector3() },
       },
       vertexShader: /* glsl */ `
         attribute vec3 aEnd; // Anfang oder Ende, Seite, Nummer
-        uniform float uTime; uniform vec3 uMid; uniform vec3 uDrift; uniform vec3 uVel; uniform vec3 uWind; uniform vec2 uSize;
+        uniform float uTime; uniform vec3 uMid; uniform vec3 uVel; uniform vec3 uWind; uniform vec2 uSize;
         uniform float uFast; uniform float uRush; uniform vec2 uAlpha; uniform float uSway; uniform float uWide; uniform vec2 uFew; uniform float uTwinkle; uniform vec2 uLayer; uniform float uNeon; uniform vec3 uStill; uniform vec3 uDash;
         varying vec3 vC; varying vec3 vAt;
         void main() {
@@ -82,8 +81,10 @@ export class Air {
           // uFew: so viele sind da, und so viele davon schon im Stand
           float dice = fract(aEnd.z * 0.618034); float here = 1.0 - smoothstep(uFew.x - 40.0, uFew.x, aEnd.z); if (here <= 0.0) return;
           float stuff = step(fract(aEnd.z * 0.754878), uFew.y); // sonst Staub
-          vec3 box = vec3(${BOX.toFixed(1)}); vec3 mid = uMid; if (stuff > 0.5) { box.y = uLayer.x; mid.y = uLayer.y; } // Staub ist überall
-          vec3 p = mod(position + uDrift - mid, box) - 0.5 * box; vec3 q = 2.0 * abs(p) / box; float rim = max(q.x, max(q.y, q.z));
+          vec3 box = vec3(${BOX.toFixed(1)}); vec3 mid = uMid; 
+          // Staub ist überall. Aus der Schicht löst sich mit dem Tempo Strich um Strich: Im Looping stünde sie quer und bliebe leer
+          if (stuff > 0.5 && fract(aEnd.z * 0.324718) >= smoothstep(0.5, 1.0, uFast)) { box.y = uLayer.x; mid.y = uLayer.y; }
+          vec3 p = mod(position + uWind * uTime - mid, box) - 0.5 * box; vec3 q = 2.0 * abs(p) / box; float rim = max(q.x, max(q.y, q.z));
           float turn = 6.2832 * dice; p += mid + uSway * vec3(sin(uTime * 1.1 + turn), sin(uTime * 0.7 + turn * 3.0), cos(uTime * 0.9 + turn * 5.0));
           float d = distance(p, cameraPosition);
           // Wer funkelt, ist meist dunkel und blitzt kurz auf
@@ -130,11 +131,9 @@ export class Air {
 
   /** `vel` in m/s, `speed` als Anteil der Höchstgeschwindigkeit, `rush` = Boost von 0 bis 1. */
   update(cam: PerspectiveCamera, vel: Vector3, speed: number, rush: number, weather: Weather, dt: number): void {
-    const { drift, ahead, object: { geometry, material: { uniforms: u } } } = this;
+    const { ahead, object: { geometry, material: { uniforms: u } } } = this;
     const { count, share, wind, sway, size, still, dash, twinkle, neon, layer, rain, amount } = weather;
     this.object.visible = true;
-    const wrap = (x: number, v: number): number => (x + v * dt) % BOX;
-    drift.set(wrap(drift.x, wind[0]), wrap(drift.y, wind[1]), wrap(drift.z, wind[2]));
     (u.uMid!.value as Vector3).copy(cam.position).addScaledVector(cam.getWorldDirection(ahead), AHEAD);
     (u.uVel!.value as Vector3).copy(vel);
     (u.uWind!.value as Vector3).set(...wind);
@@ -151,9 +150,7 @@ export class Air {
     const shown = count * (1 + (share - 1) * fast);
     (u.uFew!.value as Vector2).set(shown, amount);
     u.uTwinkle!.value = twinkle;
-    // In voller Fahrt sind es Striche, die überall vorbeiziehen: Im Looping stünde die Schicht sonst quer und bliebe leer
-    const flat = fast < 1 && layer;
-    (u.uLayer!.value as Vector2).set(flat ? flat.tall : BOX, flat ? cam.position.y + flat.top - flat.tall / 2 : (u.uMid!.value as Vector3).y);
+    (u.uLayer!.value as Vector2).set(layer?.tall ?? BOX, layer ? cam.position.y + layer.top - layer.tall / 2 : (u.uMid!.value as Vector3).y);
     u.uNeon!.value = neon;
     geometry.setDrawRange(0, Math.ceil(shown) * 6);
   }

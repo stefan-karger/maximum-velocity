@@ -24,13 +24,11 @@ describe('Luft', () => {
     const air = new Air(); expect(w.count).toBeLessThanOrEqual(air.object.geometry.getAttribute('position').count / 4);
     air.update(cam, new Vector3(), 0, 0, w, 1 / 60); expect(drawn(air.object.geometry)).toBe(w.count);
     air.update(cam, new Vector3(0, 0, -300), 1, 0, w, 1 / 60); expect(Math.abs(drawn(air.object.geometry) - w.count * w.share)).toBeLessThanOrEqual(1); expect(w.share).toBeLessThan(0.35);
-    if (w.layer) expect(78 / w.layer.tall).toBeCloseTo(Math.round(78 / w.layer.tall), 6);
   });
 
-  // Im Looping stünde eine flache Schicht quer zur Fahrt, dann gäbe es dort keine Striche
-  it('legt den Sand nur bis zur vollen Fahrt in eine flache Schicht', () => {
-    const air = new Air(); const tall = (speed: number): number => { air.update(cam, new Vector3(), speed, 0, SAND, 1 / 60); return (air.object.material.uniforms.uLayer!.value as Vector2).x; };
-    expect(tall(0)).toBe(SAND.layer!.tall); expect(tall(0.3)).toBe(SAND.layer!.tall); expect(tall(1)).toBe(78);
+  it('legt den Sand in eine Schicht dicht unter und über der Kamera', () => {
+    const air = new Air(); air.rest(cam, SAND, 1 / 60); const { x: tall, y: mid } = air.object.material.uniforms.uLayer!.value as Vector2;
+    expect(tall).toBe(SAND.layer!.tall); expect(mid + tall / 2).toBeCloseTo(cam.position.y + SAND.layer!.top);
   });
 
   it('zeigt Tropfen auf der Fahrbahn nur im Stand, im Freien und bei Regen', () => {

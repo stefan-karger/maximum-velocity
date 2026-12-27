@@ -30,5 +30,5 @@ export const blown = (length: number): string => { const k = (per: number): stri
     float bend = 1.5 * sin(m.x * 0.097 + m.y * ${k(121.5)} * 6.2831853 - time * 0.9);
     float thread = texture2D(uWisp, vec2(m.x * 0.0144 + m.y * ${k(129.8)} - time * 0.21, m.y * ${k(14.77)} - m.x * 0.0362 + bend / 13.0)).r;
     float gust = texture2D(uWisp, vec2(m.x * 0.0046 + m.y * ${k(404.3)} - time * 0.09, m.y * ${k(110.2)} - m.x * 0.0048 + bend / 97.0 + time * 0.013)).r;
-    return mix(smoothstep(0.64, 0.90, thread * 0.72 + gust * 0.42), 0.10, smoothstep(120.0, 380.0, far));
+    return mix(smoothstep(0.64, 0.90, thread * 0.84 + gust * 0.28), 0.10, smoothstep(120.0, 380.0, far));
   }`; };
