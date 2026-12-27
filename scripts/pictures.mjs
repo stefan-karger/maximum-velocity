@@ -13,7 +13,7 @@ const FIELD = '?track=saltglass&auto=calm&rivals=29&class=medium';
 const FAST = '?track=saltglass&auto&rivals=29&class=hard';
 const DESERT = '?track=mirage&auto=calm&rivals=29&class=medium';
 /** Das große Bild oben zeigt immer den Limelight in Saltglass, das Aushängeschild des Spiels. */
-const TITLE = 9.8;
+const TITLE = ['?track=saltglass&auto=calm&rivals=29&class=hard&glider=limelight', 24.48];
 const RACE = [2.4, 5.6, 18.4];
 const WIN = 124;
 const TRACK = [12, 18.4, 31.2, 34.4];
@@ -24,7 +24,7 @@ const PIPE = { s: 3700, after: 1.3 };
 const POLAR = [['medium', 'undertow', 3.9], ['medium', 'parallax', 14.6], ['medium', 'longshot', 39.25], ['medium', 'limelight', 114]];
 const FOUNDRY = [['medium', 'limelight', 3.9], ['easy', 'limelight', 10.75], ['medium', 'undertow', 106.75], ['medium', 'parallax', 33.5]];
 /** Zeitfahren: Sekunden seit der Linie. In der dritten Runde geht er kurz vom Gas und zieht vor dem Bild zur Seite, so ist der Geist der zweiten zu sehen. */
-const TRIAL = { at: 11.4, late: 0.3, aside: 0.45 };
+const TRIAL = { at: 10.2, late: 0.12, aside: 0.45 };
 /** Zehn fahren in jedem Cup ganz hinten. */
 const LATE = Array.from({ length: 10 }, (_, i) => 19 + i);
 /** Ein halber Cup auf Medium: wer in den ersten beiden Rennen in welcher Reihenfolge ankam. -1 ist der Spieler. */
@@ -71,7 +71,7 @@ try {
     if (all.every(existsSync)) magick('montage', ...all, '-tile', '3x', '-geometry', '+2+2', '-background', '#0a1020', '-quality', '84', 'docs/tiles/modes.jpg');
   };
   await page.setViewportSize({ width: 1600, height: 900 });
-  if (want('titel')) magick(...(await stops(page, `${FAST}&glider=limelight`, [TITLE], 'titel')), '-quality', '88', 'docs/title.jpg');
+  if (want('titel')) magick(...(await stops(page, TITLE[0], [TITLE[1]], 'titel')), '-quality', '88', 'docs/title.jpg');
   if (want('rennen')) {
     const files = [...(await stops(page, FIELD, RACE, 'rennen')), ...(await stops(page, FAST, [WIN], 'ziel'))];
     four(files, 'docs/race.jpg');
