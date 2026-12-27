@@ -1,7 +1,7 @@
 import type { ShipParams } from '../../sim/params';
 import { HANDLING as LIMELIGHT } from '../limelight/handling';
 
-/** Der Schnellste auf der Geraden. Nimmt weite Bögen, beschleunigt langsam und verträgt wenig. Alles Übrige wie beim Limelight. */
+/** Nur was vom Limelight abweicht. Was die Namen bedeuten, steht in sim/params.ts. */
 export const HANDLING: ShipParams = {
   ...LIMELIGHT,
   maxSpeed: 282,

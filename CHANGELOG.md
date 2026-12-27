@@ -4,14 +4,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-27
+
+Every track has its own song.
+
 ### Added
 
 - **Every track has its own song.** “Polar Voltage” on Moondog Ridge, “Glass Dunes” on Mirage Meridian and “Molten Line” on Nightpour Foundry. Saltglass Barrage keeps “Neon Velocity”.
 - **Music for the menus.** The calmer “Holding Pattern” plays from the start screen to the hangar and fades over into the song of the track when the race opens.
+- **A new [trailer with titles](https://stefan-karger.github.io/maximum-velocity/trailer-titles.mp4).** 28 seconds with the new name, the drawn gliders, the full grid of 29 rivals and the song of each track.
 
 ### Changed
 
 - **Free to reuse.** Code, models and graphics are now under the MIT License. Music and recordings stay with the game.
+
+### Removed
+
+- **The descriptions of the gliders.** Guide and README now show their names and the four values, like the game does.
 
 ## [0.27.0] - 2026-12-27
 
@@ -302,11 +311,11 @@ Three new gliders.
 
 ### Added
 
-- **Parallax**, number 11: two hulls under an arch with the cockpit between them. The strongest shield, but slow to turn.
-- **Undertow**, number 64: a flying wing with raised tips. Turns and accelerates best, but lacks top speed.
-- **Longshot**, number 47: a needle with one big ring turbine. The fastest, with the thinnest shield.
+- **Parallax**, number 11: two hulls under an arch with the cockpit between them.
+- **Undertow**, number 64: a flying wing with raised tips.
+- **Longshot**, number 47: a needle with one big ring turbine.
 - Choose your glider after the track: it stands at the starting gate, with bars for top speed, thrust, agility and shield. Left or right and the next one rolls in. The browser remembers your choice.
-- Your rivals drive all four gliders, each one what suits their style: those who bump take the shield, those who lurk in your slipstream the top speed.
+- Your rivals drive all four gliders, each one what suits their style.
 - A shorter trailer with all four gliders.
 
 ### Changed

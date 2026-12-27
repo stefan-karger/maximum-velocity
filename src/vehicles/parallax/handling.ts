@@ -1,7 +1,7 @@
 import type { ShipParams } from '../../sim/params';
 import { HANDLING as LIMELIGHT } from '../limelight/handling';
 
-/** Liegt satt und steckt viel ein, wechselt aber träge die Richtung. Alles Übrige wie beim Limelight. */
+/** Nur was vom Limelight abweicht. Was die Namen bedeuten, steht in sim/params.ts. */
 export const HANDLING: ShipParams = {
   ...LIMELIGHT,
   maxSpeed: 277,

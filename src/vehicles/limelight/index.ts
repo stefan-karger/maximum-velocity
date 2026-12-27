@@ -3,7 +3,7 @@ import type { Vehicle } from '../types';
 import { HANDLING } from './handling';
 import { FORM, RACE_NUMBER } from './model';
 
-/** Ausgewogen, weiß, schwarz und blau mit roten Akzenten. */
+/** Weiß, schwarz und blau mit roten Akzenten. */
 export const LIMELIGHT: Vehicle = {
   id: 'limelight',
   name: 'Limelight',

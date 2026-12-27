@@ -1,7 +1,7 @@
 // Prüft den Ton in Chrome: Musik erst nach dem Start, M und das Symbol am Handy, Merken, verdeckter Tab, die Naht der Schleife
-// und ob jeder Klang im richtigen Augenblick kommt. Braucht laufendes npm run dev. node scripts/e2e-sound.mjs [keys|gamepad|effects|wake|passing|travel|recipes|packs|missing|silent|seam|change|early|touch|title|songs]
+// und ob jeder Klang im richtigen Augenblick kommt. Braucht laufendes npm run dev. node scripts/e2e-sound.mjs [keys|gamepad|effects|wake|passing|travel|recipes|packs|missing|silent|seam|change|early|touch|title|songs|cup]
 import { chromium } from 'playwright-core';
-import { inCards, inGrid, inHangar, inTracks, last, next, toTracks } from './flow.mjs';
+import { inCards, inGrid, inHangar, inTracks, last, next, toCards, toTracks } from './flow.mjs';
 
 const base = process.env.BASE_URL ?? 'http://localhost:5188';
 const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=en-US', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -400,20 +400,26 @@ async function travel(name, [key, world, kind], options) {
   await page.context().close();
 }
 
+/** Merkt sich, welche langen Schleifen gerade laufen. */
+const loops = () => {
+  const { start, stop } = AudioBufferSourceNode.prototype;
+  window.running = [];
+  AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer.duration > 60) window.running.push({ end: this.loopEnd, at: performance.now(), node: this }); return start.apply(this, a); };
+  AudioBufferSourceNode.prototype.stop = function (...a) { window.running = window.running.filter((r) => r.node !== this); return stop.apply(this, a); };
+};
+/** Wartet, bis genau dieses Stück läuft und kein anderes. */
+async function listener(page) {
+  const ends = await page.evaluate(async () => { const all = await import('/src/audio/songs/index.ts'); return Object.fromEntries(Object.values(all).filter((s) => s.title).map((s) => [s.title, s.to])); });
+  return (title, ms = 8000) => until(page, () => page.evaluate((end) => window.running.length === 1 && Math.abs(window.running[0].end - end) < 1e-3, ends[title]), ms);
+}
+
 /** Welches Stück wo spielt: eines im Menü, im Rennen das der Strecke. Und dass es dort bald einsetzt, ohne dass das Bild stockt. */
 async function songs(name, options) {
-  const heard = () => {
-    const { start, stop } = AudioBufferSourceNode.prototype;
-    window.running = [];
-    AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer.duration > 60) window.running.push({ end: this.loopEnd, at: performance.now(), node: this }); return start.apply(this, a); };
-    AudioBufferSourceNode.prototype.stop = function (...a) { window.running = window.running.filter((r) => r.node !== this); return stop.apply(this, a); };
-  };
-  const { page, seen } = await open(options, heard, '?rivals=29&class=medium');
+  const { page, seen } = await open(options, loops, '?rivals=29&class=medium');
   await last(page, 'race');
   await page.reload();
   await page.waitForFunction(() => window.velocity?.titled);
-  const ends = await page.evaluate(async () => { const all = await import('/src/audio/songs/index.ts'); return Object.fromEntries(Object.values(all).filter((s) => s.title).map((s) => [s.title, s.to])); });
-  const playing = (title, ms = 8000) => until(page, () => page.evaluate((end) => window.running.length === 1 && Math.abs(window.running[0].end - end) < 1e-3, ends[title]), ms);
+  const playing = await listener(page);
   await toTracks(page);
   check(`${name}: in der Auswahl der Strecke läuft das Menüstück`, await playing('Holding Pattern'));
   await page.keyboard.press('ArrowRight');
@@ -434,6 +440,36 @@ async function songs(name, options) {
   await page.keyboard.press('Escape');
   await inTracks(page);
   check(`${name}: zurück in der Auswahl wieder das Menüstück`, await playing('Holding Pattern'));
+  check(`${name}: keine Fehler`, seen.errors.length === 0, seen.errors.join(' | '));
+  await page.context().close();
+}
+
+/** Im Cup: Unter dem Zwischenstand läuft das Stück der Strecke weiter, das nächste lädt schon und beginnt erst im nächsten Rennen. */
+async function cup(name, options) {
+  const { page, seen } = await open(options, loops, '?level=4');
+  await toCards(page);
+  const playing = await listener(page);
+  await page.keyboard.press('Enter');
+  await inHangar(page);
+  await page.keyboard.press('Enter');
+  await inGrid(page);
+  for (const [here, coming] of [['Neon Velocity', 'polar-voltage'], ['Polar Voltage', 'glass-dunes'], ['Glass Dunes', 'molten-line'], ['Molten Line', null]]) {
+    check(`${name}: im Rennen ${here}`, await playing(here));
+    const began = await page.evaluate(() => window.running[0]?.at);
+    await page.keyboard.down('KeyW');
+    await page.waitForFunction(() => window.velocity.race.phase === 'green' && window.velocity.race.clock > 0.6, null, { timeout: 15000 });
+    await page.evaluate(() => { const { race, me } = window.velocity; const goal = race.laps * me.sim.track.length; me.sim.energy = 90; me.sim.odometer = goal - 100; me.sim.lap = race.laps; me.sim.nextLine = goal; });
+    await page.waitForFunction(() => window.velocity.me.finish > 0, null, { timeout: 15000 });
+    await page.keyboard.up('KeyW');
+    const shows = (panel) => page.waitForFunction((p) => document.querySelector('#game').dataset.panel === p, panel, { timeout: 20000 });
+    await shows('result'); await page.waitForTimeout(1200);
+    await page.keyboard.press('Enter'); await shows(coming ? 'table' : 'honor'); await page.waitForTimeout(1500);
+    check(`${name}: ${coming ? 'unter dem Zwischenstand' : 'bei der Siegerehrung'} läuft es ohne Unterbrechung weiter`, await playing(here, 500) && began === await page.evaluate(() => window.running[0].at));
+    if (!coming) break;
+    check(`${name}: das nächste ist schon geladen`, await until(page, async () => seen.names.includes(coming), 4000), seen.names.join());
+    await page.keyboard.press('Enter'); await inGrid(page);
+  }
+  check(`${name}: jedes Stück wurde einmal geladen`, seen.songs === 5 && new Set(seen.names).size === 5, seen.names.join());
   check(`${name}: keine Fehler`, seen.errors.length === 0, seen.errors.join(' | '));
   await page.context().close();
 }
@@ -615,6 +651,7 @@ const parts = {
   passing: [() => passing('saltglass'), () => passing('mirage')], packs: [packs], missing: [missing],
   travel: [() => travel('Unterwegs', ['ArrowRight', 'moondog', 'ice'], { viewport: { width: 640, height: 360 } }), () => travel('Unterwegs am Handy', ['ArrowLeft', 'nightpour', 'heat'], { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })],
   songs: [() => songs('Stücke', { viewport: { width: 960, height: 540 } })],
+  cup: [() => cup('Cup', { viewport: { width: 960, height: 540 } })],
   change: [change], silent: [silent], seam: [seam], recipes: [recipes],
 };
 const only = process.argv[2];

@@ -90,12 +90,14 @@ Held sideways, you see more of the track. Held upright, the whole picture stays 
 
 ![The four gliders side by side: from the front, from above and from behind](glider.jpg)
 
-| No. | Glider | Made for |
-| --- | --- | --- |
-| 25 | **Limelight** | Everyone. No weak spot, a good first choice |
-| 11 | **Parallax** | Bumping. The strongest shield, but it is slow to turn and accelerate |
-| 64 | **Undertow** | Corners. Turns and accelerates best, but lacks top speed on the straights |
-| 47 | **Longshot** | Clean lines. The fastest of them all, but every scrape hurts |
+| No. | Glider | Top speed | Thrust | Agility | Shield |
+| --- | --- | --- | --- | --- | --- |
+| 25 | **Limelight** | 6 | 6 | 5 | 7 |
+| 11 | **Parallax** | 5 | 5 | 3 | 9 |
+| 64 | **Undertow** | 4 | 9 | 10 | 5 |
+| 47 | **Longshot** | 9 | 4 | 4 | 4 |
+
+The values are the bars you see when you choose a glider, out of ten.
 
 A practised driver gets around each track in almost the same time with any of them: the difference is less than two percent.
 

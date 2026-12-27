@@ -35,7 +35,7 @@ On desktop or phone, with keyboard, gamepad or touch, in English or German. Noth
 
 ![Four gliders side by side: white, blue and red; two red hulls under a white arch; a violet flying wing; a yellow needle](docs/tiles/gliders.jpg)
 
-From left to right: **Limelight** has no weak spot, **Parallax** is the toughest, **Undertow** turns best, and **Longshot** is the fastest but the most fragile.
+From left to right: **Limelight**, **Parallax**, **Undertow** and **Longshot**. [Their values](docs/GUIDE.md#the-gliders)
 
 ## Controls
 
