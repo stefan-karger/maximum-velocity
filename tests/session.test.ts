@@ -119,7 +119,7 @@ describe('Abstand im Zwischenstand', () => {
 });
 
 describe('Pause', () => {
-  const none: Presses = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false };
+  const none: Presses = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false, times: false };
   /** Wählt immer, was `pick` nennt. */
   const make = () => {
     const seen: string[] = [];

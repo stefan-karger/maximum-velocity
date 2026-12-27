@@ -1,6 +1,7 @@
 import { Matrix4, Vector3, type Object3D } from 'three';
-import { loadRun, saveRun } from '../../app/storage';
-import { playable, Playback, Recorder, type GhostPose, type Run } from '../../sim/ghost';
+import { ghostRun } from '../../app/records';
+import { saveRun } from '../../app/storage';
+import { Playback, Recorder, type GhostPose, type Run } from '../../sim/ghost';
 import type { ShipSim } from '../../sim/ship-sim';
 import type { Track } from '../../track/track';
 import { VEHICLES } from '../../vehicles';
@@ -41,7 +42,7 @@ export class Ghost {
   /** Holt die Bestzeit dieser Strecke. */
   visit(world: string, track: Track): void {
     this.world = world;
-    const [here, stored] = [this.runs.get(world) ?? null, load(world, track)];
+    const [here, stored] = [this.runs.get(world) ?? null, ghostRun(world, track)];
     this.best = here && stored ? (stored.time < here.time ? stored : here) : here ?? stored;
   }
 
@@ -70,7 +71,7 @@ export class Ghost {
     this.best = this.recorder.finish(sim, time, glider);
     this.runs.set(this.world, this.best);
     // In einem zweiten Tab fuhr jemand vielleicht schon schneller
-    if ((load(this.world, sim.track)?.time ?? Infinity) > time) saveRun(this.world, this.best);
+    if ((ghostRun(this.world, sim.track)?.time ?? Infinity) > time) saveRun(this.world, this.best);
     return true;
   }
 
@@ -126,11 +127,5 @@ export class Ghost {
 
 /** In Schräglage angehoben wie der Spieler. */
 const lift = ({ pos, normal, roll }: GhostPose): Vector3 => pos.addScaledVector(normal, clearance(roll));
-
-/** Die gespeicherte Fahrt, wenn sie zu dieser Strecke passt. */
-function load(world: string, track: Track): Run | null {
-  const run = loadRun(world);
-  return run && playable(run) && Math.abs(run.length - track.length) < 0.5 ? run : null;
-}
 
 const blank = (): GhostPose => ({ pos: new Vector3(), forward: new Vector3(), normal: new Vector3(), roll: 0, power: 0, gone: true });

@@ -3,8 +3,9 @@ import type { Game } from '../../app/game';
 import type { Screen } from '../../app/screen';
 import { loadRocket, saveBest, saveRocket } from '../../app/storage';
 import { EnergyAlarm } from '../../game/alarm';
+import type { Entry } from '../../app/records';
 import { CUP, YOU } from '../../game/cup';
-import type { Choice } from '../../game/drivers';
+import { DRIVERS, type Choice } from '../../game/drivers';
 import type { HudState } from '../../game/hud';
 import type { Presses } from '../../game/input';
 import type { Option } from '../../game/panel';
@@ -78,6 +79,8 @@ export class RaceScreen implements Screen {
   private halting = false;
   /** Schnellste Runde seit dem letzten Start. */
   private fastest = 0;
+  /** Im Ziel des Zeitfahrens: die Bestzeiten und an welcher Stelle die neue steht. */
+  private listed: { list: readonly Entry[]; placed: number } = { list: [], placed: -1 };
   /** Bestzeit vor der letzten Zieldurchfahrt, für den Abstand in der Meldung. */
   private bestBefore = 0;
   private messageLeft = 0;
@@ -103,7 +106,7 @@ export class RaceScreen implements Screen {
     this.panel = {
       kmh: 0, energy: 0, maxEnergy: 100, boosting: false, draft: false, boostReady: true, recharging: false, lap: 1,
       lapTime: 0, lastLap: 0, bestLap: 0, wrongWay: false, message: '', detail: '', record: false, showHelp: false, x: 0, z: 0,
-      alarm: 0, pulse: 0, race: null, trial: null, me: game.venue.me, fastest: 0, event: '', tip: '', level: this.choice, cup: false,
+      alarm: 0, pulse: 0, race: null, trial: null, me: game.venue.me, fastest: 0, broken: false, event: '', tip: '', level: this.choice, cup: false,
     };
     this.flight = new Flight(game.root);
     // Am Touchscreen startet der Finger beim Aufsetzen, der Ton öffnet erst beim Loslassen. Die erste Lampe kommt dann nach
@@ -497,15 +500,20 @@ export class RaceScreen implements Screen {
 
   /** Im Ziel: Die Menge jubelt oder das Horn der Station grüßt, je weiter vorn, desto lauter, und der Ansager nennt den Platz. Allein zählt nur die Zeit. */
   private cheer(): void {
-    const { audio, panel, vehicle, venue: { pilot, sim, world, me: { finish, place } } } = this.game;
+    const { audio, config, panel, records, vehicle, venue: { pilot, sim, world, me: { finish, place } } } = this.game;
     if (!pilot) panel.show('result', '', this.offers, LOCK);
     audio.quiet('voice'); // was er noch sagen wollte, zählt nicht mehr
     if (this.trial) {
+      // Erst die Liste, sie beginnt sonst mit dem neuen Geist
+      const placed = pilot ? -1 : records.trial(world, finish, vehicle.id);
+      this.listed = { list: records.of(world).trial, placed };
       const record = this.ghost.finish(sim, finish, vehicle.id);
       if (record) audio.play('best');
       audio.play(`crowd-${world.id}`, record ? 1 : 0.4);
       return;
     }
+    // Ein kleineres Feld aus der Adresse zählt nicht
+    this.panel.broken = !pilot && this.choice !== 'solo' && config.rivals === DRIVERS.length && records.race(world, this.choice, finish, vehicle.id);
     audio.play(`crowd-${world.id}`, place === 1 ? 1 : place <= 3 ? 0.8 : place <= CALLED ? 0.55 : 0.3);
     if (place <= CALLED) audio.perform('voice', `place-${place}`, 1.3);
   }
@@ -628,7 +636,7 @@ export class RaceScreen implements Screen {
     panel.lapTime = sim.lapTime;
     // Aus dem Stand zählt nur gegen aus dem Stand: Im Zeitfahren ist die Bestzeit die des Geists, nicht die schnellste Runde
     const { finish } = venue.me;
-    panel.trial = this.trial ? { target: ghost.target, gap: finish ? finish - ghost.target : ghost.gap(sim, race.clock), at: ghost.at } : null;
+    panel.trial = this.trial ? { target: ghost.target, gap: finish ? finish - ghost.target : ghost.gap(sim, race.clock), at: ghost.at, ...this.listed } : null;
     panel.lastLap = this.trial ? 0 : sim.lastLap;
     panel.bestLap = this.trial ? ghost.best?.time ?? 0 : sim.bestLap;
     panel.wrongWay = this.wrongWayFor > 0.8;

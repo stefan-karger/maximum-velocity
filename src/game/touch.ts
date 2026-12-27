@@ -22,8 +22,8 @@ export type Stand = 'title' | 'modes' | 'pick' | 'hangar' | 'wait' | 'run' | 'me
 const WORD = { title: 'start', modes: 'next', pick: 'next', hangar: 'race', wait: 'start', run: 'boost' } as const satisfies Record<Exclude<Stand, 'menu'>, string>;
 
 /** Was angetippt wurde. */
-export interface Taps { boost: boolean; enter: boolean; sure: boolean; leave: boolean; settings: boolean }
-const NOTHING: Taps = { boost: false, enter: false, sure: false, leave: false, settings: false };
+export interface Taps { boost: boolean; enter: boolean; sure: boolean; leave: boolean; settings: boolean; times: boolean }
+const NOTHING: Taps = { boost: false, enter: false, sure: false, leave: false, settings: false, times: false };
 
 /**
  * Steuerung mit den Daumen. Gas gibt der Gleiter selbst. Links lenkt ein Schieber, der dort entsteht, wo der Daumen aufsetzt.
@@ -142,6 +142,7 @@ export class TouchPads {
     // Gewählt wird beim Loslassen, erst dann gibt der Browser den Ton dazu frei
     if (lifted && (pad === 'tracks' || pad === 'pause')) this.taps.leave = true;
     if (lifted && pad === 'settings') this.taps.settings = true;
+    if (lifted && pad === 'times') this.taps.times = true;
     if (pad !== 'steer') return;
     this.steer = this.lean = 0;
     this.zone.dataset.lean = '0';
@@ -179,6 +180,7 @@ export class TouchPads {
     into.sure ||= taps.sure;
     into.leave ||= taps.leave;
     into.settings ||= taps.settings;
+    into.times ||= taps.times;
     Object.assign(taps, NOTHING);
   }
 

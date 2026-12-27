@@ -9,7 +9,7 @@ const KEYS: Record<string, string> = {
   KeyD: 'right', ArrowRight: 'right',
   KeyQ: 'leanLeft', KeyE: 'leanRight',
   ShiftLeft: 'drift', ShiftRight: 'drift',
-  Space: 'boost', KeyR: 'reset', KeyO: 'settings', Escape: 'leave', Enter: 'enter', NumpadEnter: 'enter',
+  Space: 'boost', KeyR: 'reset', KeyO: 'settings', KeyB: 'times', Escape: 'leave', Enter: 'enter', NumpadEnter: 'enter',
 };
 /** In den Auswahlen geht es auch mit diesen Tasten los. Wo es ein Oben und Unten gibt, gehört W dorthin, dort gilt `sure`. */
 const ALSO_ENTER = ['throttle', 'boost', 'enter'];
@@ -24,7 +24,7 @@ const DEADZONE = 0.12;
 /** Tasten am Gamepad, die beim Drücken zählen, als Bits ihrer Nummern. */
 const PAD = { a: 1 << 0, b: 1 << 1, x: 1 << 2, y: 1 << 3, back: 1 << 8, start: 1 << 9, up: 1 << 12, down: 1 << 13, left: 1 << 14, right: 1 << 15 } as const;
 
-const NOTHING: Presses & { boost: boolean } = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false, boost: false };
+const NOTHING: Presses & { boost: boolean } = { any: false, step: 0, hold: 0, rise: 0, tap: null, enter: false, sure: false, leave: false, back: false, pause: false, reset: false, settings: false, times: false, boost: false };
 
 /** Was in diesem Bild neu gedrückt wurde. Jeder Druck zählt genau einmal, auch wenn die Taste liegen bleibt. Nur `hold` nennt, was gerade unten ist. */
 export interface Presses {
@@ -52,6 +52,8 @@ export interface Presses {
   reset: boolean;
   /** Zu den Einstellungen und zurück. Am Gamepad ist es Y, das in der Fahrt driftet. */
   settings: boolean;
+  /** Zu den Bestzeiten und zurück. Am Gamepad ist es X, das in der Fahrt den Boost zündet. */
+  times: boolean;
 }
 
 /** Tastatur, Gamepad (Standardbelegung) und Touch: einmal je Bild poll(), wer fährt, holt sich danach mit drive() die Steuerung. */
@@ -97,6 +99,7 @@ export class InputReader {
       if (action === 'boost') this.next.boost = true;
       if (action === 'reset') this.next.reset = true;
       if (action === 'settings') this.next.settings = true;
+      if (action === 'times') this.next.times = true;
       if (ALSO_ENTER.includes(action)) this.next.enter = true;
       if (SURE.includes(action)) this.next.sure = true;
       if (action === 'throttle') this.next.rise = -1;
@@ -137,7 +140,7 @@ export class InputReader {
     if (fresh) next.any = true;
     if (fresh & (PAD.a | PAD.start)) next.enter = next.sure = true;
     if (fresh & PAD.b) next.back = true;
-    if (fresh & PAD.x) next.boost = true;
+    if (fresh & PAD.x) next.boost = next.times = true;
     if (fresh & PAD.y) next.settings = true;
     if (fresh & PAD.back) next.leave = true;
     if (fresh & PAD.start) next.pause = true;

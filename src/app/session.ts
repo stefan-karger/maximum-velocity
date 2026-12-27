@@ -3,7 +3,7 @@ import { LEVELS, MODES, type Choice, type LevelName, type Mode } from '../game/d
 import { VEHICLES } from '../vehicles';
 import type { World } from '../worlds';
 import type { Config } from './config';
-import { loadChoice, loadCup, loadMode, loadTrophies, saveChoice, saveCup, saveMode, saveTrophy } from './storage';
+import { loadChoice, loadCup, loadMode, loadPoints, loadTrophies, saveChoice, saveCup, saveMode, saveTrophy } from './storage';
 
 /** Was gespielt wird: Spielart, Klasse und der angefangene Cup. Übersteht das Neuladen. */
 export class Session {
@@ -15,6 +15,8 @@ export class Session {
   private kept: CupRun | null;
   /** Bester Platz im Cup je Klasse. */
   readonly trophies: Record<string, number> = loadTrophies();
+  /** Und die meisten Punkte. */
+  readonly highs: Record<string, number> = loadPoints();
 
   constructor({ choice, rivals, auto, direct }: Pick<Config, 'choice' | 'rivals' | 'auto' | 'direct'>) {
     // Messfahrten hängen nie davon ab, was jemand zuletzt gespielt hat
@@ -69,8 +71,10 @@ export class Session {
     saveCup(this.kept);
     if (!this.complete) return;
     const { level } = this.cup;
-    this.trophies[level] = Math.min(this.trophies[level] ?? Infinity, this.mine.place);
-    saveTrophy(level, this.mine.place);
+    const { place, points } = this.mine;
+    this.trophies[level] = Math.min(this.trophies[level] ?? Infinity, place);
+    this.highs[level] = Math.max(this.highs[level] ?? 0, points);
+    saveTrophy(level, place, points);
   }
 
   get table(): Standing[] {

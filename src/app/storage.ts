@@ -10,6 +10,7 @@ const CHOICE = 'vibe-zero.choice.v1';
 const MODE = 'vibe-zero.mode.v1';
 const CUP = 'vibe-zero.cup.v1';
 const TROPHIES = 'vibe-zero.trophies.v1';
+const POINTS = 'vibe-zero.cup-points.v1';
 const ROCKET = 'vibe-zero.rocket';
 const MUTED = 'vibe-zero.muted';
 const SETTINGS = 'vibe-zero.settings.v1';
@@ -46,18 +47,22 @@ export const saveMode = (mode: string): void => write(MODE, mode);
 export const loadCup = (): string | null => read(CUP);
 export const saveCup = (cup: object | null): void => write(CUP, cup ? JSON.stringify(cup) : '');
 
-/** Bester Platz im Cup je Klasse. */
-export function loadTrophies(): Record<string, number> {
+/** Eine Zahl je Klasse, alles andere fällt weg. */
+function numbers(key: string): Record<string, number> {
   try {
-    const kept = JSON.parse(read(TROPHIES) ?? '{}') as Record<string, unknown>;
+    const kept = JSON.parse(read(key) ?? '{}') as Record<string, unknown>;
     return Object.fromEntries(Object.entries(kept).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) > 0));
   } catch {
     return {};
   }
 }
-export function saveTrophy(level: string, place: number): void {
-  const kept = loadTrophies();
-  if (place < (kept[level] ?? Infinity)) write(TROPHIES, JSON.stringify({ ...kept, [level]: place }));
+/** Bester Platz und meiste Punkte im Cup je Klasse. */
+export const loadTrophies = (): Record<string, number> => numbers(TROPHIES);
+export const loadPoints = (): Record<string, number> => numbers(POINTS);
+export function saveTrophy(level: string, place: number, points: number): void {
+  const [places, most] = [loadTrophies(), loadPoints()];
+  if (place < (places[level] ?? Infinity)) write(TROPHIES, JSON.stringify({ ...places, [level]: place }));
+  if (points > (most[level] ?? 0)) write(POINTS, JSON.stringify({ ...most, [level]: points }));
 }
 
 /** Zuletzt gewählte Klasse. Bis 0.21.1 stand hier auch das Zeitfahren, als `solo`. */
@@ -67,6 +72,11 @@ export const saveChoice = (choice: string): void => write(CHOICE, choice);
 /** Bestzeit in Sekunden, 0 = noch keine. Der Schlüssel steht bei der Strecke. */
 export const loadBest = (key: string): number => Number(read(key) ?? (FORMER[key] ? read(FORMER[key]) : null)) || 0;
 export const saveBest = (key: string, seconds: number): void => write(key, String(seconds));
+
+/** Die Liste der Bestzeiten einer Strecke, siehe records.ts. Sie liegt neben ihrer Bestzeit: Wer dort eine neue Fassung zählt, beginnt auch hier von vorn. */
+const BOARD = (bestKey: string): string => bestKey.replace('.best.', '.times.');
+export const loadBoard = (bestKey: string): string | null => read(BOARD(bestKey));
+export const saveBoard = (bestKey: string, board: object): void => write(BOARD(bestKey), JSON.stringify(board));
 
 /** Beste Runde im Zeitfahren mit der ganzen Fahrt, je Strecke. Gut 1 KB je Sekunde, bei schnellen Runden 50 bis 65. */
 const RUN = (world: string): string => `vibe-zero.trial.${world}.v1`;

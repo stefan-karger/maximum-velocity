@@ -17,7 +17,7 @@ export class Outline {
   readonly span: number;
   readonly wide: number;
   readonly points: Point[] = [];
-  private readonly finish: readonly [Point, Point];
+  readonly finish: readonly [Point, Point];
   private readonly x0: number;
   private readonly z1: number;
   private visor: Visor | null = null;

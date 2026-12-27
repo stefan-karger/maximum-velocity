@@ -2,6 +2,7 @@ import type { Hud } from '../game/hud';
 import type { InputReader, Presses } from '../game/input';
 import { Dials } from '../game/dials';
 import { Panel } from '../game/panel';
+import { Times } from '../game/times';
 import type { Mixer } from '../audio/mixer';
 import type { Stage } from '../game/stage';
 import type { TouchPads } from '../game/touch';
@@ -20,6 +21,7 @@ import type { World } from '../worlds';
 import type { Config } from './config';
 import { Curtain } from './curtain';
 import type { Display } from './display';
+import { Records } from './records';
 import { Recovery } from './recovery';
 import { createReport } from './report';
 import type { Screen } from './screen';
@@ -75,6 +77,9 @@ export class Game {
   readonly settings: Settings;
   /** Der Bildschirm für die Einstellungen. */
   readonly dials: Dials;
+  /** Die Bestzeiten aller Strecken und der Bildschirm dafür. */
+  readonly records = new Records();
+  readonly times: Times;
   /** Was gerade zu sehen ist. */
   screen: Screen;
   /** Eine neue Größe leert die Leinwand. Dann zeichnet auch, wer gerade stillsteht. */
@@ -106,6 +111,7 @@ export class Game {
     this.tuning = new Tuning({ config, display, stage, hud, draw: () => this.draw(0) });
     this.settings = settings;
     this.dials = new Dials(root, this.panel, this.settings, () => audio.muted, (louder) => this.adjust(louder), () => audio.play('pick'));
+    this.times = new Times(root, this.panel, this.records, () => audio.play('pick'));
     this.heed();
     this.choose = new ChooseScreen(this);
     this.hangar = new HangarScreen(this);

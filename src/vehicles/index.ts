@@ -19,3 +19,6 @@ export const ratings = (h: ShipParams): readonly (readonly ['speed' | 'thrust' |
   ['agility', share(0.82, 1.2, h.turnHigh * (0.75 + 0.25 * h.steerRise / 12))],
   ['shield', share(0.38, 0.12, h.wallDamage)],
 ];
+
+/** Name zum Kurznamen, leer, wenn es ihn nicht mehr gibt. */
+export const gliderOf = (id: string): string => VEHICLES.find((v) => v.id === id)?.name ?? '';

@@ -6,7 +6,7 @@ import type { TouchPads } from './touch';
 export interface Option { id: string; text: string; short?: string }
 
 /** Was gerade über dem Bild liegt. Danach richtet style.css, was von der Anzeige bleibt und ob das Bild dahinter unscharf ist. */
-export type PanelKind = 'none' | 'pause' | 'settings' | 'count' | 'result' | 'table' | 'honor';
+export type PanelKind = 'none' | 'pause' | 'settings' | 'times' | 'count' | 'result' | 'table' | 'honor';
 
 /** Fläche für alles, was nicht zur Fahrt gehört: Pause, Ergebnis, Zwischenstand und Siegerehrung. Dazu gehört höchstens eine Reihe Worte, von denen eines gewählt wird. */
 export class Panel {

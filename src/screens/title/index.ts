@@ -198,8 +198,9 @@ export class TitleScreen implements Screen {
 
   private pick(dt: number, pressed: Presses): void {
     const { game, cards } = this;
-    if (game.dials.on) {
-      if (!game.dials.update(dt, pressed)) return;
+    const over = [game.dials, game.times].find((o) => o.on);
+    if (over) {
+      if (!over.update(dt, pressed)) return;
       game.audio.play('pick');
       cards.layout(game.stage.device); // vielleicht in einer anderen Sprache
       game.pads.stand = 'modes';
@@ -211,7 +212,8 @@ export class TitleScreen implements Screen {
     if (!verdict) return;
     game.audio.play('pick');
     if (verdict === 'settings') game.dials.open();
-    if (verdict === 'settings' || verdict === 'moved') return;
+    if (verdict === 'times') game.times.open(game.venue.world);
+    if (verdict === 'settings' || verdict === 'times' || verdict === 'moved') return;
     this.dealt = false;
     this.age = OPEN;
     if (verdict === 'go') this.go();

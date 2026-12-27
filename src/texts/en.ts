@@ -16,6 +16,8 @@ export const EN = {
   point: '.',
   /** So viele rem weiter außen beginnen die Zahlen hinter „Lap“, „Best“ und „Last“, wenn die Worte länger sind. */
   shift: 0,
+  /** So schreibt man Tage. */
+  locale: 'en-GB',
   you: 'You',
   points,
   place: (n: number) => `${ordinal(n)} place`,
@@ -28,13 +30,15 @@ export const EN = {
     time: 'Time trial', cup: 'Cup', race: 'Race',
     timeLine: 'You against your best lap',
     cupLine: (cup: string) => `${cup}, four tracks`,
+    cupBest: (cup: string, sum: number) => `${cup}, best ${points(sum)}`,
     raceLine: 'One track, nineteen rivals',
     resume: 'Continue', fresh: 'New cup',
     ends: (raced: number) => `Ends your cup after ${races(raced)}`,
     stands: (level: string, place: number, raced: number) => `${level}, ${ordinal(place)} after ${races(raced)}`,
     medal: (place: number) => `Best result: ${place}`,
   },
-  hints: { choose: 'Choose', next: 'Next', back: 'Back', settings: 'Settings' },
+  hints: { choose: 'Choose', next: 'Next', back: 'Back', times: 'Best times', settings: 'Settings' },
+  times: { title: 'Best times', previous: 'Previous track', next: 'Next track' },
 
   pick: {
     track: 'Track', glider: 'Glider', next: 'Next', race: 'Race', plan: 'Track map', rates: 'Handling', keys: 'Controls',
@@ -106,6 +110,8 @@ export const EN = {
     slower: (gap: string) => `${gap} s slower than your ghost`,
     haunt: 'Now beat your ghost',
     time: (time: string) => `Time ${time}`,
+    bestTime: (time: string) => `New best time ${time}`,
+    fastestLap: 'Best lap',
     bestLap: (time: string) => `Best lap ${time}`,
     behind: (gap: string, name: string) => `${gap} s behind ${name}`,
     ahead: (gap: string, name: string) => `${gap} s ahead of ${name}`,
@@ -134,7 +140,7 @@ export const EN = {
     start: 'Start', next: 'Next', race: 'Race', boost: 'Boost', brake: 'Brake', plus: '+ steer:', drift: 'Drift',
     drag: 'Drag to steer', far: 'Far left or right: strafe',
     steerLabel: 'Steer, strafe at the far ends', brakeLabel: 'Brake, drift while steering',
-    pause: 'Pause', back: 'Back', sound: 'Sound', settings: 'Settings', full: 'Full screen',
+    pause: 'Pause', back: 'Back', sound: 'Sound', settings: 'Settings', times: 'Best times', full: 'Full screen',
   },
 };
 

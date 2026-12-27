@@ -1,8 +1,9 @@
 import type { Vector3 } from 'three';
+import type { Entry } from '../app/records';
 import type { MirrorShape } from '../render/rear-view';
 import type { Race, Racer } from '../sim/race';
 import type { Track } from '../track/track';
-import type { Vehicle } from '../vehicles/types';
+import { gliderOf, type Vehicle } from '../vehicles';
 import type { World } from '../worlds';
 import type { AlarmLevel } from './alarm';
 import { cap, Chooser } from './chooser';
@@ -61,11 +62,13 @@ export interface HudState {
   z: number;
   /** Laufendes Rennen, auch im Zeitfahren. Null, wenn nur der Autopilot seine Runden dreht. */
   race: Race | null;
-  /** Zeitfahren: die Zeit des Geists (0 = noch keiner), der Abstand zu ihm in Sekunden, positiv = zurück, und wo er gerade ist. */
-  trial: { target: number; gap: number; at: Vector3 | null } | null;
+  /** Zeitfahren: die Zeit des Geists (0 = noch keiner), der Abstand zu ihm in Sekunden, positiv = zurück, und wo er gerade ist. Im Ziel dazu die Bestzeiten dieser Strecke und an welcher Stelle die neue steht, -1 = nicht dabei. */
+  trial: { target: number; gap: number; at: Vector3 | null; list: readonly Entry[]; placed: number } | null;
   me: Racer;
   /** Schnellste Runde dieses Rennens. */
   fastest: number;
+  /** Mit diesem Rennen fiel die Bestzeit der Klasse. */
+  broken: boolean;
   /** In der Aufstellung: was hier gefahren wird. Sonst leer. */
   event: string;
   /** An der Ampel: ein Tipp zum Start. Sonst leer. */
@@ -94,8 +97,9 @@ export class Hud {
   private readonly cache = new Map<string, string>();
   private readonly slots = new Map<string, Element>();
   private readonly root: HTMLElement;
-  /** Startnummer des Spielers. */
+  /** Startnummer des Spielers und Kurzname seines Gleiters. */
   private number = '';
+  private glider = '';
   private readonly stage: Stage;
   private readonly visor: Visor;
   private readonly map: Minimap;
@@ -220,7 +224,8 @@ export class Hud {
   }
 
   /** Nummer und Farbe des Spielers. */
-  board({ number, color }: Vehicle): void {
+  board({ id, number, color }: Vehicle): void {
+    this.glider = id;
     this.number = number;
     this.root.style.setProperty('--me', color);
   }
@@ -453,17 +458,30 @@ export class Hud {
   }
 
   /** Ergebnis im Zeitfahren: neue Bestzeit oder nicht, und wie viel gefehlt hat. */
-  private verdict(time: number, { target }: NonNullable<HudState['trial']>): void {
+  private verdict(time: number, { target, list, placed }: NonNullable<HudState['trial']>): void {
     if (time === this.resultAt) return;
     this.resultAt = time;
     const record = !target || time < target;
     this.flag('won', record);
+    this.flag('broken', false);
     const { result } = texts;
     const gap = fixed(Math.abs(millis(time) - millis(target)) / 1000, 3);
     this.text('result', record ? result.record : result.finished);
     this.text('resultGap', !target ? result.haunt : record ? result.faster(gap) : result.slower(gap));
     this.text('resultDetail', result.time(formatTime(time)));
-    for (const row of this.rows) row.style.display = 'none';
+    // Darunter die Bestzeiten. Reicht es nicht dafür, steht die eigene mit Abstand am Ende
+    this.rows.forEach((row, i) => {
+      const own = i === (placed < 0 ? ROWS - 1 : placed);
+      const { time: its, glider } = i < ROWS - 1 ? list[i] ?? { time: 0, glider: '' } : { time: own ? time : 0, glider: this.glider };
+      row.style.display = its ? '' : 'none';
+      if (!its) return;
+      row.classList.toggle('me', own);
+      row.dataset.paint = own ? 'me' : 'none';
+      this.text(`place${i}`, i < ROWS - 1 ? String(i + 1) : '');
+      this.text(`nr${i}`, '');
+      this.text(`name${i}`, gliderOf(glider));
+      this.text(`gap${i}`, formatTime(its));
+    });
   }
 
   /** Der eigene Platz. Beim Überholen springt die Zahl kurz, grün nach vorn, bernsteinfarben nach hinten. */
@@ -497,7 +515,7 @@ export class Hud {
     }
   }
 
-  private results(race: Race, me: Racer, { fastest, level, cup }: HudState): void {
+  private results(race: Race, me: Racer, { fastest, level, cup, broken }: HudState): void {
     // Neu schreiben, wenn jemand ankommt oder ausscheidet
     let state = me.place;
     for (let i = 0; i < race.order.length; i++) state += race.order[i]!.finish ? 100 : race.order[i]!.out ? 10000 : 0;
@@ -505,11 +523,12 @@ export class Hud {
     this.resultAt = state;
     const lead = race.order[0]!.finish;
     this.flag('won', me.place === 1);
+    this.flag('broken', broken);
     const { result } = texts;
     this.text('result', me.place === 1 ? result.victory : texts.place(me.place));
     const beside = (r: Racer | undefined, say: (gap: string, name: string) => string): string => (r?.finish ? say(fixed(Math.abs(r.finish - me.finish), 3), DRIVERS[r.id % DRIVERS.length]!.name) : '');
     this.text('resultGap', [beside(race.order[me.place - 2], result.behind), beside(race.order[me.place], result.ahead)].filter(Boolean).join(', ') || result.first);
-    this.text('resultDetail', [cup ? texts.points(POINTS[me.place - 1] ?? 0) : level === 'solo' ? '' : texts.levels[level], result.time(formatTime(me.finish)), result.bestLap(formatTime(fastest))].filter(Boolean).join('\u2003'));
+    this.text('resultDetail', [cup ? texts.points(POINTS[me.place - 1] ?? 0) : level === 'solo' ? '' : texts.levels[level], (broken ? result.bestTime : result.time)(formatTime(me.finish)), result.bestLap(formatTime(fastest))].filter(Boolean).join('\u2003'));
     this.rows.forEach((row, i) => {
       const last = i === ROWS - 1;
       const r = last ? me : race.order[i];

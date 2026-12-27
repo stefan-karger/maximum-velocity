@@ -40,10 +40,14 @@ async function run(name) {
   if (touch) await tap('.dial .value'); else await press('KeyD'); const english = await page.evaluate(() => [document.documentElement.lang, document.querySelector('#panel h2').textContent, document.querySelector('.choices button').textContent, document.querySelector('.go b').textContent]);
   if (touch) await tap('.dial .value'); else await press('KeyA'); check('die Sprache wechselt sofort, auch zurück', english.join() === (touch ? 'en,Settings,Done,Done' : `en,Settings,Done,${english[3]}`) && await page.evaluate(() => document.querySelector('#panel h2').textContent === 'Einstellungen'), english.join());
   if (touch) await tap('.go'); else await press('Escape'); await panel('none'); await page.waitForTimeout(200);
+  if (touch) await tap('.podium'); else await press('KeyB'); await panel('times'); await page.waitForTimeout(200); await look('bestzeiten'); if (touch) await tap('.go'); else await press('Escape'); await panel('none'); await page.waitForTimeout(200);
   // Ein einzelnes Rennen
   if (touch) await tap('[data-mode=race] .card'); else await press('KeyD'); await page.waitForTimeout(300); await look('karten-rennen');
   await next(page); await inTracks(page); await page.waitForTimeout(700); await look('strecke');
   await next(page); await inHangar(page); await page.waitForTimeout(700); await look('gleiter');
+  // Alle vier, danach steht wieder der erste da. Die Eigenart darf nicht an den Rand stoßen
+  const wide = []; for (let i = 0; i < 4; i++) { if (touch) await page.touchscreen.tap(VIEWS[name].viewport.width * 0.92, VIEWS[name].viewport.height * 0.3); else await press('KeyD'); await page.waitForTimeout(350); await page.waitForFunction(() => !window.vibeZero.dark); wide.push(await page.evaluate(() => { const r = document.querySelector('.title .where').getBoundingClientRect(); return [document.querySelector('.title .name').textContent, Math.round(r.left), Math.round(innerWidth - r.right)]; })); if (i === 0) await look('gleiter-anderer'); }
+  check('jede Eigenart passt ins Bild', new Set(wide.map((w) => w[0])).size === 4 && wide.every((w) => w[1] > 8 && w[2] > 8), JSON.stringify(wide));
   await next(page); await inGrid(page); await page.waitForTimeout(400); await look('aufstellung');
   if (touch) await next(page); else await page.keyboard.down('KeyW');
   await page.waitForFunction(() => window.vibeZero.race.clock > 3.5, null, { timeout: 20000 }); await page.waitForTimeout(100); await look('fahrt');
@@ -53,12 +57,20 @@ async function run(name) {
   if (touch) await tap('.hold'); else await press('Escape'); await panel('pause'); await page.waitForTimeout(500); await look('pause');
   if (touch) await tap('.go'); else await press('Enter'); await page.waitForFunction(() => document.querySelector('#game').dataset.panel === 'none', null, { timeout: 8000 });
   await finish(page, 2); await look('ziel');
+  // Zeitfahren
+  const again = async (mode, races = 0) => {
+    await page.evaluate(([mode, races]) => {
+      const race = (k) => [...Array(20)].map((_, i) => i - 1).sort((a, b) => ((a * 7 + k + 20) % 20) - ((b * 7 + k + 20) % 20));
+      localStorage.setItem('vibe-zero.mode.v1', mode); if (races) localStorage.setItem('vibe-zero.cup.v1', JSON.stringify({ level: 'medium', glider: 'limelight', races: [7, 8, 9].slice(0, races).map(race) }));
+    }, [mode, races]);
+    await page.reload(); await inTitle(page); if (touch) await page.touchscreen.tap(190, 200); else await press('Space'); await inCards(page); await page.waitForTimeout(400);
+  };
+  const drive = async (place) => { if (touch) await next(page); else await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.vibeZero.race.clock > 0.6, null, { timeout: 20000 }); if (!touch) await page.keyboard.up('KeyW'); await finish(page, place); };
+  await again('time'); await next(page); await inTracks(page); await next(page); await inHangar(page); await next(page); await inGrid(page); await page.waitForTimeout(300); await look('aufstellung-zeit'); await drive(1); await look('ziel-zeit');
   // Im Cup: Zwischenstand und Siegerehrung aus einem gespeicherten Lauf
-  await page.evaluate(() => { const race = (k) => [...Array(20)].map((_, i) => i - 1).sort((a, b) => ((a * 7 + k + 20) % 20) - ((b * 7 + k + 20) % 20)); localStorage.setItem('vibe-zero.cup.v1', JSON.stringify({ level: 'medium', glider: 'limelight', races: [race(7), race(8), race(9)] })); localStorage.setItem('vibe-zero.mode.v1', 'cup'); });
-  await page.reload(); await inTitle(page); if (touch) await page.touchscreen.tap(190, 200); else await press('Space'); await inCards(page); await page.waitForTimeout(400); await look('karten-cup');
-  await next(page); await inGrid(page); await page.waitForTimeout(300); await look('aufstellung-cup');
-  if (touch) await next(page); else await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.vibeZero.race.clock > 0.6, null, { timeout: 20000 }); if (!touch) await page.keyboard.up('KeyW');
-  await finish(page, 2); await look('ziel-cup'); await next(page); await panel('honor'); await page.waitForFunction(() => document.querySelector('.honor'), null, { timeout: 15000 }); await page.waitForTimeout(1800); await look('ehrung');
+  await again('cup', 1); await next(page); await inGrid(page); await drive(2); await next(page); await panel('table'); await page.waitForTimeout(400); await look('zwischenstand');
+  await again('cup', 3); await look('karten-cup'); await next(page); await inGrid(page); await page.waitForTimeout(300); await look('aufstellung-cup');
+  await drive(2); await look('ziel-cup'); await next(page); await panel('honor'); await page.waitForFunction(() => document.querySelector('.honor'), null, { timeout: 15000 }); await page.waitForTimeout(1800); await look('ehrung');
   if (touch) await tap('#pads .choices button', 'Alle'); else await press('KeyD', 'KeyD', 'Enter'); await panel('table'); await page.waitForTimeout(300); await look('endstand');
   if (process.env.WORDS) console.log([...all].join('\n')); await context.close();
 }
