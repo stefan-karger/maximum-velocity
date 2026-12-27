@@ -20,7 +20,6 @@ The gliders look drawn now.
 ### Fixed
 
 - Brake lights no longer glow at drivers in front of a glider, only at those behind it.
-- A few hairline gaps in the hulls that showed up as rows of dots are closed.
 
 ## [0.26.0] - 2026-12-27
 
