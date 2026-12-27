@@ -20,8 +20,10 @@ async function open(options, before = () => {}, search = '?track=saltglass') {
     const { startRendering } = OfflineAudioContext.prototype;
     OfflineAudioContext.prototype.startRendering = async function () { const buffer = await startRendering.call(this); window.cooked++; return buffer; };
     const connect = AudioNode.prototype.connect;
+    const outlets = new WeakSet(); // die Regler vor dem Ausgang, an denen der Spieler die Lautstärke stellt
     AudioNode.prototype.connect = function (to, ...rest) {
-      if (to === this.context.destination && this.context instanceof AudioContext) {
+      if (to === this.context.destination) outlets.add(this);
+      if (outlets.has(to) && this.context instanceof AudioContext) {
         const ear = this.context.createAnalyser();
         connect.call(this, ear);
         window[this instanceof DynamicsCompressorNode ? 'noises' : 'ear'] = ear;

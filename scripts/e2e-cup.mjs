@@ -79,8 +79,8 @@ async function run(name, options) {
   await page.waitForFunction(() => window.vibeZero.race.phase === 'green', null, { timeout: 15000 });
   if (touch) { const r = await page.locator('.hold').boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await page.keyboard.press('Escape');
   await panel(page, 'pause'); await page.waitForTimeout(200); const g = await read(page);
-  check('die Pause nennt den Cup und bietet das Aufhören an', g.sub === 'Arclight Cup, race 2 of 4' && g.offers.endsWith('Restart,Save and leave'), g.offers);
-  await pick('Save and leave', 2); await inCards(page); await page.waitForTimeout(300); const h = await read(page);
+  check('die Pause nennt den Cup und bietet das Aufhören an', g.sub === 'Arclight Cup, race 2 of 4' && g.offers.endsWith('Restart,Settings,Save and leave'), g.offers);
+  await pick('Save and leave', 3); await inCards(page); await page.waitForTimeout(300); const h = await read(page);
   check('aufgehört wird bei den Karten, der Cup wartet', h.cards.startsWith('Continue,New cup') && h.front.includes('after one race') && h.kept.races.length === 1, `${h.front}, ${h.cards}`);
 
   await page.reload(); await toCards(page); await page.waitForTimeout(300);
@@ -106,7 +106,7 @@ async function run(name, options) {
     check('Esc führt von dort zu den Karten, kein Cup wartet', o.cards.startsWith('Easy,Medium') && o.kept === null, o.cards);
     await next(page); await inHangar(page); await page.waitForTimeout(300);
     await next(page); await inGrid(page); await page.keyboard.press('KeyW', { delay: 150 }); await page.waitForFunction(() => window.vibeZero.race.phase === 'green', null, { timeout: 15000 });
-    await page.keyboard.press('Escape'); await panel(page, 'pause'); const m = await read(page); await pick('Leave cup', 2); await inCards(page); await page.waitForTimeout(300); const n = await read(page);
+    await page.keyboard.press('Escape'); await panel(page, 'pause'); const m = await read(page); await pick('Leave cup', 3); await inCards(page); await page.waitForTimeout(300); const n = await read(page);
     check('vor dem ersten Ergebnis gibt es nichts zu sichern', m.offers.endsWith('Leave cup') && /^Easy,Medium\d?,Hard/.test(n.cards) && n.kept === null, `${m.offers}, danach ${n.cards}`);
   }
   await context.close();
