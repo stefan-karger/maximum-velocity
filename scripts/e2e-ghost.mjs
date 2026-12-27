@@ -74,7 +74,7 @@ try {
   await run(6);
   const chased = await read();
   check('ihr Geist fährt schon in dieser Runde mit', chased.target === one.last && chased.on && chased.gapShown && chased.no === 2, chased.gap);
-  check('die Fahrt liegt kurz hinter der Linie im Speicher, nicht genau auf ihr', one.saved === null && chased.saved?.length > 20000 && chased.saved.length < 200000, `${(chased.saved?.length / 1024).toFixed(0)} KB`);
+  check('die Fahrt liegt kurz hinter der Linie im Speicher, nicht genau auf ihr', one.saved === null && chased.saved?.length > 20000 && chased.saved.length < 100 * 1024, `${(chased.saved?.length / 1024).toFixed(0)} KB`);
   const two = await lap();
   check('fliegend ist die Runde schneller: neue Bestzeit mit Abstand', two.last < one.last && two.message === 'Best lap' && two.best === two.last && two.detail.includes(shown(two.last, one.last)), two.detail);
   await run(1.5);

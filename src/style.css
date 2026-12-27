@@ -585,7 +585,7 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-layout='tall'] .rows:not(.all) { display: flex; flex-direction: column; bottom: 10.4em; }
 [data-layout='tall'] .rows p { flex: 0 1 1.72em; height: auto; min-height: 0; font-size: 1.85em; }
 [data-layout='tall'] .rows :is(hr, .note) { flex: none; }
-[data-layout='tall'] .rows.all { display: grid; grid-auto-flow: column; grid-template: repeat(15, minmax(0, 2.7em)) / 1fr 1fr; column-gap: 3em; top: calc(15.2em + env(safe-area-inset-top, 0px)); bottom: 1.8em; align-content: start; }
+[data-layout='tall'] .rows.all { display: grid; grid-auto-flow: column; grid-template: repeat(15, minmax(0, 2.7em)) / 1fr 1fr; column-gap: 3em; top: calc(15em + env(safe-area-inset-top, 0px)); bottom: 2.5em; align-content: start; }
 [data-layout='tall'] .note { font-size: 1.5em; }
 [data-layout='tall'][data-panel='table'] aside { position: static; }
 [data-layout='tall'][data-panel='table'] .emblem { position: absolute; right: 2.2em; top: calc(3em + env(safe-area-inset-top, 0px)); width: 10.4em; }

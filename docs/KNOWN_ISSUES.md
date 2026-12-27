@@ -44,6 +44,7 @@ Weak spots and ideas that are deliberately left open. "Visible" means you notice
 | Item | Visible | What it would take | Why not now |
 | --- | --- | --- | --- |
 | Not measured on a real device yet | open | Try an iPhone and a basic Android phone, above all for heat and frame rate after ten minutes | Checked on an emulated phone with a throttled processor, but with the graphics chip of a laptop. `?info` shows what a device can do |
+| Two or three missed frames a minute with the processor slowed down four times | hardly | None of them comes from the line in the time trial any more. The longest, about 70 ms, is Chrome tidying up its memory | Would need far fewer short-lived objects everywhere, and only slow devices show it |
 | Vibration only for boost and strafe, only on Android | slightly | Also for walls and collisions | iPhones do not allow it for websites, and too much of it is annoying |
 | Steering by tilting | no | Read the motion sensor | Needs a permission on iPhones, and therefore a menu |
 

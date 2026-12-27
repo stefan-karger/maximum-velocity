@@ -75,7 +75,7 @@ try {
         if (!log || cb.name !== 'onAnimationFrame') return void cb(now);
         const gl = k.renderer.getContext(); ext ??= gl.getExtension('EXT_disjoint_timer_query_webgl2');
         while (open.length && gl.getQueryParameter(open[0].q, gl.QUERY_RESULT_AVAILABLE)) { const o = open.shift(); o.f.gpu = gl.getQueryParameter(o.q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(o.q); }
-        const f = { t: now, js: 0, gpu: -1, s: k.sim.local.s, lap: k.sim.lap }; const q = gl.createQuery();
+        const f = { t: now, js: 0, gpu: -1, s: k.sim.local.s, lap: k.stint.lap || k.sim.lap }; const q = gl.createQuery();
         const from = performance.now();
         gl.beginQuery(ext.TIME_ELAPSED_EXT, q); cb(now); gl.endQuery(ext.TIME_ELAPSED_EXT);
         f.js = performance.now() - from; open.push({ q, f }); log.push(f);
@@ -103,7 +103,8 @@ try {
     if (vsync) {
       const beat = q(all, 'gap', 0.5);
       const missed = all.filter((f) => f.gap > beat * 1.5);
-      console.log(`  Bildtakt ${beat.toFixed(1)} ms, verpasst: ${missed.length} Bilder${missed.length ? `, längste ${worst(missed, 'gap')}` : ''}`);
+      const lost = missed.reduce((n, f) => n + Math.round(f.gap / beat) - 1, 0); // in einem langen Abstand stecken mehrere
+      console.log(`  Bildtakt ${beat.toFixed(1)} ms, verpasst: ${lost} Bilder${missed.length ? ` an ${missed.length} Stellen` : ''}${missed.length ? `, längste ${worst(missed, 'gap')}` : ''}`);
     } else {
       const secs = Array.from({ length: 12 }, () => [0, 0, 0]);
       for (const f of all) { const b = secs[Math.min(11, Math.floor((f.s / length) * 12))]; b[0] += f.gap; b[1]++; if (f.cost > b[2]) b[2] = f.cost; }

@@ -117,6 +117,7 @@ export class RaceScreen implements Screen {
     const away = (): void => { if (game.screen === this && this.held && !game.dials.on) this.hold(); };
     window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+    window.addEventListener('pagehide', () => this.ghost.keep());
     audio.opened = () => { if (this.lamps === 1 && game.time - this.litAt < LATE) this.callLamp(); };
     this.settle();
   }
@@ -353,10 +354,10 @@ export class RaceScreen implements Screen {
    */
   private hold(): void {
     const { race } = this.game.venue;
+    this.ghost.keep(); // wer hier aufhört, schließt vielleicht gleich das Fenster
     this.halting = this.lostFor > 0;
     if (this.halting) return;
     this.stillFor = 0;
-    this.ghost.keep(); // wer hier aufhört, schließt vielleicht gleich das Fenster
     this.pause.open(() => this.driving && this.stint.laps ? texts.pause.laps(this.stint.laps, formatTime(this.stint.best)) : this.event, () => this.leaving, race.clock > -1);
   }
 

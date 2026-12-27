@@ -540,7 +540,7 @@ export class Hud {
     const lost = s.wrongWay && !s.message;
     this.queue = Math.max(0, this.queue - 1);
     if (!this.warming) {
-      if (this.text('message', lost ? calls.wrongWay : s.message)) this.queue = 2;
+      if (this.text('message', lost ? calls.wrongWay : s.message) && s.message) this.queue = 2;
       this.text('detail', lost ? (this.stage.device === 'keys' ? calls.pressR : calls.viaPause) : s.detail);
     }
     this.text('boost', s.boosting ? hud.boosting : s.draft ? hud.slipstream : s.boostReady ? hud.ready : hud.empty);
