@@ -269,8 +269,8 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 [data-layout='flat'] :is(.fore, .aft) { font-size: 1.4rem; }
 /* Auf kleinen Bildern gehört der Platz im Ziel dem Ergebnis */
 #game:is([data-layout='flat'], [data-layout='tall'])[data-panel='result'] :is(.map, .marker, .dots, .gauge) { display: none; }
-#game[data-panel='result'] #hud { background: rgb(var(--night) / 0.38); transition: background 0.5s; }
-#game:is([data-layout='flat'], [data-layout='tall'])[data-panel='result'] #hud { background: rgb(var(--night) / 0.42); }
+#game[data-panel='result'] #hud { background: rgb(var(--night) / 0.44); transition: background 0.5s; }
+#game:is([data-layout='flat'], [data-layout='tall'])[data-panel='result'] #hud { background: rgb(var(--night) / 0.48); }
 [data-layout='flat'][data-panel='result'] .results { transform: translateY(-3rem); }
 :is([data-layout='flat'], [data-layout='tall']) .event text { stroke: rgb(var(--night) / 0.86); stroke-width: 0.5rem; }
 [data-layout='flat'] .map .visor { visibility: hidden; }
@@ -467,7 +467,7 @@ radialGradient stop { stop-color: rgb(var(--night)); }
 .times .trial p:nth-of-type(1):not(.none) strong { color: var(--gold); }
 .times .none { color: #7f97a6; }
 /* Die schnellste Runde ist keine vierte Klasse */
-.times section:not(.trial) p:last-child { margin-top: 0.55em; }
+#panel .times section:not(.trial) p:last-child { margin-top: 0.8em; border-top-color: transparent; }
 /* Der Ton steht hier in den Reglern */
 [data-panel='settings'] #pads :is(.whole, .sound) { display: none; }
 [data-panel='count'] .body { position: absolute; inset: 0; display: grid; place-content: center; }

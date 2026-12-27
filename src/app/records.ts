@@ -44,13 +44,10 @@ export function ghostRun(world: string, track: Track): Run | null {
   return run && playable(run) && Math.abs(run.length - track.length) < 0.5 ? run : null;
 }
 
-/** Die Bestzeiten aller Strecken, nur auf diesem Gerät. */
+/** Die Bestzeiten aller Strecken, nur auf diesem Gerät. Eine Zeit von 0 heißt: nicht angekommen, sie zählt nie. */
 export class Records {
-  /** Was der Browser nicht speichern wollte, weil er gesperrt oder voll ist. Es gilt wenigstens für diesen Besuch. */
-  private readonly boards = new Map<string, Board>();
-
   of(world: World): Board {
-    return this.boards.get(world.id) ?? readBoard(loadBoard(world.bestKey)) ?? this.begin(world);
+    return readBoard(loadBoard(world.bestKey)) ?? this.begin(world);
   }
 
   /** Die Liste beginnt mit dem Geist: Wer schon gefahren ist, soll sich nicht noch einmal beweisen müssen. */
@@ -61,23 +58,20 @@ export class Records {
 
   /** Zeitfahren. Ergebnis: an welcher Stelle der Liste sie jetzt steht, -1 = dafür war sie zu langsam. */
   trial(world: World, time: number, glider: string): number {
+    if (!(time > 0)) return -1;
     const board = this.of(world);
     const { list, at } = rank(board.trial, { time, glider, on: Date.now() });
-    if (at >= 0) this.keep(world, { ...board, trial: list });
+    if (at >= 0) saveBoard(world.bestKey, { ...board, trial: list });
     return at;
   }
 
   /** Rennen. Ergebnis: ob damit eine ältere Bestzeit dieser Klasse fällt. */
   race(world: World, level: LevelName, time: number, glider: string): boolean {
+    if (!(time > 0)) return false;
     const board = this.of(world);
     const before = board.race[level];
     if (before && before.time <= time) return false;
-    this.keep(world, { ...board, race: { ...board.race, [level]: { time, glider, on: Date.now() } } });
+    saveBoard(world.bestKey, { ...board, race: { ...board.race, [level]: { time, glider, on: Date.now() } } });
     return before !== undefined;
-  }
-
-  private keep(world: World, board: Board): void {
-    if (saveBoard(world.bestKey, board)) this.boards.delete(world.id);
-    else this.boards.set(world.id, board);
   }
 }

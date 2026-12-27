@@ -63,7 +63,7 @@ export interface HudState {
   /** Laufendes Rennen, auch im Zeitfahren. Null, wenn nur der Autopilot seine Runden dreht. */
   race: Race | null;
   /** Zeitfahren: die Zeit des Geists (0 = noch keiner), der Abstand zu ihm in Sekunden, positiv = zurück, und wo er gerade ist. Im Ziel dazu die Bestzeiten dieser Strecke und an welcher Stelle die neue steht, -1 = nicht dabei. */
-  trial: { target: number; gap: number; at: Vector3 | null; list: readonly Entry[]; placed: number } | null;
+  trial: { target: number; gap: number; at: Vector3 | null; list: readonly Entry[]; placed: number; record: boolean } | null;
   me: Racer;
   /** Schnellste Runde dieses Rennens. */
   fastest: number;
@@ -465,10 +465,9 @@ export class Hud {
   }
 
   /** Ergebnis im Zeitfahren: neue Bestzeit oder nicht, und wie viel gefehlt hat. */
-  private verdict(time: number, { target, list, placed }: NonNullable<HudState['trial']>): void {
+  private verdict(time: number, { target, list, placed, record }: NonNullable<HudState['trial']>): void {
     if (time === this.resultAt) return;
     this.resultAt = time;
-    const record = !target || time < target;
     this.flag('won', record);
     this.flag('broken', false);
     const { result } = texts;

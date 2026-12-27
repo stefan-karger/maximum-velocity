@@ -30,7 +30,7 @@ function plan(world: World): string {
 function page(world: World, records: Records): string {
   const { times, levels, modes, result } = texts;
   const { trial, race } = records.of(world);
-  // Die Rundenzeit zählt je Tick, die Zeit im Ziel genauer: Dieselbe Runde soll nicht zweimal verschieden dastehen
+  // Bis 0.23.0 zählte die Runde nur je Tick, der Geist aber genauer: Dieselbe Runde soll nicht zweimal verschieden dastehen
   const lap = Math.min(loadBest(world.bestKey) || Infinity, trial[0]?.time ?? Infinity);
   const row = (e: Entry | undefined, i: number): string => `<p${e ? '' : ' class="none"'}><b>${i + 1}</b><span>${e ? gliderOf(e.glider) : ''}</span><em>${e ? day(e.on) : ''}</em><strong>${formatTime(e?.time ?? 0)}</strong></p>`;
   const line = (name: string, time: number, below = ''): string => `<p${time ? '' : ' class="none"'}><span>${name}</span><em>${below}</em><strong>${formatTime(time)}</strong></p>`;

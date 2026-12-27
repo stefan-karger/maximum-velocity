@@ -18,23 +18,26 @@ const RELOADED = 'vibe-zero.reloaded';
 /** Bis 0.3.0 hieß das Spiel anders. Wer damals gefahren ist, behält seine Bestzeit. */
 const FORMER: Record<string, string> = { 'vibe-zero.best.saltglass-barrage.v1': 'keelburn.best.saltglass-barrage.v1' };
 
+/** Was der Browser nicht speichern wollte, weil er gesperrt oder voll ist. Es gilt bis zum Neuladen und geht dem alten Stand vor. */
+const unsaved = new Map<string, string>();
+
 function read(key: string): string | null {
+  const own = unsaved.get(key);
+  if (own !== undefined) return own;
   try {
     return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
-/** False, wenn es nicht ging. Dann gilt es bis zum Neuladen. */
-function store(key: string, value: string): boolean {
+function write(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
-    return true;
+    unsaved.delete(key);
   } catch {
-    return false;
+    unsaved.set(key, value);
   }
 }
-const write = (key: string, value: string): void => void store(key, value);
 
 /** Zuletzt gewählte Strecke. */
 export const loadTrack = (): string | null => read(TRACK);
@@ -85,7 +88,7 @@ export function saveBest(key: string, seconds: number): void {
 /** Die Liste der Bestzeiten einer Strecke, siehe records.ts. Sie liegt neben ihrer Bestzeit: Wer dort eine neue Fassung zählt, beginnt auch hier von vorn. */
 const BOARD = (bestKey: string): string => bestKey.replace('.best.', '.times.');
 export const loadBoard = (bestKey: string): string | null => read(BOARD(bestKey));
-export const saveBoard = (bestKey: string, board: object): boolean => store(BOARD(bestKey), JSON.stringify(board));
+export const saveBoard = (bestKey: string, board: object): void => write(BOARD(bestKey), JSON.stringify(board));
 
 /** Beste Runde im Zeitfahren mit der ganzen Fahrt, je Strecke. Gut 1 KB je Sekunde, bei schnellen Runden 50 bis 65. */
 const RUN = (world: string): string => `vibe-zero.trial.${world}.v1`;

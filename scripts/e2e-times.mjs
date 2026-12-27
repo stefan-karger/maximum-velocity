@@ -53,9 +53,15 @@ async function tasten() {
   await finish(page, 53); await page.keyboard.up('KeyW'); await press('Enter'); await page.waitForFunction(() => window.vibeZero.me.finish === 0); await page.waitForTimeout(200); await page.keyboard.down('KeyW'); await finish(page, 54); await page.keyboard.up('KeyW'); await press('Enter'); await page.waitForFunction(() => window.vibeZero.me.finish === 0); await page.waitForTimeout(200); await page.keyboard.down('KeyW');
   const slow = await finish(page, 58); const last = await result(page); await page.keyboard.up('KeyW'); await shot(page, 'zeitfahren-zu-langsam');
   check('wer es nicht unter die fünf schafft, steht mit Abstand darunter', last.length === 6 && last[5] === `*– Limelight ${text(slow)}` && !last.slice(0, 5).some((r) => r[0] === '*'), JSON.stringify(last));
+  // Der Treffer leert die Energie in demselben Tick, in dem er über die Linie rutscht
+  await press('Enter'); await page.waitForFunction(() => window.vibeZero.me.finish === 0); await page.waitForTimeout(200); await page.keyboard.down('KeyW'); await page.waitForFunction(() => window.vibeZero.race.clock > 0.4);
+  const wreck = await page.evaluate(async () => { const { race, me: { sim }, me } = window.vibeZero; const key = 'vibe-zero.times.saltglass-barrage.v1'; const before = localStorage.getItem(key); const goal = race.laps * sim.track.length; sim.odometer = goal - 60; sim.lap = race.laps; sim.nextLine = goal; let crossed = 0; const { step } = sim; sim.step = function (input) { step.call(this, input); if (this.lap > race.laps && !crossed) { crossed = this.lap; this.energy = 0; this.lose('energy'); } }; for (let i = 0; i < 300 && !crossed; i++) await new Promise(requestAnimationFrame); await new Promise((r) => setTimeout(r, 250)); delete sim.step; return { crossed, finish: me.finish, panel: document.querySelector('#game').dataset.panel, same: before === localStorage.getItem(key) }; });
+  await page.keyboard.up('KeyW');
+  check('wer auf der Ziellinie zerschellt, ist nicht angekommen und löscht keine Zeit', wreck.crossed > 0 && wreck.finish === 0 && wreck.panel !== 'result' && wreck.same, JSON.stringify(wreck));
   await page.reload(); await inTitle(page); await press('Space'); await inCards(page); await page.waitForTimeout(300); await press('KeyB'); await panel(page, 'times'); const full = await sheet(page); await shot(page, 'liste');
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   check('nach dem Neuladen steht alles in der Liste, mit Gleiter und Tag', full.trial[0] === `1 Limelight ${today} ${b}` && full.trial[1].endsWith(c) && full.trial[2].endsWith(a) && full.trial.length === 5 && !full.trial.some((r) => r.includes('–')), JSON.stringify(full.trial));
+  check('die beste Runde ist dieselbe wie Platz 1, obwohl ihre Uhr anders lief', full.race[3] === `Best lap ${b}`, full.race[3]);
   await press('Escape'); await panel(page, 'none');
   // Rennen
   await press('KeyD', 'KeyD'); await next(page); await inTracks(page); await next(page); await inHangar(page); await next(page); await inGrid(page); await page.keyboard.down('KeyW'); const lines = [];

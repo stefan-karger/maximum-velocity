@@ -58,9 +58,9 @@ describe('Bestzeiten', () => {
   it('gilt ohne Speicher wenigstens für diesen Besuch', () => {
     vi.stubGlobal('localStorage', shut);
     const records = new Records();
-    records.trial(city, 50, 'limelight');
-    records.race(city, 'medium', 170, 'limelight');
-    expect(records.of(city)).toMatchObject({ trial: [{ time: 50 }], race: { medium: { time: 170 } } });
+    records.trial(desert, 50, 'limelight');
+    records.race(desert, 'medium', 170, 'limelight');
+    expect(records.of(desert)).toMatchObject({ trial: [{ time: 50 }], race: { medium: { time: 170 } } });
   });
 
   it('zeigt bei vollem Speicher den neuen Stand und nicht den alten', () => {
@@ -74,6 +74,15 @@ describe('Bestzeiten', () => {
     vi.stubGlobal('localStorage', open);
     expect(records.trial(city, 51, 'limelight'), 'wird Platz frei, kommt alles nach').toBe(2);
     expect(new Records().of(city)).toMatchObject({ trial: [{ time: 49 }, { time: 50 }, { time: 51 }], race: { easy: { time: 160 } } });
+  });
+
+  it('zählt nur, wer angekommen ist', () => {
+    const records = new Records();
+    [50, 51, 52, 53, 54].forEach((t) => records.trial(city, t, 'limelight'));
+    records.race(city, 'easy', 170, 'limelight');
+    const before = records.of(city);
+    expect([records.trial(city, 0, 'limelight'), records.race(city, 'easy', 0, 'limelight'), records.trial(city, NaN, 'limelight')]).toEqual([-1, false, -1]);
+    expect(records.of(city)).toEqual(before);
   });
 
   it('überschreibt keine schnellere Runde aus einem anderen Tab', () => {

@@ -80,7 +80,7 @@ export class RaceScreen implements Screen {
   /** Schnellste Runde seit dem letzten Start. */
   private fastest = 0;
   /** Im Ziel des Zeitfahrens: die Bestzeiten und an welcher Stelle die neue steht. */
-  private listed: { list: readonly Entry[]; placed: number } = { list: [], placed: -1 };
+  private listed: { list: readonly Entry[]; placed: number; record: boolean } = { list: [], placed: -1, record: false };
   /** Bestzeit vor der letzten Zieldurchfahrt, für den Abstand in der Meldung. */
   private bestBefore = 0;
   private messageLeft = 0;
@@ -481,18 +481,22 @@ export class RaceScreen implements Screen {
   }
 
   /** `cruising`: Er war schon im Ziel, seitdem lenkt der Autopilot. Dessen Runden zählen nicht. */
-  private lapDone(time: number, cruising: boolean): void {
-    const { audio, venue: { sim, race, pilot, world } } = this.game;
+  private lapDone(driven: number, cruising: boolean): void {
+    const { audio, venue: { sim, race, pilot, world, me: { finish } } } = this.game;
     const { bestBefore } = this;
-    if (cruising) {
+    const last = this.racing && sim.lap === race.laps;
+    const over = this.racing && sim.lap > race.laps;
+    // Wer genau auf der Linie zerschellt, ist nicht angekommen
+    if (cruising || (over && !finish)) {
       sim.bestLap = bestBefore;
       return;
     }
-    const best = time <= sim.bestLap;
+    // Im Zeitfahren ist die Runde die ganze Fahrt, ihre Uhr läuft ab Grün und nicht erst ab der ersten Bewegung
+    const time = over && this.trial ? finish : driven;
+    const best = !bestBefore || time <= bestBefore;
+    sim.bestLap = best ? time : bestBefore;
     this.fastest = this.fastest ? Math.min(this.fastest, time) : time;
     const gap = bestBefore > 0 ? `\u2003${time < bestBefore ? '\u2212' : '+'}${fixed(Math.abs(time - bestBefore), 3)}` : '';
-    const last = this.racing && sim.lap === race.laps;
-    const over = this.racing && sim.lap > race.laps;
     audio.play(over ? 'finish' : best || last ? 'best' : 'lap');
     if (last) audio.perform('voice', 'final', 0.45);
     if (over) this.cheer();
@@ -509,9 +513,10 @@ export class RaceScreen implements Screen {
     audio.quiet('voice'); // was er noch sagen wollte, zählt nicht mehr
     if (this.trial) {
       // Erst die Liste, sie beginnt sonst mit dem neuen Geist
-      const placed = pilot ? -1 : records.trial(world, finish, vehicle.id);
-      this.listed = { list: records.of(world).trial, placed };
-      const record = this.ghost.finish(sim, finish, vehicle.id);
+      const placed = records.trial(world, finish, vehicle.id);
+      // Fehlt der alte Geist, ist der neue noch kein Rekord: Es zählt auch die Liste
+      const record = this.ghost.finish(sim, finish, vehicle.id) && placed === 0;
+      this.listed = { list: records.of(world).trial, placed, record };
       if (record) audio.play('best');
       audio.play(`crowd-${world.id}`, record ? 1 : 0.4);
       return;
