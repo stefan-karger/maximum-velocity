@@ -186,7 +186,7 @@ export class HangarScreen implements Screen {
 
   draw(dt: number): void {
     const { game, input, drive, along } = this;
-    const { audio, display: { chase, fx, sparks, streaks }, pads, race: { craft }, time, venue } = game;
+    const { audio, display: { chase, fx, sparks, air }, pads, race: { craft }, time, venue } = game;
     const still = this.calm.matches ? 0 : 1;
     const leaving = this.speed > 0;
     craft.update(venue, input, this.alarm, 0, 0, dt, time);
@@ -195,7 +195,7 @@ export class HangarScreen implements Screen {
     craft.object.visible = along < AWAY.gone;
     craft.ground(venue);
     this.aim(still * time);
-    streaks.update(chase.camera.position, STILL, 0, 0);
+    air.update(chase.camera, STILL, 0, 0, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, -1);
     if (game.hudDue(dt)) {

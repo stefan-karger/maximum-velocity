@@ -158,7 +158,7 @@ export class CeremonyScreen implements Screen {
       dt = 0;
     }
     const { game, input, drive } = this;
-    const { audio, display: { chase, fx, sparks, streaks }, pads, race: { craft }, session: { mine: { place } }, time, venue } = game;
+    const { audio, display: { chase, fx, sparks, air }, pads, race: { craft }, session: { mine: { place } }, time, venue } = game;
     const { environment: { finale }, field, sim, track } = venue;
     if (!finale) return;
     const base = finale.at + STAND;
@@ -186,7 +186,7 @@ export class CeremonyScreen implements Screen {
     const sway = this.calm.matches ? 0 : time;
     this.at(base + away, 0.5 * Math.sin(sway * 0.21), up + 0.12 * Math.sin(sway * 0.17), this.eye);
     chase.watch(this.eye, this.at(base - back, 0, high, this.spot), fov);
-    streaks.update(chase.camera.position, STILL, 0, 0);
+    air.update(chase.camera, STILL, 0, 0, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, -1);
     field.show(chase.camera, time);

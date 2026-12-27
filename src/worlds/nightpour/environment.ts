@@ -8,7 +8,7 @@ import { LightOnCraft } from '../shared/craft-light';
 import { pillars, type Post } from '../shared/pillars';
 import { gateSign } from '../shared/sign';
 import { steelRoad } from './road';
-import { NIGHT, ON_CRAFT } from './works/air';
+import { EMBERS, NIGHT, ON_CRAFT } from './works/air';
 import { cold, HEAT, kindle, type Heat } from './works/heat';
 import { hullMaterial } from './works/hull';
 import { clouds, skyDome, steam } from './works/sky';
@@ -68,11 +68,11 @@ export function createFoundry(scene: Object3D, track: Track): Environment {
   for (const [name, shape] of Object.entries({ tor: arch.geometry(), stuetzen: under.geometry(), werk: works })) { const mesh = new Mesh(shape, hull); mesh.name = name; root.add(mesh); }
   root.add(groundMesh(yard, sheet), gateSign(track, track.name, SIGN), heatSign(track, heat), bladeMesh(signs), skyDome(), steam(sheet, heat, yard));
   root.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; }); scene.add(root); root.updateMatrixWorld(true);
-  const craft = new LightOnCraft(track, ON_CRAFT);
+  const craft = new LightOnCraft(track, ON_CRAFT); const weather = { ...EMBERS };
   return {
-    enter, road: steelRoad(heat, sheet), light(at, dt) { craft.update(at, dt); },
+    enter, weather, road: steelRoad(heat, sheet), light(at, dt) { craft.update(at, dt); },
     // Weich nur, wer in der Aufstellung zwischen Rennen und Zeitfahren wechselt. Nach einem Neustart steht das Werk sofort, wie es soll
-    update(_camera, dt, _time, race) { const waits = race.phase !== 'green'; kindle(heat.value, race, waits && waited ? dt : Infinity); waited = waits; },
+    update(_camera, dt, _time, race) { const waits = race.phase !== 'green'; kindle(heat.value, race, waits && waited ? dt : Infinity); waited = waits; weather.amount = EMBERS.amount + (1 - EMBERS.amount) * heat.value.power * heat.value.to; },
     solid(at) { return solidAt(at, yard, posts); },
     finale: finale(works, bow),
     arches: [0, FINISHED, portalAt(track), RACK, STACKER], stands: [], rear: 5000 /* sonst verschwände der Heizturm mitten auf der Geraden vor dem hellen Dampf */, dispose() {},

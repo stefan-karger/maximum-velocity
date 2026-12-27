@@ -246,7 +246,7 @@ export class TitleScreen implements Screen {
 
   draw(dt: number): void {
     const { game, input, look, drive, since } = this;
-    const { audio, display: { chase, fx, sparks, streaks }, race: { craft }, venue } = game;
+    const { audio, display: { chase, fx, sparks, air }, race: { craft }, venue } = game;
     const time = this.dealt ? this.frozen : game.time;
     const waiting = Number.isNaN(since);
     if (this.dealt && (this.stillFor -= dt) > 0 && dt > 0) return;
@@ -263,7 +263,7 @@ export class TitleScreen implements Screen {
     this.blend(chase.camera, 1 - pulled);
 
     this.sign?.update(this.age, time, this.calm.matches);
-    streaks.update(chase.camera.position, STILL, 0, 0);
+    air.update(chase.camera, STILL, 0, 0, venue.environment.weather, dt);
     sparks.update(time);
     venue.draw(chase.camera, dt, time, 0, waiting ? -1 : since);
     look.blur = 0.16 * pulled;

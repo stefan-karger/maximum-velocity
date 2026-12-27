@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import type { Air } from '../../../render/shading';
+import type { Weather } from '../../../render/weather';
 import type { Shine } from '../../shared/craft-light';
 
 /** Zur Gießhalle hin: Von dort kommt der rostrote Schein, der den Dampf von unten anstrahlt. */
@@ -19,3 +20,6 @@ export const NIGHT = {
   haze: [], tint: [0, 0, 0], hazeGain: 0,
   dip: { at: [0, 0, 1], by: 0 },
 } as const satisfies Air;
+
+/** Glut steigt aus dem Werk auf und treibt über die Bahn, von Runde zu Runde mehr. */
+export const EMBERS: Weather = { count: 1300, share: 0.28, wind: [-3.4, 2.4, 1.0], sway: 1.3, size: 0.034, still: [4.6, 1.15, 0.16], dash: [3.0, 0.90, 0.20], twinkle: 0.7, neon: 0, rain: false, amount: 0.4 };

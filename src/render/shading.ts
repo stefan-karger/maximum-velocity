@@ -9,10 +9,11 @@ import { Matrix3, type IUniform } from 'three';
  * - Dunst wird pro Eckpunkt gerechnet: im Vertex-Shader `vFog = fogAt(world.xyz);`,
  *   im Fragment-Shader `col = applyFog(col, vFog);`. Das Material braucht dafür `uAir: shared.uAir`.
  */
-export const shared: { uTime: IUniform<number>; uFrame: IUniform<Matrix3>; uShine: IUniform<Matrix3>; uOpen: IUniform<number>; uVeil: IUniform<number>; uAir: IUniform<Float32Array> } = {
+export const shared: { uTime: IUniform<number>; uFrame: IUniform<Matrix3>; uShine: IUniform<Matrix3>; uOpen: IUniform<number>; uVeil: IUniform<number>; uRain: IUniform<number>; uAir: IUniform<Float32Array> } = {
   uTime: { value: 0 },
   // Licht am Gleiter (light.ts bei jeder Strecke): Welt nach Strecke, farbiger Schein von links, rechts und oben als Spalten, Himmelslicht und wie viel vom Schein auf dunklem Lack liegen bleibt. So wie hier ist es neutral
   uFrame: { value: new Matrix3() }, uShine: { value: new Matrix3().set(0, 0, 0, 0, 0, 0, 0, 0, 0) }, uOpen: { value: 1 }, uVeil: { value: 1 },
+  uRain: { value: 0 }, // so deutlich sind Tropfen auf der Fahrbahn zu sehen: 1 im Stand, 0 in Fahrt oder unter einem Dach
   uAir: { value: new Float32Array((8 + 2 * 7) * 4) }, // siehe setAir()
 };
 

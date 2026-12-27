@@ -2,7 +2,8 @@ import { Matrix4, Vector3, type PerspectiveCamera } from 'three';
 import type { ShipFleet } from '../render/contracts';
 import type { Sparks } from '../render/effects';
 import type { Ribbons } from '../render/ribbons';
-import { Footing } from '../render/shadows';
+import { Footing, SPOT } from '../render/shadows';
+import { HIGH, stirred, type Wake } from '../render/wake';
 import { courseOf, Driver, HEAT_COST, HEAT_NEED, type DriverOptions } from '../sim/driver';
 import { CRUISE, LAPS, type Race } from '../sim/race';
 import { Nerves } from '../sim/nerves';
@@ -60,6 +61,8 @@ export class Field {
   onBang: (sim: ShipSim) => void = () => {};
   /** Wo die Schatten liegen. */
   readonly footing: Footing;
+  /** Je Gegner, wo er über der Fahrbahn schwebt, siehe Footing. */
+  private readonly feet: Float32Array;
   private latest = 0;
   private race: Race | null = null;
   private readonly all: Rival[] = [];
@@ -84,6 +87,7 @@ export class Field {
       const options: DriverOptions = {};
       this.all.push({ sim, options, eyes: null, nerves: new Nerves(sim, course, dice), form: 0, pilot: new Driver(sim, course, options), input: { ...NEUTRAL_INPUT }, prev: new Vector3(), seen: new Vector3(), roll: 0, gone: false, power: 0, dying: -1, spark: 0 });
     }
+    this.feet = new Float32Array(garage.length * SPOT);
     this.ships = this.all.map((r) => r.sim);
     this.kinds = garage.map(({ id }) => id);
     this.draw();
@@ -253,6 +257,11 @@ export class Field {
     ribbons.show(from);
   }
 
+  /** Was sie von der Fahrbahn aufwirbeln. Nach place() aufrufen. */
+  stir(wake: Wake, from: Vector3, amount: number): void {
+    this.all.forEach(({ sim, gone }, i) => { if (!gone && this.feet[i * SPOT + 3]! < HIGH) wake.add(this.feet, i * SPOT, amount * stirred(sim.speed), from); });
+  }
+
   /** Alle weg, bis pose() einzelne hinstellt. */
   clear(): void {
     this.matrix.identity().elements[13] = -1e5;
@@ -272,8 +281,11 @@ export class Field {
 
   /** Gibt ihn mit seiner Lage aus `matrix` an die Flotte. */
   private put(i: number, sim: ShipSim, power: number, harm: number): void {
-    const { footing, matrix } = this;
-    this.fleet.set(i, matrix, power, harm, footing.under(matrix, sim.local.s), footing.sun);
+    const { footing, matrix, feet } = this;
+    const spot = footing.under(matrix, sim.local.s);
+    if (spot) feet.set(spot, i * SPOT);
+    else feet[i * SPOT + 3] = Infinity;
+    this.fleet.set(i, matrix, power, harm, spot, footing.sun);
   }
 
   /** Wählt aus, was diese Kamera sieht. */

@@ -19,7 +19,7 @@ function roadMaterial(track: Track, tile: number, near: Texture, far: Texture): 
   return new ShaderMaterial({
     name: 'fahrbahn',
     side: DoubleSide,
-    uniforms: { uAir: shared.uAir, uMap: { value: roadTexture() }, uGlow: { value: near }, uFar: { value: far }, uLap: { value: 1 / track.length } },
+    uniforms: { uAir: shared.uAir, uTime: shared.uTime, uRain: shared.uRain, uMap: { value: roadTexture() }, uGlow: { value: near }, uFar: { value: far }, uLap: { value: 1 / track.length } },
     vertexShader: /* glsl */ `
       ${FOG_VERTEX}
       attribute vec4 aCol; attribute vec3 aRoad;
@@ -32,9 +32,16 @@ function roadMaterial(track: Track, tile: number, near: Texture, far: Texture): 
       }`,
     fragmentShader: /* glsl */ `
       ${FOG_FRAGMENT}
-      uniform sampler2D uMap;
-      varying vec2 vUv; varying vec4 vCol; varying vec3 vN; varying vec3 vView; varying vec3 vSky; varying vec3 vRoad;
+      uniform sampler2D uMap; uniform highp float uTime; uniform float uRain;
+      varying highp vec2 vUv; varying vec4 vCol; varying vec3 vN; varying vec3 vView; varying vec3 vSky; varying vec3 vRoad;
       ${GLOW_GLSL}
+      /** Ringe von Tropfen, einer je Feld von 60 cm: Neigung der Oberfläche quer und längs, dahinter das Aufspritzen. */
+      vec3 drops(highp vec2 m) {
+        highp vec2 q = m / 0.6; highp vec2 cell = floor(q); vec3 h = fract(sin(vec3(dot(cell, vec2(12.99, 78.23)), dot(cell, vec2(39.35, 11.14)), dot(cell, vec2(73.16, 52.24)))) * 43758.5453);
+        float beat = uTime * (0.9 + 0.5 * h.x) + h.y * 9.0; float age = fract(beat); vec2 jump = fract(h.xz * 7.7 + floor(beat) * vec2(0.618, 0.381)) - 0.5;
+        vec2 at = (q - cell - 0.5 - 0.42 * jump) * 0.6; float d = length(at); float ring = (d - 0.21 * age) * 42.0;
+        float wave = sin(ring * 1.5) * exp(-ring * ring * 0.35) * (1.0 - age) * (1.0 - age); return vec3(at / max(d, 0.01) * wave, exp(-d * d * 900.0) * smoothstep(0.16, 0.0, age));
+      }
       const vec3 AMBER = vec3(1.0, 0.30, 0.035);
       const vec3 CYAN = vec3(0.05, 0.75, 0.85);
       void main() {
@@ -54,6 +61,9 @@ function roadMaterial(track: Track, tile: number, near: Texture, far: Texture): 
           float wet = smoothstep(0.23, 0.13, t.g);
           t.rgb *= t.rgb;
           vec3 v = normalize(vView); vec3 n = normalize(vN);
+          // Im Stand sieht man die Tropfen aufschlagen, bis gut 50 m weit
+          float close = uRain * smoothstep(52.0, 14.0, length(vView)); vec3 drop = vec3(0.0);
+          if (close > 0.01) { drop = drops(vec2((vUv.x * 2.0 - 1.0) * vRoad.x, vUv.y * ${tile.toFixed(4)})) * close * (0.35 + 0.65 * wet); vec3 ahead = normalize(vCol.rgb); n = normalize(n + (ahead * drop.y + cross(ahead, n) * drop.x) * 0.16); }
           float face = abs(dot(v, n));
           float graze = 1.0 - face; graze *= graze; graze *= graze;
           float shine = graze * (0.28 + 0.72 * wet);
@@ -82,7 +92,7 @@ function roadMaterial(track: Track, tile: number, near: Texture, far: Texture): 
           }
           float glint = mix((0.17 + 0.60 * wet) * (0.45 + 0.55 * graze), (0.14 + 0.5 * wet) * shine, bend);
           col += (vSky * 0.75 + spill * 0.5) * shine + neon * glint;
-          col += t.rgb * t.a * 3.6;
+          col += t.rgb * t.a * 3.6 + vSky * drop.z * 2.2;
         }
         gl_FragColor = vec4(applyFog(col, vFog), 1.0);
       }`,

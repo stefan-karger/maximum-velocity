@@ -202,7 +202,7 @@ export class RaceScreen implements Screen {
     this.panel.maxEnergy = venue.sim.params.maxEnergy;
     this.bestBefore = venue.sim.bestLap;
     this.ghost.visit(venue.world.id, venue.track);
-    this.notInMirror = [this.craft.object, display.streaks.object, display.sparks.object, display.ribbons.object, venue.wreck.blast.object];
+    this.notInMirror = [this.craft.object, display.air.object, display.sparks.object, display.ribbons.object, venue.wreck.blast.object];
     // Auch in der Auswahl fahren sie, dort ist davon nichts zu hören
     venue.field.onBang = (other) => { if (this.game.screen === this) this.ears.bang(other); };
   }
@@ -546,7 +546,7 @@ export class RaceScreen implements Screen {
       dt = 0;
     }
     const { game, craft, look, racing, alone } = this;
-    const { venue, time, config, display: { renderer, scene, chase, fx, rear, streaks, sparks, ribbons } } = game;
+    const { venue, time, config, display: { renderer, scene, chase, fx, rear, air, sparks, ribbons, wake } } = game;
     const { sim, race, field, wreck } = venue;
     const { target } = craft;
     const alpha = this.rest / FIXED_DT;
@@ -560,13 +560,16 @@ export class RaceScreen implements Screen {
     if (this.flight.on) this.flight.move(chase, target, venue.track, sim.local.s, race.order[0]!.sim.local.s);
     // Im Windschatten zieht die Luft sichtbar dichter vorbei
     const draft = wreck.blast.active ? 0 : sim.draft;
-    streaks.update(chase.camera.position, target.vel, target.speed + draft * 0.35, Math.max(craft.glow, draft * 0.7));
+    air.update(chase.camera, target.vel, target.speed + draft * 0.35, Math.max(craft.glow, draft * 0.7), venue.environment.weather, dt);
     venue.draw(chase.camera, dt, time, racing ? race.lamps : 0, !racing ? 99 : race.phase === 'green' ? race.clock : -1);
     if (!alone) field.place(race, alpha, dt, race.phase === 'lights' ? 0.55 + 0.45 * Math.sin(time * 9) ** 2 : 0.2);
     if (!alone) {
       field.spray(sparks, chase.camera.position, dt);
       field.trail(ribbons, chase.camera.position, dt);
     }
+    const { loose } = venue.environment;
+    wake.begin(loose);
+    if (loose && !alone) field.stir(wake, chase.camera.position, loose.amount);
     if (rear.tick(dt)) {
       rear.aim(target.pos, chase.fwd, chase.up, venue.environment.rear);
       if (!alone) field.show(rear.camera, time);
