@@ -1,5 +1,5 @@
 // Prüft den Ton in Chrome: Musik erst nach dem Start, M und das Symbol am Handy, Merken, verdeckter Tab, die Naht der Schleife
-// und ob jeder Klang im richtigen Augenblick kommt. Braucht laufendes npm run dev. node scripts/e2e-sound.mjs [keys|gamepad|effects|wake|passing|travel|recipes|packs|missing|silent|seam|change|early|touch|title|songs|cup]
+// und ob jeder Klang im richtigen Augenblick kommt. Braucht laufendes npm run dev. node scripts/e2e-sound.mjs [keys|gamepad|effects|wake|passing|travel|recipes|packs|missing|silent|seam|change|early|touch|title|songs|cup|offline]
 import { chromium } from 'playwright-core';
 import { inCards, inGrid, inHangar, inTracks, last, next, toCards, toTracks } from './flow.mjs';
 
@@ -404,7 +404,7 @@ async function travel(name, [key, world, kind], options) {
 const loops = () => {
   const { start, stop } = AudioBufferSourceNode.prototype;
   window.running = [];
-  AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer.duration > 60) window.running.push({ end: this.loopEnd, at: performance.now(), node: this }); return start.apply(this, a); };
+  AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer.duration > 50) window.running.push({ end: this.loopEnd, at: performance.now(), node: this }); return start.apply(this, a); };
   AudioBufferSourceNode.prototype.stop = function (...a) { window.running = window.running.filter((r) => r.node !== this); return stop.apply(this, a); };
 };
 /** Wartet, bis genau dieses Stück läuft und kein anderes. */
@@ -474,6 +474,24 @@ async function cup(name, options) {
   await page.context().close();
 }
 
+/** Fällt das Netz aus, kommt die Musik danach von selbst, ohne eine weitere Eingabe: Ein Gamepad löst im Browser keine aus. */
+async function offline() {
+  const { page, seen } = await open({ viewport: { width: 640, height: 360 } }, loops, '?rivals=0');
+  const playing = await listener(page);
+  const songs = '**/songs/*.mp3*';
+  let gone = true;
+  await page.route(songs, (route) => (gone && route.request().resourceType() === 'fetch' ? route.abort() : route.continue()));
+  await toTracks(page);
+  await page.waitForTimeout(1500);
+  const tries = seen.songs;
+  check('Ohne Netz: Sie versucht es wieder, aber nicht pausenlos', tries >= 2 && tries <= 4 && !(await playing('Holding Pattern', 300)), `${tries} Abrufe`);
+  gone = false;
+  check('Ohne Netz: Ist es wieder da, setzt sie ohne Eingabe ein', await playing('Holding Pattern', 10000), `${seen.songs} Abrufe`);
+  const errors = seen.errors.filter((e) => !/Failed to load resource/.test(e));
+  check('Ohne Netz: keine Fehler', errors.length === 0, errors.join(' | '));
+  await page.context().close();
+}
+
 /** Ohne die Aufnahmen, etwa bei schlechtem Netz, klingen die ausgerechneten Klänge. */
 async function missing() {
   const { page, seen } = await open({ viewport: { width: 640, height: 360 } }, undefined, BARE);
@@ -486,7 +504,7 @@ async function missing() {
   await page.keyboard.press('Space');
   const [boost, all] = await heard(page, 'boost');
   check('Ohne Aufnahmen: Lampen und Boost sind trotzdem zu hören', boost && before >= 3 && (await page.evaluate(() => window.started)) > before && (await level(page, 'noises')) > 0.005, `${before}, ${all}`);
-  // Jeder Tastendruck könnte es neu versuchen, das tut er aber nur alle 5 s
+  // Jeder Tastendruck könnte es neu versuchen, es geht aber nur von selbst weiter, mit wachsenden Pausen
   const tries = seen.packs;
   for (let i = 0; i < 6; i++) { await page.keyboard.press('KeyA'); await page.waitForTimeout(100); }
   check('Ohne Aufnahmen: nicht jeder Tastendruck holt sie neu', seen.packs - tries <= 9, `${seen.packs - tries} Abrufe`);
@@ -637,21 +655,23 @@ async function change() {
   await page.context().close();
 }
 
+const DESK = { viewport: { width: 960, height: 540 } };
+const PHONE = { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const parts = {
   effects: [effects], wake: [wake], keys: [keys], gamepad: [gamepad],
   touch: [direct, () => touch('Handy hochkant', { width: 390, height: 750 }), () => touch('Handy quer', { width: 844, height: 390 })],
   title: [
-    () => title('Startbildschirm', { viewport: { width: 960, height: 540 } }, (page) => page.keyboard.press('Space')),
-    () => title('Startbildschirm am Handy', { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, (page) => page.touchscreen.tap(190, 300)),
+    () => title('Startbildschirm', DESK, (page) => page.keyboard.press('Space')),
+    () => title('Startbildschirm am Handy', PHONE, (page) => page.touchscreen.tap(190, 300)),
   ],
   early: [
     () => early('Früh aus, vor dem Start', async (page) => { await page.keyboard.press('KeyM'); await page.keyboard.down('KeyW'); }),
     () => early('Früh aus, gleich danach', async (page) => { await page.keyboard.down('KeyW'); await page.waitForTimeout(120); await page.keyboard.press('KeyM'); }),
   ],
   passing: [() => passing('saltglass'), () => passing('mirage')], packs: [packs], missing: [missing],
-  travel: [() => travel('Unterwegs', ['ArrowRight', 'moondog', 'ice'], { viewport: { width: 640, height: 360 } }), () => travel('Unterwegs am Handy', ['ArrowLeft', 'nightpour', 'heat'], { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })],
-  songs: [() => songs('Stücke', { viewport: { width: 960, height: 540 } })],
-  cup: [() => cup('Cup', { viewport: { width: 960, height: 540 } })],
+  travel: [() => travel('Unterwegs', ['ArrowRight', 'moondog', 'ice'], { viewport: { width: 640, height: 360 } }), () => travel('Unterwegs am Handy', ['ArrowLeft', 'nightpour', 'heat'], PHONE)],
+  songs: [() => songs('Stücke', DESK), () => songs('Stücke am Handy', PHONE)],
+  cup: [() => cup('Cup', DESK), () => cup('Cup am Handy', PHONE)], offline: [offline],
   change: [change], silent: [silent], seam: [seam], recipes: [recipes],
 };
 const only = process.argv[2];

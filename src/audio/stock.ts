@@ -1,7 +1,5 @@
+import { order, Retry, unpack } from './fetch';
 import { cook, noise, SOUNDS } from './sounds';
-
-/** Klappt das Laden eines Pakets nicht, ist es so lange nicht mehr dran. Danach versucht es die nächste Eingabe wieder. In Millisekunden. */
-const PAUSE = 5000;
 
 /** Von wann bis wann ein Klang in seinem Paket liegt, in Sekunden. */
 export type Cut = readonly [from: number, to: number];
@@ -34,8 +32,12 @@ export class Stock {
   private readonly loaded = new Set<Pack>();
   private cooked = false;
   private busy = false;
-  /** Was nicht zu laden war, und ab wann es wieder dran ist. */
-  private readonly retryAt = new Map<Pack, number>();
+  /** Was nicht zu laden war. Nach einer Pause ist es wieder dran, die anderen warten nicht mit. */
+  private readonly failed = new Set<Pack>();
+  private readonly retry = new Retry(() => {
+    this.failed.clear();
+    void this.fill();
+  });
 
   /** Mit `lean` ist alles einkanalig, das belegt entpackt nur halb so viel Speicher. */
   constructor(sampleRate: number, lean = false) {
@@ -57,7 +59,7 @@ export class Stock {
     for (const name of Object.keys(pack.loops ?? {})) this.loops.delete(name);
   }
 
-  /** Holt nach, was fehlt, eins nach dem anderen und mit kurzen Pausen, damit kein Bild darauf wartet. Was nicht klappt, kommt beim nächsten Mal dran. */
+  /** Holt nach, was fehlt, eins nach dem anderen und mit kurzen Pausen, damit kein Bild darauf wartet. Was nicht klappt, versucht er später von selbst wieder. */
   async fill(): Promise<void> {
     if (this.busy || !this.hiss) return;
     this.busy = true;
@@ -68,20 +70,19 @@ export class Stock {
       }
       this.cooked = true;
     }
-    // Während des Ladens kann etwas dazukommen oder wegfallen, darum sieht es jedes Mal neu nach. Was dabei scheitert, ist erst beim nächsten fill() wieder dran
-    const now = performance.now();
-    const due = (pack: Pack): boolean => !this.loaded.has(pack) && now >= (this.retryAt.get(pack) ?? 0);
+    // Während des Ladens kann etwas dazukommen oder wegfallen, darum sieht es jedes Mal neu nach
+    const due = (pack: Pack): boolean => !this.loaded.has(pack) && !this.failed.has(pack);
     for (let next; (next = [...this.wanted].find(due));) {
-      try { await this.load(next); } catch { this.retryAt.set(next, performance.now() + PAUSE); /* bis dahin bleibt es beim Rezept oder still */ }
+      try { await this.load(next); } catch { this.failed.add(next); /* bis dahin bleibt es beim Rezept oder still */ }
       await breath();
     }
     this.busy = false;
+    if (this.failed.size > 0) this.retry.fail();
+    else this.retry.reset();
   }
 
   private async load(pack: Pack): Promise<void> {
-    const reply = await fetch(pack.url);
-    if (!reply.ok) throw new Error(`Klänge: ${reply.status}`);
-    const all = await new OfflineAudioContext(1, 1, this.sampleRate).decodeAudioData(await reply.arrayBuffer());
+    const all = await unpack(new OfflineAudioContext(1, 1, this.sampleRate), await order(pack.url, this.retry.failures > 0).data);
     // Jeder für sich, damit das große Stück gleich wieder aus dem Speicher ist. Zwischendurch kommt das Bild an die Reihe
     for (const [name, cuts] of Object.entries(pack.shots)) {
       if (!this.wanted.has(pack)) return;

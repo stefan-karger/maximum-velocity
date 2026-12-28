@@ -1,11 +1,10 @@
 import { dip } from './dip';
+import { order, Retry, unpack, type Delivery } from './fetch';
 import type { Song } from './songs';
 import type { Speaker } from './speaker';
 
 /** So lange blendet ein Stück ins nächste über, in Sekunden. */
 const FADE = 2.5;
-/** Klappt das Laden nicht, ist so lange Ruhe, bevor eine Eingabe es wieder versucht. In Millisekunden. */
-const PAUSE = 5000;
 /** So laut bleibt sie, während jemand spricht. */
 const UNDER = 0.62;
 
@@ -16,6 +15,11 @@ interface Playing {
   under: GainNode;
   /** Der letzte Regler vor dem Ausgang, nur für das Ende. So springt nichts, auch wenn es noch beim Kommen schon wieder geht. */
   exit: GainNode;
+}
+
+/** Ein Stück auf dem Weg hierher. */
+interface Ordered extends Delivery {
+  song: Song;
 }
 
 /** Musik zur Fahrt. Sie wird erst mit dem ersten Start geladen, bis dahin ist das Spiel so schnell da wie ohne sie. */
@@ -30,10 +34,12 @@ export class Music {
   private readonly last = new Map<readonly Song[], Song>();
   private playing: Playing | null = null;
   private loading = false;
-  /** Was als Nächstes an der Reihe sein wird, und seine Datei, noch gepackt. */
+  /** Was gerade geholt wird, um gleich zu laufen. */
+  private delivery: Ordered | null = null;
+  /** Was als Nächstes an der Reihe sein wird, und seine Datei. */
   private coming: Song | null = null;
-  private ahead: { song: Song; data: Promise<ArrayBuffer> } | null = null;
-  private retryAt = 0;
+  private ahead: Ordered | null = null;
+  private readonly retry = new Retry(() => this.speaker.settle());
   /** Lautstärke, die der Spieler eingestellt hat, und ihr Regler, sobald es einen Ausgang gibt. */
   private level = 1;
   private out: GainNode | null = null;
@@ -48,7 +54,10 @@ export class Music {
   /** Die Stücke einer Strecke. Bei jedem Besuch ist das nächste an der Reihe. Gibt es nur eines und läuft es schon, läuft es weiter. */
   choose(songs: readonly Song[]): void {
     const song = this.turn(songs);
-    if (song !== this.song) this.retryAt = 0; // an diesem ist noch nichts gescheitert
+    if (song !== this.song) {
+      this.retry.reset(); // an diesem ist noch nichts gescheitert
+      if (this.delivery?.song !== song) this.delivery?.cancel(); // sonst hielte das alte das neue auf
+    }
     this.songs = songs;
     this.song = song;
     if (this.wanted) this.start();
@@ -82,32 +91,60 @@ export class Music {
   /** Läuft, was laufen soll? Wenn nicht, wird es geholt. */
   private follow(context: AudioContext): void {
     const { song, coming } = this;
-    if (!this.wanted || !this.level || !song || this.loading) return;
-    if (this.playing?.song !== song) {
-      if (performance.now() >= this.retryAt) void this.change(context, song);
-    } else if (coming && coming !== song && this.ahead?.song !== coming) {
-      const ahead = this.ahead = { song: coming, data: load(coming) };
-      // Dann eben erst, wenn es an der Reihe ist
-      ahead.data.catch(() => { if (this.ahead === ahead) this.ahead = null; });
+    if (!this.wanted || !this.level || !song || this.loading || this.retry.resting) return;
+    if (this.playing?.song !== song) void this.change(context, song);
+    else if (coming && coming !== song && this.ahead?.song !== coming) {
+      this.ahead?.cancel();
+      const ahead = this.ahead = this.order(coming);
+      ahead.data.catch(() => {
+        if (this.ahead !== ahead) return;
+        this.ahead = null;
+        this.retry.fail();
+      });
     }
+  }
+
+  private order(song: Song): Ordered {
+    return { song, ...order(song.url, this.retry.failures > 0) };
   }
 
   private async change(context: AudioContext, song: Song): Promise<void> {
     this.loading = true;
     try {
-      const { ahead } = this;
-      const data = await (ahead?.song === song ? ahead.data : load(song));
-      if (this.ahead?.song === song) this.ahead = null; // Entpacken verbraucht die Daten
-      if (this.coming === song) this.coming = null;
+      const data = await this.receive(song);
+      if (song === this.song && this.coming === song) this.coming = null;
       if (this.lean && song === this.song) await this.end(context);
       // Vor dem Entpacken noch einmal, denn erst das kostet Speicher
-      const buffer = song === this.song && await context.decodeAudioData(data);
-      if (buffer && song === this.song) this.begin(context, song, buffer);
-    } catch {
-      if (song === this.song) this.retryAt = performance.now() + PAUSE; // ohne Netz bleibt es, wie es ist
+      const buffer = song === this.song && await unpack(context, data);
+      if (buffer && song === this.song) {
+        this.begin(context, song, buffer);
+        this.retry.reset();
+      }
+    } catch (error) {
+      if (song === this.song) {
+        console.warn(`${song.title}:`, error);
+        this.retry.fail(); // solange läuft weiter, was läuft
+      }
     }
     this.loading = false;
     this.speaker.settle(); // inzwischen kann schon wieder ein anderes an der Reihe sein
+  }
+
+  /** Ist das Stück schon unterwegs, kommt es von dort. Scheitert das, gilt es nicht als Versuch. */
+  private async receive(song: Song): Promise<ArrayBuffer> {
+    const { ahead } = this;
+    try {
+      if (ahead?.song === song) {
+        this.ahead = null; // Entpacken verbraucht die Daten
+        this.delivery = ahead;
+        const data = await ahead.data.catch(() => null);
+        if (data || song !== this.song) return data ?? new ArrayBuffer(0);
+      }
+      this.delivery = this.order(song);
+      return await this.delivery.data;
+    } finally {
+      this.delivery = null;
+    }
   }
 
   /** Läuft noch ein anderes, blenden die beiden über, sonst geht es gleich in voller Lautstärke los. */
@@ -156,12 +193,6 @@ export class Music {
       };
     });
   }
-}
-
-async function load(song: Song): Promise<ArrayBuffer> {
-  const reply = await fetch(song.url);
-  if (!reply.ok) throw new Error(`Musik: ${reply.status}`);
-  return reply.arrayBuffer();
 }
 
 function fade(gain: AudioParam, from: number, to: number, now: number): void {

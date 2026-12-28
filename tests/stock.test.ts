@@ -21,7 +21,8 @@ describe('Vorrat', () => {
       fetches.push(url);
       during(url);
       if (gone.has(url)) throw new TypeError('offline');
-      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+      const parts = [new Uint8Array(8)];
+      return { ok: true, body: { getReader: () => ({ read: async () => ({ done: parts.length === 0, value: parts.pop() }) }) } };
     });
     class Sound {
       readonly length: number; readonly numberOfChannels: number; readonly data: Float32Array;
@@ -38,7 +39,7 @@ describe('Vorrat', () => {
   /** Füllt auf und wartet, bis es fertig ist. */
   async function fill(): Promise<void> {
     const done = stock.fill();
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(300);
     await done;
   }
 
@@ -58,9 +59,10 @@ describe('Vorrat', () => {
     await fill();
     expect(fetches).toEqual(['stadt.mp3', 'wueste.mp3']);
     gone.clear();
-    await vi.advanceTimersByTimeAsync(5000);
-    await fill();
+    await vi.advanceTimersByTimeAsync(5000); // ohne dass jemand fill() ruft
     expect(stock.ready.has('stadt')).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetches).toEqual(['stadt.mp3', 'wueste.mp3', 'stadt.mp3']);
   });
 
   it('hin und zurück, noch während es lädt: Am Ende ist die richtige Umgebung da', async () => {

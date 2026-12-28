@@ -21,22 +21,34 @@ function begin(speaker = new Speaker()): Speaker {
 }
 
 /** Gerade so viel Browser, wie die Musik anfasst. */
-function browser(): { fetches: string[]; contexts: FakeContext[]; doc: EventTarget & { hidden: boolean }; store: Map<string, string>; online: { value: boolean } } {
+function browser(): { fetches: string[]; contexts: FakeContext[]; doc: EventTarget & { hidden: boolean }; store: Map<string, string>; online: { value: boolean }; stuck: { fetch: boolean; decode: boolean } } {
   const fetches: string[] = [];
   const contexts: FakeContext[] = [];
   const store = new Map<string, string>();
   const online = { value: true };
+  /** Meldet sich nie: die Leitung mitten in der Datei, der Browser beim Entpacken. */
+  const stuck = { fetch: false, decode: false };
   const doc = Object.assign(new EventTarget(), { hidden: false });
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', doc);
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
-  vi.stubGlobal('fetch', async (url: string) => {
+  vi.stubGlobal('fetch', async (url: string, { signal }: { signal: AbortSignal }) => {
     fetches.push(url);
     if (!online.value) throw new TypeError('offline');
-    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    const parts = [3, 5];
+    const never = (): Promise<never> => new Promise((_, fail) => { signal.addEventListener('abort', () => fail(new Error('abgebrochen'))); });
+    const read = (): unknown => {
+      if (stuck.fetch && parts.length === 1) return never();
+      const size = parts.shift();
+      return Promise.resolve(size ? { done: false, value: new Uint8Array(size).fill(size) } : { done: true });
+    };
+    return { ok: true, body: { getReader: () => ({ read }) } };
   });
-  vi.stubGlobal('AudioContext', class extends FakeContext { constructor() { super(); contexts.push(this); } });
-  return { fetches, contexts, doc, store, online };
+  vi.stubGlobal('AudioContext', class extends FakeContext {
+    constructor() { super(); contexts.push(this); }
+    override async decodeAudioData(data: ArrayBuffer): Promise<unknown> { return stuck.decode ? new Promise(() => {}) : super.decodeAudioData(data); }
+  });
+  return { fetches, contexts, doc, store, online, stuck };
 }
 
 interface FakeGain {
@@ -74,7 +86,10 @@ class FakeContext {
     const node: FakeNode = { context: this, gain, next: null, connect: (to) => (node.next = to), disconnect: () => { node.next = null; } };
     return node;
   }
-  async decodeAudioData(): Promise<unknown> { return {}; }
+  async decodeAudioData(data: ArrayBuffer): Promise<unknown> {
+    expect([...new Uint8Array(data)]).toEqual([3, 3, 3, 5, 5, 5, 5, 5]); // alles da, und in der richtigen Reihenfolge
+    return {};
+  }
   async resume(): Promise<void> { this.state = 'running'; }
   async suspend(): Promise<void> { this.state = 'suspended'; }
 }
@@ -209,21 +224,116 @@ describe('Musik und Lautsprecher', () => {
     expect(b.contexts[0]!.state).toBe('running');
   });
 
-  it('versucht es nach einem Netzfehler wieder, aber nicht pausenlos', async () => {
-    b.online.value = false;
-    begin();
-    await settled();
-    expect(b.contexts[0]!.sources).toHaveLength(0);
-    b.online.value = true;
-    // Nicht bei jedem Tastendruck, erst nach einer Pause
-    window.dispatchEvent(new Event('keydown'));
-    await settled();
-    expect(b.fetches).toHaveLength(1);
-    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 6000);
-    window.dispatchEvent(new Event('keydown'));
-    await settled();
-    expect(b.contexts).toHaveLength(1);
-    expect(b.contexts[0]!.sources).toHaveLength(1);
+  describe('wenn etwas klemmt', () => {
+    let warned: unknown[];
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      warned = [];
+      vi.spyOn(console, 'warn').mockImplementation((title: unknown) => { warned.push(title); });
+    });
+    afterEach(() => { vi.useRealTimers(); });
+    const wait = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+
+    it('versucht es nach einem Netzfehler von selbst wieder, mit wachsenden Pausen', async () => {
+      b.online.value = false;
+      begin();
+      await wait(0);
+      expect([b.fetches.length, warned]).toEqual([1, ['stueck:']]);
+      // Eingaben ändern daran nichts, sonst fragte es bei jedem Tastendruck nach
+      window.dispatchEvent(new Event('keydown'));
+      await wait(990);
+      expect(b.fetches).toHaveLength(1);
+      const tries: number[] = [];
+      for (const ms of [10, 3000, 8000, 20_000, 20_000]) {
+        await wait(ms);
+        tries.push(b.fetches.length);
+      }
+      expect(tries).toEqual([2, 3, 4, 5, 6]);
+      b.online.value = true;
+      await wait(20_000);
+      expect(b.contexts[0]!.sources).toHaveLength(1);
+      await wait(60_000);
+      expect(b.fetches).toHaveLength(7);
+    });
+
+    it('fängt neu an, wenn mitten in der Datei nichts mehr kommt', async () => {
+      b.stuck.fetch = true;
+      begin();
+      await wait(11_900);
+      b.stuck.fetch = false;
+      expect(b.fetches).toHaveLength(1);
+      await wait(1200);
+      expect(b.fetches).toHaveLength(2);
+      expect(b.contexts[0]!.sources).toHaveLength(1);
+    });
+
+    it('fängt neu an, wenn sich der Browser beim Entpacken nicht mehr meldet', async () => {
+      b.stuck.decode = true;
+      begin();
+      await wait(19_900);
+      b.stuck.decode = false;
+      expect(b.contexts[0]!.sources).toHaveLength(0);
+      await wait(1200);
+      expect(b.contexts[0]!.sources).toHaveLength(1);
+    });
+
+    /** Gestartet mit SONG. */
+    async function running(): Promise<Music> {
+      const speaker = new Speaker();
+      const music = make(speaker);
+      speaker.free();
+      music.start();
+      await wait(0);
+      return music;
+    }
+    const heard = (): number[] => b.contexts[0]!.sources.map((s) => s.loopStart);
+
+    it('holt das nächste Stück sofort noch einmal, wenn es im Voraus nicht ankam', async () => {
+      const music = await running();
+      b.stuck.fetch = true;
+      music.announce([OTHER]);
+      await wait(5000);
+      music.choose([OTHER]); // das Rennen beginnt, die Leitung hängt immer noch
+      b.stuck.fetch = false;
+      await wait(7100);
+      expect(b.fetches).toEqual(['stueck.mp3', 'anderes.mp3', 'anderes.mp3']);
+      expect(heard()).toEqual([10, 50]);
+      expect(warned).toEqual([]);
+    });
+
+    it('fragt auch im Voraus nicht bei jeder Eingabe nach, das Rennen wartet darauf aber nicht', async () => {
+      const music = await running();
+      b.online.value = false;
+      music.announce([OTHER]);
+      await wait(0);
+      for (let i = 0; i < 5; i++) window.dispatchEvent(new Event('keydown'));
+      await wait(0);
+      expect(b.fetches).toHaveLength(2);
+      b.online.value = true;
+      music.choose([OTHER]);
+      await wait(0);
+      expect(heard()).toEqual([10, 50]);
+    });
+
+    it('lässt ein altes, das noch hängt, das neue nicht aufhalten', async () => {
+      b.stuck.fetch = true;
+      const music = await running();
+      b.stuck.fetch = false;
+      music.choose([OTHER]);
+      await wait(0);
+      expect(heard()).toEqual([50]);
+      expect(warned).toEqual([]);
+    });
+
+    it('bleibt beim Vorbestellten, solange es unterwegs ist', async () => {
+      const music = await running();
+      music.announce([OTHER]);
+      await wait(0);
+      music.choose([OTHER]);
+      await wait(0);
+      expect(b.fetches).toEqual(['stueck.mp3', 'anderes.mp3']);
+      expect(heard()).toEqual([10, 50]);
+    });
   });
 
   /** Läuft schon mit SONG. */
