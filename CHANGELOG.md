@@ -4,6 +4,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.28.4] - 2026-12-28
+
+A trailer that shows what playing feels like.
+
+### Changed
+
+- **The trailer is rebuilt from the player’s view.** It opens with the name, the grid of 29 rivals and your own ghost. Then it is racing only: you fight your way from the back of the grid to the win, across the strongest spots of all four tracks. No more names of tracks and gliders, no list of modes. It still lasts 29 seconds and plays “Neon Velocity” from start to finish.
+
 ## [0.28.3] - 2026-12-28
 
 ### Changed
