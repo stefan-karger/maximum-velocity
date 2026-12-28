@@ -43,16 +43,24 @@ async function receive(url: string, fresh: boolean, control: AbortController): P
   }
 }
 
+/** Die Datei kam an, lässt sich aber nicht entpacken. */
+export class Broken extends Error {}
+
 /** Manche Browser melden sich beim Entpacken nie zurück, dann scheitert es eben. */
 export async function unpack(context: BaseAudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
   let watch: ReturnType<typeof setTimeout> | undefined;
   try {
-    const late = new Promise<never>((_, fail) => { watch = setTimeout(() => fail(new Error('Entpacken dauert zu lange')), UNPACKING); });
+    const late = new Promise<never>((_, fail) => { watch = setTimeout(() => fail(new Error('dauert zu lange')), UNPACKING); });
     return await Promise.race([context.decodeAudioData(data), late]);
+  } catch (cause) {
+    throw new Broken('Entpacken gescheitert', { cause });
   } finally {
     clearTimeout(watch);
   }
 }
+
+/** So oft darf eine Datei kaputt ankommen. Danach zöge jeder weitere Versuch nur Daten. */
+export const CHANCES = 2;
 
 /** Der Wecker für den nächsten Versuch. Ohne ihn ginge es erst bei der nächsten Eingabe weiter, und ein Gamepad löst im Browser keine aus. */
 export class Retry {

@@ -475,8 +475,8 @@ async function cup(name, options) {
 }
 
 /** Fällt das Netz aus, kommt die Musik danach von selbst, ohne eine weitere Eingabe: Ein Gamepad löst im Browser keine aus. */
-async function offline() {
-  const { page, seen } = await open({ viewport: { width: 640, height: 360 } }, loops, '?rivals=0');
+async function offline(name, options) {
+  const { page, seen } = await open(options, loops, '?rivals=0');
   const playing = await listener(page);
   const songs = '**/songs/*.mp3*';
   let gone = true;
@@ -484,11 +484,11 @@ async function offline() {
   await toTracks(page);
   await page.waitForTimeout(1500);
   const tries = seen.songs;
-  check('Ohne Netz: Sie versucht es wieder, aber nicht pausenlos', tries >= 2 && tries <= 4 && !(await playing('Holding Pattern', 300)), `${tries} Abrufe`);
+  check(`${name}: Sie versucht es wieder, aber nicht pausenlos`, tries >= 2 && tries <= 4 && !(await playing('Holding Pattern', 300)), `${tries} Abrufe`);
   gone = false;
-  check('Ohne Netz: Ist es wieder da, setzt sie ohne Eingabe ein', await playing('Holding Pattern', 10000), `${seen.songs} Abrufe`);
+  check(`${name}: Ist es wieder da, setzt sie ohne Eingabe ein`, await playing('Holding Pattern', 10000), `${seen.songs} Abrufe`);
   const errors = seen.errors.filter((e) => !/Failed to load resource/.test(e));
-  check('Ohne Netz: keine Fehler', errors.length === 0, errors.join(' | '));
+  check(`${name}: keine Fehler`, errors.length === 0, errors.join(' | '));
   await page.context().close();
 }
 
@@ -671,7 +671,7 @@ const parts = {
   passing: [() => passing('saltglass'), () => passing('mirage')], packs: [packs], missing: [missing],
   travel: [() => travel('Unterwegs', ['ArrowRight', 'moondog', 'ice'], { viewport: { width: 640, height: 360 } }), () => travel('Unterwegs am Handy', ['ArrowLeft', 'nightpour', 'heat'], PHONE)],
   songs: [() => songs('Stücke', DESK), () => songs('Stücke am Handy', PHONE)],
-  cup: [() => cup('Cup', DESK), () => cup('Cup am Handy', PHONE)], offline: [offline],
+  cup: [() => cup('Cup', DESK), () => cup('Cup am Handy', PHONE)], offline: [() => offline('Ohne Netz', DESK), () => offline('Ohne Netz am Handy', PHONE)],
   change: [change], silent: [silent], seam: [seam], recipes: [recipes],
 };
 const only = process.argv[2];

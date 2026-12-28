@@ -1,4 +1,4 @@
-import { order, Retry, unpack } from './fetch';
+import { Broken, CHANCES, order, Retry, unpack } from './fetch';
 import { cook, noise, SOUNDS } from './sounds';
 
 /** Von wann bis wann ein Klang in seinem Paket liegt, in Sekunden. */
@@ -34,15 +34,19 @@ export class Stock {
   private busy = false;
   /** Was nicht zu laden war. Nach einer Pause ist es wieder dran, die anderen warten nicht mit. */
   private readonly failed = new Set<Pack>();
+  /** So oft kam ein Paket schon kaputt an. */
+  private readonly broken = new Map<Pack, number>();
   private readonly retry = new Retry(() => {
     this.failed.clear();
-    void this.fill();
+    this.again();
   });
+  private readonly again: () => void;
 
-  /** Mit `lean` ist alles einkanalig, das belegt entpackt nur halb so viel Speicher. */
-  constructor(sampleRate: number, lean = false) {
+  /** Mit `lean` ist alles einkanalig, das belegt entpackt nur halb so viel Speicher. `again` läuft, wenn es Zeit für einen neuen Versuch ist. */
+  constructor(sampleRate: number, lean = false, again = (): void => void this.fill()) {
     this.sampleRate = sampleRate;
     this.lean = lean;
+    this.again = again;
     try { this.hiss = noise(new OfflineAudioContext(1, 1, sampleRate)); } catch { /* ohne Web Audio fährt es sich auch */ }
   }
 
@@ -55,6 +59,7 @@ export class Stock {
   drop(pack: Pack): void {
     this.wanted.delete(pack);
     this.loaded.delete(pack);
+    this.broken.delete(pack);
     for (const name of Object.keys(pack.shots)) this.ready.delete(name);
     for (const name of Object.keys(pack.loops ?? {})) this.loops.delete(name);
   }
@@ -71,9 +76,15 @@ export class Stock {
       this.cooked = true;
     }
     // Während des Ladens kann etwas dazukommen oder wegfallen, darum sieht es jedes Mal neu nach
-    const due = (pack: Pack): boolean => !this.loaded.has(pack) && !this.failed.has(pack);
+    const due = (pack: Pack): boolean => !this.loaded.has(pack) && !this.failed.has(pack) && (this.broken.get(pack) ?? 0) < CHANCES;
     for (let next; (next = [...this.wanted].find(due));) {
-      try { await this.load(next); } catch { this.failed.add(next); /* bis dahin bleibt es beim Rezept oder still */ }
+      try {
+        await this.load(next);
+      } catch (error) {
+        console.warn(`${next.url}:`, error);
+        this.failed.add(next); // bis dahin bleibt es beim Rezept oder still
+        if (error instanceof Broken) this.broken.set(next, (this.broken.get(next) ?? 0) + 1);
+      }
       await breath();
     }
     this.busy = false;

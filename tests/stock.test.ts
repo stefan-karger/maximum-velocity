@@ -10,13 +10,15 @@ const DESERT = pack('wueste');
 describe('Vorrat', () => {
   let fetches: string[];
   let gone: Set<string>;
+  /** Kommt an, lässt sich aber nicht entpacken. */
+  let broken: boolean;
   /** Läuft bei jedem Abruf, bevor die Antwort kommt. */
   let during: (url: string) => void;
   let stock: Stock;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    fetches = []; gone = new Set(); during = () => {};
+    fetches = []; gone = new Set(); broken = false; during = () => {};
     vi.stubGlobal('fetch', async (url: string) => {
       fetches.push(url);
       during(url);
@@ -31,10 +33,11 @@ describe('Vorrat', () => {
       copyToChannel(from: Float32Array): void { this.data.set(from); }
     }
     vi.stubGlobal('AudioBuffer', Sound);
-    vi.stubGlobal('OfflineAudioContext', class { async decodeAudioData(): Promise<Sound> { return new Sound({ length: 300, numberOfChannels: 2 }); } });
+    vi.stubGlobal('OfflineAudioContext', class { async decodeAudioData(): Promise<Sound> { if (broken) throw new Error('kaputt'); return new Sound({ length: 300, numberOfChannels: 2 }); } });
     stock = new Stock(100);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   /** Füllt auf und wartet, bis es fertig ist. */
   async function fill(): Promise<void> {
@@ -63,6 +66,16 @@ describe('Vorrat', () => {
     expect(stock.ready.has('stadt')).toBe(true);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetches).toEqual(['stadt.mp3', 'wueste.mp3', 'stadt.mp3']);
+  });
+
+  it('gibt ein kaputtes Paket nach zwei Versuchen auf, ein anderes kommt trotzdem', async () => {
+    broken = true; stock.want(CITY);
+    await fill();
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(fetches).toEqual(['stadt.mp3', 'stadt.mp3']);
+    broken = false; stock.want(DESERT);
+    await fill();
+    expect([...stock.ready.keys()]).toEqual(['wueste']);
   });
 
   it('hin und zurück, noch während es lädt: Am Ende ist die richtige Umgebung da', async () => {

@@ -32,7 +32,7 @@ export class Mixer {
   constructor(small: boolean) {
     this.small = small;
     this.speaker = new Speaker(small ? 32_000 : undefined);
-    this.stock = new Stock(small ? 32_000 : 48_000, small);
+    this.stock = new Stock(small ? 32_000 : 48_000, small, () => { if (!document.hidden) this.prepare(); });
     for (const pack of [IMPACTS, AIR]) this.stock.want(pack);
     this.music = new Music(this.speaker, small);
     this.speaker.listen((context) => {

@@ -1,5 +1,5 @@
 import { dip } from './dip';
-import { order, Retry, unpack, type Delivery } from './fetch';
+import { Broken, CHANCES, order, Retry, unpack, type Delivery } from './fetch';
 import type { Song } from './songs';
 import type { Speaker } from './speaker';
 
@@ -40,6 +40,8 @@ export class Music {
   private coming: Song | null = null;
   private ahead: Ordered | null = null;
   private readonly retry = new Retry(() => this.speaker.settle());
+  /** So oft kam das gewünschte Stück schon kaputt an. */
+  private broken = 0;
   /** Lautstärke, die der Spieler eingestellt hat, und ihr Regler, sobald es einen Ausgang gibt. */
   private level = 1;
   private out: GainNode | null = null;
@@ -56,6 +58,7 @@ export class Music {
     const song = this.turn(songs);
     if (song !== this.song) {
       this.retry.reset(); // an diesem ist noch nichts gescheitert
+      this.broken = 0;
       if (this.delivery?.song !== song) this.delivery?.cancel(); // sonst hielte das alte das neue auf
     }
     this.songs = songs;
@@ -92,8 +95,9 @@ export class Music {
   private follow(context: AudioContext): void {
     const { song, coming } = this;
     if (!this.wanted || !this.level || !song || this.loading || this.retry.resting) return;
-    if (this.playing?.song !== song) void this.change(context, song);
-    else if (coming && coming !== song && this.ahead?.song !== coming) {
+    if (this.playing?.song !== song) {
+      if (this.broken < CHANCES) void this.change(context, song);
+    } else if (coming && coming !== song && this.ahead?.song !== coming) {
       this.ahead?.cancel();
       const ahead = this.ahead = this.order(coming);
       ahead.data.catch(() => {
@@ -123,6 +127,7 @@ export class Music {
     } catch (error) {
       if (song === this.song) {
         console.warn(`${song.title}:`, error);
+        if (error instanceof Broken) this.broken++;
         this.retry.fail(); // solange läuft weiter, was läuft
       }
     }

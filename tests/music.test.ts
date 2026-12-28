@@ -288,6 +288,34 @@ describe('Musik und Lautsprecher', () => {
     }
     const heard = (): number[] => b.contexts[0]!.sources.map((s) => s.loopStart);
 
+    it('gibt eine kaputte Datei nach zwei Versuchen auf, bis ein anderes Stück an der Reihe ist', async () => {
+      const music = await running();
+      const decode = vi.spyOn(b.contexts[0]!, 'decodeAudioData').mockRejectedValue(new Error('kaputt'));
+      music.choose([OTHER]);
+      await wait(300_000);
+      expect(b.fetches).toEqual(['stueck.mp3', 'anderes.mp3', 'anderes.mp3']);
+      decode.mockRestore();
+      music.choose([SONG]); // läuft noch
+      music.choose([OTHER]);
+      await wait(0);
+      expect(heard()).toEqual([10, 50]);
+    });
+
+    it('macht auch bei knappem Speicher weiter, wenn das neue kaputt ist', async () => {
+      const speaker = new Speaker();
+      const music = make(speaker, true);
+      speaker.free();
+      music.start();
+      await wait(0);
+      const { sources } = b.contexts[0]!;
+      vi.spyOn(b.contexts[0]!, 'decodeAudioData').mockRejectedValueOnce(new Error('kaputt'));
+      music.choose([OTHER]);
+      await wait(0);
+      sources[0]!.onended!(); // das alte ist verklungen, das neue geht nicht auf
+      await wait(1000);
+      expect(heard()).toEqual([10, 50]);
+    });
+
     it('holt das nächste Stück sofort noch einmal, wenn es im Voraus nicht ankam', async () => {
       const music = await running();
       b.stuck.fetch = true;

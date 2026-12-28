@@ -4,6 +4,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.28.2] - 2026-12-28
+
+A new song for the menus, and music that finds its own way back.
+
+### Changed
+
+- **New music in the menus.** “Holding Pattern” is a new recording that sounds like the songs on the tracks.
+- **“Molten Line” keeps driving.** The song on Nightpour Foundry now jumps back in time with the beat, it used to stop after two and a half minutes.
+- **The trailer is reworked.** “Neon Velocity” runs from the logo through the first track. The names of the tracks fly out and leave the view to the northern lights, the looping and the glowing steel. You see every start lamp light up, and at the end the glider races off under the logo. It lasts 29 seconds.
+
+### Fixed
+
+- **Music and sounds come back on their own.** After a failed or stuck download they used to wait for the next key press, and with a gamepad they stayed silent.
+
 ## [0.28.1] - 2026-12-28
 
 One trailer instead of two.
