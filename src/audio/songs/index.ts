@@ -24,17 +24,16 @@ export interface Song {
  * Anfang einer MP3 ein paar Hundertstel Stille stehen lassen. Gerechnet in Abtastwerten, gerundete Sekunden träfen daneben.
  */
 const at = (sample: number): number => sample / 48_000;
-/** Alle Dateien sind gleich laut. Im Menü stört kein Triebwerk, da reicht weniger. */
+/** Alle Dateien sind gleich laut. Im Menü stört kein Triebwerk, und dort soll das Lied nicht drängen, da reicht gut die Hälfte. */
 const RACE = 0.72;
-const MENU = 0.5;
+const MENU = 0.4;
 
 export const NEON_VELOCITY: Song = { title: 'Neon Velocity', url: neonVelocity, from: at(3_526_160), to: at(6_904_292), volume: RACE };
 export const POLAR_VOLTAGE: Song = { title: 'Polar Voltage', url: polarVoltage, from: at(2_707_482), to: at(6_426_501), volume: RACE };
 export const GLASS_DUNES: Song = { title: 'Glass Dunes', url: glassDunes, from: at(1_559_860), to: at(6_445_050), volume: RACE };
-/** Wiederholt sich nirgends lang genug. Es läuft bis zu seinem Schluss, dann setzt im Takt der Anfang wieder ein. */
-export const MOLTEN_LINE: Song = { title: 'Molten Line', url: moltenLine, from: at(72_000), to: at(7_308_200), volume: RACE };
-/** Ebenso, der Anfang setzt zwei Takte nach dem Schlussakkord ein, während der verklingt. */
-export const HOLDING_PATTERN: Song = { title: 'Holding Pattern', url: holdingPattern, from: at(216_000), to: at(4_951_387), volume: MENU };
+/** Springt vor dem Schluss zurück, wo Takt und Harmonie zum ersten Aufbau passen. Bis zum Ende gespielt, risse es dort ab. */
+export const MOLTEN_LINE: Song = { title: 'Molten Line', url: moltenLine, from: at(610_945), to: at(5_987_154), volume: RACE };
+export const HOLDING_PATTERN: Song = { title: 'Holding Pattern', url: holdingPattern, from: at(2_781_288), to: at(6_530_025), volume: MENU };
 
 /** Läuft vom Startbildschirm bis zum Hangar durch. */
 export const MENU_SONGS: readonly [Song, ...Song[]] = [HOLDING_PATTERN];
