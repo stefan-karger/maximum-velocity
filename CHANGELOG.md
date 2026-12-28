@@ -4,6 +4,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-28
+
+One trailer instead of two.
+
+### Changed
+
+- **The new trailer is now the only one.** You find it at [trailer.mp4](https://stefan-karger.github.io/maximum-velocity/trailer.mp4).
+
+### Removed
+
+- The older trailer without titles. It still showed the old name and 19 rivals.
+
 ## [0.28.0] - 2026-12-27
 
 Every track has its own song.
@@ -12,7 +24,7 @@ Every track has its own song.
 
 - **Every track has its own song.** “Polar Voltage” on Moondog Ridge, “Glass Dunes” on Mirage Meridian and “Molten Line” on Nightpour Foundry. Saltglass Barrage keeps “Neon Velocity”.
 - **Music for the menus.** The calmer “Holding Pattern” plays from the start screen to the hangar and fades over into the song of the track when the race opens.
-- **A new [trailer with titles](https://stefan-karger.github.io/maximum-velocity/trailer-titles.mp4).** 28 seconds with the new name, the drawn gliders, the full grid of 29 rivals and the song of each track.
+- **A new trailer with titles.** 28 seconds with the new name, the drawn gliders, the full grid of 29 rivals and the song of each track.
 
 ### Changed
 
@@ -104,7 +116,7 @@ Every glider casts a shadow on the road.
 ### Added
 
 - **Shadows.** A soft shadow sits on the road below every glider, in the shape of that glider. It follows the road through pipes, loops and over crests, fades as the glider rises, and lies on boost pads and recharge strips too. On Mirage Meridian the sun adds a second one to the side, on Moondog Ridge the moon does. You see it in the race, on the grid, while choosing a glider and at the ceremony. It costs about one percent of the time for a picture.
-- A second [trailer](https://stefan-karger.github.io/maximum-velocity/trailer-titles.mp4), with titles: four gliders, four tracks, three modes, one cup. It is 23 seconds long and loops.
+- A second trailer, with titles: four gliders, four tracks, three modes, one cup. It is 23 seconds long and loops.
 
 ### Changed
 
@@ -116,7 +128,7 @@ A new trailer with the Arclight Cup.
 
 ### Changed
 
-- The [trailer](https://stefan-karger.github.io/maximum-velocity/trailer.mp4) has a new scene: the winners glide under the light arch and it fills with gold. It also shows the rocket starts, the ribbons of light and the new display. It is 17 seconds long.
+- The trailer has a new scene: the winners glide under the light arch and it fills with gold. It also shows the rocket starts, the ribbons of light and the new display. It is 17 seconds long.
 
 ### Fixed
 
