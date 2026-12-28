@@ -4,6 +4,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.28.5] - 2026-12-28
+
+### Changed
+
+- **The jump in the trailer is now seen from the player’s view, too.** You take the ramp at full boost with a rival flying right beside you. Everything else in the trailer stays the same.
+
 ## [0.28.4] - 2026-12-28
 
 A trailer that shows what playing feels like.
