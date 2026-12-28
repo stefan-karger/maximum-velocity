@@ -4,6 +4,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.28.3] - 2026-12-28
+
+### Changed
+
+- **The trailer plays one song from start to finish.** “Neon Velocity” runs through without a cut, and its strongest moment falls on the green light. The sound effects for the lettering are gone, you only hear what happens on the track.
+
 ## [0.28.2] - 2026-12-28
 
 A new song for the menus, and music that finds its own way back.
